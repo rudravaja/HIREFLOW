@@ -42,9 +42,13 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const content = (
     <div className="flex h-full flex-col bg-[#111827] text-slate-300">
       {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
+      <div
+        className={`relative flex h-16 items-center border-b border-slate-800 ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
         <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white shadow-sm">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
             HF
           </div>
           {!collapsed && (
@@ -56,7 +60,9 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:block"
+          className={`hidden rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:block ${
+            collapsed ? 'absolute right-1' : ''
+          }`}
           aria-label="Toggle sidebar"
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -81,7 +87,9 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
               end={item.to === '/'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                `group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                  collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                } ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
@@ -125,7 +133,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       {/* Desktop Sidebar */}
       <aside
         className={`no-print hidden shrink-0 transition-all duration-200 lg:block ${
-          collapsed ? 'w-[72px]' : 'w-64'
+          collapsed ? 'w-20' : 'w-64'
         }`}
       >
         <div className="sticky top-0 h-screen">{content}</div>

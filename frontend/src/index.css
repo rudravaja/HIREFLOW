@@ -26,6 +26,21 @@
   table, .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus,
+  .dark textarea:-webkit-autofill,
+  .dark select:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #f8fafc !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
 }
 
 /* Custom subtle scrollbars */

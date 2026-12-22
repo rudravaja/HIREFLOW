@@ -1,0 +1,27 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+export const env = {
+  port: Number(process.env.PORT) || 5000,
+  nodeEnv: process.env.NODE_ENV || 'development',
+  isProd: process.env.NODE_ENV === 'production',
+  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/hireflow',
+  jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'hireflow_dev_access_secret_change_in_prod_32chars',
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'hireflow_dev_refresh_secret_change_in_prod_32chars',
+  jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
+  jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+  },
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || 'HireFlow <noreply@hireflow.local>',
+  },
+};

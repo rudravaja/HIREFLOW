@@ -1,0 +1,469 @@
+import mongoose from 'mongoose';
+import { Internship } from '../models/Internship.js';
+import { InternshipPosition } from '../models/InternshipPosition.js';
+import { Candidate } from '../models/Candidate.js';
+import { Employee } from '../models/Employee.js';
+import { Onboarding, DEFAULT_ONBOARDING_CHECKLIST } from '../models/Onboarding.js';
+import { getNextCode } from '../models/Counter.js';
+import { AppError } from '../utils/AppError.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+import { recordActivity } from '../services/activityLogService.js';
+import { notifyRoles } from '../services/notificationService.js';
+
+export const listInternshipPositions = asyncHandler(async (req, res) => {
+  const { departmentId, isActive } = req.query;
+  const filter = {};
+  if (departmentId) filter.departmentId = departmentId;
+  if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
+
+  const positions = await InternshipPosition.find(filter)
+    .populate('departmentId', 'name code')
+    .sort({ title: 1 })
+    .lean();
+
+  return sendSuccess(res, { data: positions });
+});
+
+export const createInternshipPosition = asyncHandler(async (req, res) => {
+  const position = await InternshipPosition.create(req.body);
+  const populated = await InternshipPosition.findById(position._id)
+    .populate('departmentId', 'name code')
+    .lean();
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'Internship position created',
+    data: populated,
+  });
+});
+
+export const updateInternshipPosition = asyncHandler(async (req, res) => {
+  const updated = await InternshipPosition.findByIdAndUpdate(req.params.id, req.body, { new: true })
+    .populate('departmentId', 'name code')
+    .lean();
+
+  if (!updated) throw new AppError('Internship position not found', 404);
+  return sendSuccess(res, { message: 'Internship position updated', data: updated });
+});
+
+export const listInternships = asyncHandler(async (req, res) => {
+  const {
+    departmentId,
+    positionId,
+    mentorId,
+    status,
+    dateFrom,
+    dateTo,
+    search,
+    page = 1,
+    limit = 20,
+  } = req.query;
+
+  const filter = {};
+  if (departmentId) filter.departmentId = departmentId;
+  if (positionId) filter.positionId = positionId;
+  if (mentorId) filter.mentorId = mentorId;
+  if (status) filter.status = status;
+
+  if (dateFrom || dateTo) {
+    filter.startDate = {};
+    if (dateFrom) filter.startDate.$gte = new Date(dateFrom);
+    if (dateTo) filter.startDate.$lte = new Date(dateTo);
+  }
+
+  if (search) {
+    const matchedCandidates = await Candidate.find({
+      $or: [
+        { fullName: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+      ],
+    })
+      .select('_id')
+      .lean();
+    filter.$or = [
+      { internshipCode: { $regex: search, $options: 'i' } },
+      { candidateId: { $in: matchedCandidates.map((c) => c._id) } },
+    ];
+  }
+
+  const pageNum = Math.max(1, Number(page));
+  const limitNum = Math.min(100, Math.max(1, Number(limit)));
+  const skip = (pageNum - 1) * limitNum;
+
+  const [internships, total, counts] = await Promise.all([
+    Internship.find(filter)
+      .populate('candidateId', 'candidateCode fullName email phone')
+      .populate('departmentId', 'name code')
+      .populate('positionId', 'title')
+      .populate('mentorId', 'name email')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+      .lean(),
+    Internship.countDocuments(filter),
+    Internship.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+  ]);
+
+  const now = new Date();
+  const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const pendingCompletionReviews = await Internship.countDocuments({
+    status: 'Active',
+    endDate: { $lte: in7Days },
+    'completionReview.approved': false,
+  });
+
+  const summary = {
+    total: counts.reduce((acc, c) => acc + c.count, 0),
+    Active: 0,
+    Upcoming: 0,
+    Completed: 0,
+    Terminated: 0,
+    pendingCompletionReviews,
+  };
+  counts.forEach((c) => {
+    summary[c._id] = c.count;
+  });
+
+  return sendSuccess(res, {
+    data: internships,
+    meta: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(total / limitNum),
+      summary,
+    },
+  });
+});
+
+export const getInternship = asyncHandler(async (req, res) => {
+  const internship = await Internship.findById(req.params.id)
+    .populate('candidateId')
+    .populate('departmentId', 'name code')
+    .populate('positionId', 'title description')
+    .populate('mentorId', 'name email designation')
+    .populate('progressNotes.addedBy', 'name')
+    .populate('performanceReviews.reviewedBy', 'name')
+    .populate('completionReview.approvedBy', 'name')
+    .lean();
+
+  if (!internship) throw new AppError('Internship record not found', 404);
+
+  const employee = await Employee.findOne({ internshipId: internship._id })
+    .populate('departmentId', 'name code')
+    .lean();
+
+  return sendSuccess(res, { data: { internship, employee } });
+});
+
+export const createInternship = asyncHandler(async (req, res) => {
+  const { candidateId, departmentId, positionId, mentorId, startDate, endDate, duration, stipend, workMode, status, notes } = req.body;
+
+  const candidate = await Candidate.findById(candidateId);
+  if (!candidate) throw new AppError('Candidate not found', 404);
+
+  const internshipCode = await getNextCode('INT', 'internship_code');
+
+  const internship = await Internship.create({
+    internshipCode,
+    candidateId,
+    departmentId,
+    positionId,
+    mentorId: mentorId || null,
+    startDate: new Date(startDate),
+    endDate: new Date(endDate),
+    duration,
+    stipend: stipend ?? null,
+    workMode,
+    status,
+    notes,
+  });
+
+  if (candidate.stage !== 'Hired') {
+    candidate.stage = 'Hired';
+    await candidate.save();
+  }
+
+  await recordActivity({
+    actor: req.user,
+    action: 'INTERNSHIP_CREATED',
+    entityType: 'Internship',
+    entityId: internship._id,
+    newValue: {
+      internshipCode: internship.internshipCode,
+      candidate: candidate.fullName,
+      status: internship.status,
+    },
+  });
+
+  const populated = await Internship.findById(internship._id)
+    .populate('candidateId', 'candidateCode fullName email')
+    .populate('departmentId', 'name code')
+    .populate('positionId', 'title')
+    .populate('mentorId', 'name email')
+    .lean();
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'Internship created successfully',
+    data: populated,
+  });
+});
+
+export const updateInternship = asyncHandler(async (req, res) => {
+  const existing = await Internship.findById(req.params.id);
+  if (!existing) throw new AppError('Internship record not found', 404);
+
+  const updates = { ...req.body };
+  if (updates.mentorId === '') updates.mentorId = null;
+  if (updates.startDate) updates.startDate = new Date(updates.startDate);
+  if (updates.endDate) updates.endDate = new Date(updates.endDate);
+
+  const updated = await Internship.findByIdAndUpdate(req.params.id, updates, { new: true })
+    .populate('candidateId', 'candidateCode fullName email')
+    .populate('departmentId', 'name code')
+    .populate('positionId', 'title')
+    .populate('mentorId', 'name email')
+    .lean();
+
+  await recordActivity({
+    actor: req.user,
+    action: 'INTERNSHIP_UPDATED',
+    entityType: 'Internship',
+    entityId: updated._id,
+    oldValue: { status: existing.status, endDate: existing.endDate },
+    newValue: { status: updated.status, endDate: updated.endDate },
+  });
+
+  return sendSuccess(res, { message: 'Internship updated successfully', data: updated });
+});
+
+export const addInternshipProgressNote = asyncHandler(async (req, res) => {
+  const { note } = req.body;
+  if (!note || !note.trim()) throw new AppError('Note content is required', 400);
+
+  const internship = await Internship.findByIdAndUpdate(
+    req.params.id,
+    { $push: { progressNotes: { note: note.trim(), addedBy: req.user._id, addedAt: new Date() } } },
+    { new: true }
+  ).populate('progressNotes.addedBy', 'name');
+
+  if (!internship) throw new AppError('Internship not found', 404);
+
+  return sendSuccess(res, { message: 'Progress note added', data: internship.progressNotes });
+});
+
+export const addInternshipReview = asyncHandler(async (req, res) => {
+  const { rating, summary } = req.body;
+  if (!rating || !summary) throw new AppError('Rating and summary are required', 400);
+
+  const internship = await Internship.findByIdAndUpdate(
+    req.params.id,
+    {
+      $push: {
+        performanceReviews: {
+          rating: Number(rating),
+          summary: summary.trim(),
+          reviewedBy: req.user._id,
+          reviewedAt: new Date(),
+        },
+      },
+    },
+    { new: true }
+  ).populate('performanceReviews.reviewedBy', 'name');
+
+  if (!internship) throw new AppError('Internship not found', 404);
+
+  return sendSuccess(res, { message: 'Performance review added', data: internship.performanceReviews });
+});
+
+export const handleInternshipCompletion = asyncHandler(async (req, res) => {
+  const { action, remarks, newEndDate, terminationReason } = req.body;
+  const internship = await Internship.findById(req.params.id).populate('candidateId', 'fullName');
+  if (!internship) throw new AppError('Internship not found', 404);
+
+  const oldStatus = internship.status;
+
+  if (action === 'complete') {
+    internship.status = 'Completed';
+    internship.completionReview = {
+      approved: true,
+      approvedBy: req.user._id,
+      approvedAt: new Date(),
+      remarks,
+      outcome: 'completed_no_conversion',
+    };
+  } else if (action === 'extend') {
+    if (!newEndDate) throw new AppError('New end date is required to extend internship', 400);
+    internship.endDate = new Date(newEndDate);
+    internship.status = 'Active';
+    internship.completionReview = {
+      ...internship.completionReview,
+      remarks,
+      outcome: 'extend',
+    };
+  } else if (action === 'terminate') {
+    if (!terminationReason) throw new AppError('Termination reason is required', 400);
+    internship.status = 'Terminated';
+    internship.completionReview = {
+      approved: true,
+      approvedBy: req.user._id,
+      approvedAt: new Date(),
+      remarks,
+      outcome: 'terminated',
+      terminationReason,
+    };
+  }
+
+  await internship.save();
+
+  const actionMap = {
+    complete: 'INTERNSHIP_COMPLETED',
+    extend: 'INTERNSHIP_EXTENDED',
+    terminate: 'INTERNSHIP_TERMINATED',
+  };
+
+  await recordActivity({
+    actor: req.user,
+    action: actionMap[action],
+    entityType: 'Internship',
+    entityId: internship._id,
+    oldValue: { status: oldStatus },
+    newValue: { status: internship.status, endDate: internship.endDate },
+    metadata: { remarks, terminationReason },
+  });
+
+  return sendSuccess(res, {
+    message: `Internship ${action === 'complete' ? 'marked completed' : action === 'extend' ? 'extended' : 'terminated'}`,
+    data: internship,
+  });
+});
+
+export const convertInternToEmployee = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { departmentId, designation, employmentType, joiningDate, salary, reportingManagerId, offerStatus } = req.body;
+
+  const internship = await Internship.findById(id).populate('candidateId');
+  if (!internship) throw new AppError('Internship not found', 404);
+
+  const existingEmp = await Employee.findOne({ internshipId: id });
+  if (existingEmp) {
+    throw new AppError('This internship has already been converted to an employee record', 409);
+  }
+
+  const candidate = internship.candidateId;
+  const emailExists = await Employee.findOne({ email: candidate.email });
+  if (emailExists) {
+    throw new AppError('An employee with this candidate email already exists', 409);
+  }
+
+  const employeeCode = await getNextCode('EMP', 'employee_code');
+
+  const createRecords = async (session = null) => {
+    const empData = {
+      employeeCode,
+      candidateId: candidate._id,
+      internshipId: internship._id,
+      fullName: candidate.fullName,
+      email: candidate.email,
+      phone: candidate.phone,
+      departmentId,
+      designation,
+      joiningDate: new Date(joiningDate),
+      employmentType,
+      salary: salary ?? null,
+      reportingManagerId: reportingManagerId || null,
+      offerStatus,
+      status: 'Onboarding',
+      convertedBy: req.user._id,
+    };
+
+    const [employee] = session
+      ? await Employee.create([empData], { session })
+      : [await Employee.create(empData)];
+
+    const onboardingData = {
+      employeeId: employee._id,
+      candidateId: candidate._id,
+      internshipId: internship._id,
+      departmentId,
+      designation,
+      joiningDate: new Date(joiningDate),
+      checklist: DEFAULT_ONBOARDING_CHECKLIST.map((item) => ({
+        ...item,
+        completed: false,
+        waived: false,
+      })),
+      progress: 0,
+      status: 'Pending',
+    };
+
+    const [onboarding] = session
+      ? await Onboarding.create([onboardingData], { session })
+      : [await Onboarding.create(onboardingData)];
+
+    internship.status = 'Completed';
+    internship.completionReview = {
+      approved: true,
+      approvedBy: req.user._id,
+      approvedAt: new Date(),
+      remarks: 'Converted to Employee',
+      outcome: 'convert',
+    };
+    if (session) {
+      await internship.save({ session });
+    } else {
+      await internship.save();
+    }
+
+    await recordActivity(
+      {
+        actor: req.user,
+        action: 'EMPLOYEE_CONVERTED',
+        entityType: 'Employee',
+        entityId: employee._id,
+        newValue: {
+          employeeCode: employee.employeeCode,
+          fullName: employee.fullName,
+          designation: employee.designation,
+          internshipId: internship._id,
+        },
+      },
+      session
+    );
+
+    return { employee, onboarding };
+  };
+
+  let result;
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      result = await createRecords(session);
+    });
+  } catch (err) {
+    // Standalone MongoDB instances without replica set throw Transaction error code 20
+    if (err.code === 20 || err.message?.includes('Transaction numbers are only allowed')) {
+      result = await createRecords(null);
+    } else {
+      throw err;
+    }
+  } finally {
+    await session.endSession();
+  }
+
+  await notifyRoles({
+    roles: ['admin'],
+    title: 'Intern Converted to Employee',
+    message: `${candidate.fullName} has been converted to ${designation} (${employeeCode}). Onboarding checklist created.`,
+    type: 'onboarding',
+    relatedEntity: { entityType: 'Employee', entityId: result.employee._id },
+  });
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'Intern converted to employee and onboarding initiated',
+    data: result,
+  });
+});

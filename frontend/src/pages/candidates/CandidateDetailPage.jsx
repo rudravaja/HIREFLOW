@@ -1,0 +1,384 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import {
+  Mail,
+  Phone,
+  MapPin,
+  FileText,
+  Download,
+  Edit2,
+  CalendarPlus,
+  ArrowRightCircle,
+  XCircle,
+  GraduationCap,
+  ExternalLink,
+} from 'lucide-react';
+import { api, getErrorMessage } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
+import { Timeline } from '../../components/common/Timeline';
+import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
+import { CandidateFormModal } from './CandidateFormModal';
+
+const STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired'];
+
+export const CandidateDetailPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const canManage = user?.role === 'admin' || user?.role === 'recruiter';
+  const isAdmin = user?.role === 'admin';
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['candidate-detail', id],
+    queryFn: async () => (await api.get(`/candidates/${id}`)).data.data,
+  });
+
+  const stageMutation = useMutation({
+    mutationFn: ({ stage }) => api.patch(`/candidates/${id}/stage`, { stage }),
+    onSuccess: (_, vars) => {
+      toast.success(`Candidate moved to ${vars.stage}`);
+      queryClient.invalidateQueries({ queryKey: ['candidate-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      setRejectOpen(false);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  if (isLoading) return <LoadingSkeleton rows={8} />;
+
+  const candidate = data?.candidate;
+  if (!candidate) return null;
+
+  const currentIdx = STAGE_ORDER.indexOf(candidate.stage);
+  const nextStage = currentIdx >= 0 && currentIdx < STAGE_ORDER.length - 1 ? STAGE_ORDER[currentIdx + 1] : null;
+
+  const resumeHref = candidate.resumeUrl
+    ? candidate.resumeUrl.startsWith('http')
+      ? candidate.resumeUrl
+      : `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api$/, '') : ''}${candidate.resumeUrl}`
+    : '';
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={candidate.fullName}
+        subtitle={`${candidate.candidateCode} · Applied for ${candidate.jobId?.title || 'Position'} (${candidate.departmentId?.name || ''})`}
+        breadcrumbs={[
+          { label: 'Dashboard', to: '/' },
+          { label: 'Candidates', to: '/candidates' },
+          { label: candidate.candidateCode },
+        ]}
+        actions={
+          canManage && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <Edit2 className="h-3.5 w-3.5" /> Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/interviews?scheduleFor=${candidate._id}`)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+              >
+                <CalendarPlus className="h-3.5 w-3.5" /> Schedule Interview
+              </button>
+              {nextStage && (
+                <button
+                  type="button"
+                  onClick={() => stageMutation.mutate({ stage: nextStage })}
+                  disabled={stageMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+                >
+                  <ArrowRightCircle className="h-3.5 w-3.5" /> Move to {nextStage}
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/internships?createFor=${candidate._id}`)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+                >
+                  <GraduationCap className="h-3.5 w-3.5" /> Create Internship
+                </button>
+              )}
+              {candidate.stage !== 'Rejected' && (
+                <button
+                  type="button"
+                  onClick={() => setRejectOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  <XCircle className="h-3.5 w-3.5" /> Reject
+                </button>
+              )}
+            </>
+          )
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left Column: Personal Info & Resume */}
+        <div className="space-y-6">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Candidate Profile
+              </h2>
+              <StatusBadge status={candidate.stage} />
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-slate-400" />
+                <span>{candidate.email}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-slate-400" />
+                <span>{candidate.phone}</span>
+              </div>
+              {candidate.location && (
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-slate-400" />
+                  <span>{candidate.location}</span>
+                </div>
+              )}
+              {candidate.education && (
+                <div className="pt-2">
+                  <p className="text-[11px] font-medium uppercase text-slate-400">Education</p>
+                  <p className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
+                    {candidate.education}
+                  </p>
+                </div>
+              )}
+              {candidate.skills?.length > 0 && (
+                <div className="pt-2">
+                  <p className="mb-1.5 text-[11px] font-medium uppercase text-slate-400">Skills</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {candidate.skills.map((s) => (
+                      <span
+                        key={s}
+                        className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(candidate.linkedinUrl || candidate.portfolioUrl) && (
+                <div className="flex gap-3 pt-2">
+                  {candidate.linkedinUrl && (
+                    <a
+                      href={candidate.linkedinUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+                    >
+                      LinkedIn <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {candidate.portfolioUrl && (
+                    <a
+                      href={candidate.portfolioUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+                    >
+                      Portfolio <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+              Resume Document
+            </h2>
+            {resumeHref ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+                  <div className="flex items-center gap-2 truncate">
+                    <FileText className="h-4 w-4 shrink-0 text-indigo-600" />
+                    <span className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                      {candidate.resumeOriginalName || 'resume.pdf'}
+                    </span>
+                  </div>
+                  <a
+                    href={resumeHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700"
+                  >
+                    <Download className="h-3.5 w-3.5" /> View / Download
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">No resume uploaded for this candidate.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Interviews, Feedback, Internships, Employee Conversion & Activity */}
+        <div className="space-y-6 lg:col-span-2">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+              Interview History ({data?.interviews?.length || 0})
+            </h2>
+            {!data?.interviews?.length ? (
+              <p className="text-xs text-slate-400">No interviews scheduled yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {data.interviews.map((i) => (
+                  <div
+                    key={i._id}
+                    className="flex flex-col justify-between gap-2 rounded-lg border border-slate-100 p-3 dark:border-slate-800 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        {i.roundName}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Interviewer: {i.interviewerId?.name} · {new Date(i.scheduledAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <StatusBadge status={i.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+              Interview Feedback ({data?.feedbacks?.length || 0})
+            </h2>
+            {!data?.feedbacks?.length ? (
+              <p className="text-xs text-slate-400">No feedback submitted yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {data.feedbacks.map((fb) => (
+                  <div
+                    key={fb._id}
+                    className="rounded-lg border border-slate-100 p-4 dark:border-slate-800"
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        By {fb.interviewerId?.name}
+                      </p>
+                      <StatusBadge status={fb.recommendation} />
+                    </div>
+                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                      Overall Rating: <strong>{fb.ratings?.overallPerformance}/5</strong> · Technical:{' '}
+                      {fb.ratings?.technicalKnowledge}/5 · Communication: {fb.ratings?.communication}/5
+                    </p>
+                    {fb.notes && (
+                      <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
+                        &ldquo;{fb.notes}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {user?.role !== 'interviewer' && (
+            <>
+              <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+                  Internship &amp; Employee Conversion History
+                </h2>
+                {!data?.internships?.length && !data?.employee ? (
+                  <p className="text-xs text-slate-400">
+                    No internship or employee conversion records for this candidate.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {data?.internships?.map((intern) => (
+                      <div
+                        key={intern._id}
+                        onClick={() => navigate(`/internships/${intern._id}`)}
+                        className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-100 p-3 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-slate-900 dark:text-white">
+                            {intern.internshipCode} — {intern.positionId?.title}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Dept: {intern.departmentId?.name} ·{' '}
+                            {new Date(intern.startDate).toLocaleDateString()} –{' '}
+                            {new Date(intern.endDate).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <StatusBadge status={intern.status} />
+                      </div>
+                    ))}
+                    {data?.employee && (
+                      <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
+                        <div>
+                          <p className="text-sm font-medium text-slate-900 dark:text-white">
+                            Employee {data.employee.employeeCode} — {data.employee.designation}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Dept: {data.employee.departmentId?.name} · Joined:{' '}
+                            {new Date(data.employee.joiningDate).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <StatusBadge status={data.employee.status} />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+                  Activity Timeline
+                </h2>
+                <Timeline
+                  items={(data?.activities || []).map((a) => ({
+                    _id: a._id,
+                    title: `${a.actorName} — ${a.action}`,
+                    description: a.newValue ? JSON.stringify(a.newValue) : '',
+                    date: a.createdAt,
+                  }))}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <CandidateFormModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        candidate={candidate}
+      />
+
+      <ConfirmationDialog
+        open={rejectOpen}
+        onClose={() => setRejectOpen(false)}
+        onConfirm={() => stageMutation.mutate({ stage: 'Rejected' })}
+        loading={stageMutation.isPending}
+        title="Reject Candidate"
+        message={`Are you sure you want to move ${candidate.fullName} to Rejected?`}
+        confirmText="Reject Candidate"
+      />
+    </div>
+  );
+};

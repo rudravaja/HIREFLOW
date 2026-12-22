@@ -1,0 +1,146 @@
+import bcrypt from 'bcryptjs';
+import { User } from '../models/User.js';
+import { AppError } from '../utils/AppError.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+import { recordActivity } from '../services/activityLogService.js';
+
+export const listUsers = asyncHandler(async (req, res) => {
+  const { role, isActive, search, page = 1, limit = 20 } = req.query;
+  const filter = {};
+  if (role) filter.role = role;
+  if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
+  if (search) {
+    filter.$or = [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const pageNum = Math.max(1, Number(page));
+  const limitNum = Math.min(100, Math.max(1, Number(limit)));
+  const skip = (pageNum - 1) * limitNum;
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select('-passwordHash')
+      .populate('departmentId', 'name code')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+      .lean(),
+    User.countDocuments(filter),
+  ]);
+
+  return sendSuccess(res, {
+    data: users,
+    meta: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(total / limitNum),
+    },
+  });
+});
+
+export const listAssignableUsers = asyncHandler(async (req, res) => {
+  const { role } = req.query;
+  const filter = { isActive: true };
+  if (role) {
+    filter.role = { $in: role.split(',') };
+  }
+  const users = await User.find(filter)
+    .select('name email role designation departmentId')
+    .sort({ name: 1 })
+    .lean();
+
+  return sendSuccess(res, { data: users });
+});
+
+export const createUser = asyncHandler(async (req, res) => {
+  const { name, email, password, role, departmentId, designation } = req.body;
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    throw new AppError('A user with this email already exists', 409);
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const user = await User.create({
+    name,
+    email,
+    passwordHash,
+    role,
+    departmentId: departmentId || null,
+    designation,
+  });
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_CREATED',
+    entityType: 'User',
+    entityId: user._id,
+    newValue: { name: user.name, email: user.email, role: user.role },
+  });
+
+  const safeUser = user.toObject();
+  delete safeUser.passwordHash;
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'User created successfully',
+    data: safeUser,
+  });
+});
+
+export const updateUser = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const existing = await User.findById(id);
+  if (!existing) {
+    throw new AppError('User not found', 404);
+  }
+
+  // Prevent admin from deactivating themselves
+  if (req.user._id.toString() === id && req.body.isActive === false) {
+    throw new AppError('You cannot deactivate your own account', 400);
+  }
+
+  const oldValue = {
+    name: existing.name,
+    role: existing.role,
+    isActive: existing.isActive,
+    departmentId: existing.departmentId,
+  };
+
+  const updates = { ...req.body };
+  if (updates.password) {
+    updates.passwordHash = await bcrypt.hash(updates.password, 12);
+    delete updates.password;
+  }
+  if (updates.departmentId === '') {
+    updates.departmentId = null;
+  }
+
+  const updated = await User.findByIdAndUpdate(id, updates, { new: true })
+    .select('-passwordHash')
+    .populate('departmentId', 'name code')
+    .lean();
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_UPDATED',
+    entityType: 'User',
+    entityId: updated._id,
+    oldValue,
+    newValue: {
+      name: updated.name,
+      role: updated.role,
+      isActive: updated.isActive,
+    },
+  });
+
+  return sendSuccess(res, {
+    message: 'User updated successfully',
+    data: updated,
+  });
+});

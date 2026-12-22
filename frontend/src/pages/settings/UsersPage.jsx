@@ -1,0 +1,230 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+import { Plus, Edit2 } from 'lucide-react';
+import { api, getErrorMessage } from '../../services/api';
+import { PageHeader } from '../../components/common/PageHeader';
+import { DataTable } from '../../components/common/DataTable';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { FormModal } from '../../components/common/FormModal';
+
+const userSchema = z.object({
+  name: z.string().min(2, 'Name is required'),
+  email: z.string().email('Valid email is required'),
+  password: z.string().optional(),
+  role: z.enum(['admin', 'recruiter', 'interviewer']),
+  designation: z.string().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const UsersPage = () => {
+  const queryClient = useQueryClient();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [page, setPage] = useState(1);
+
+  const { data: usersRes, isLoading } = useQuery({
+    queryKey: ['users', { page }],
+    queryFn: async () => (await api.get(`/users?page=${page}&limit=20`)).data,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(userSchema),
+    defaultValues: { role: 'recruiter', isActive: true },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (values) => {
+      if (editingUser) {
+        const payload = {
+          name: values.name,
+          role: values.role,
+          designation: values.designation,
+          isActive: values.isActive,
+        };
+        if (values.password) payload.password = values.password;
+        return (await api.patch(`/users/${editingUser._id}`, payload)).data;
+      }
+      return (await api.post('/users', values)).data;
+    },
+    onSuccess: () => {
+      toast.success(editingUser ? 'User updated' : 'User created');
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setModalOpen(false);
+      setEditingUser(null);
+      reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const columns = [
+    {
+      key: 'name',
+      label: 'Name',
+      render: (row) => (
+        <div>
+          <p className="font-medium text-slate-900 dark:text-white">{row.name}</p>
+          <p className="text-xs text-slate-400">{row.email}</p>
+        </div>
+      ),
+    },
+    { key: 'role', label: 'Role', render: (row) => <StatusBadge status={row.role} /> },
+    { key: 'designation', label: 'Designation', render: (row) => row.designation || '—' },
+    {
+      key: 'isActive',
+      label: 'Status',
+      render: (row) => <StatusBadge status={row.isActive ? 'Active' : 'Inactive'} />,
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => {
+            setEditingUser(row);
+            reset({
+              name: row.name,
+              email: row.email,
+              password: '',
+              role: row.role,
+              designation: row.designation || '',
+              isActive: row.isActive,
+            });
+            setModalOpen(true);
+          }}
+          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+        >
+          <Edit2 className="h-4 w-4" />
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="User Management"
+        subtitle="Manage Admin, Recruiter, and Interviewer accounts & RBAC permissions"
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Users' }]}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setEditingUser(null);
+              reset({ name: '', email: '', password: '', role: 'recruiter', designation: '', isActive: true });
+              setModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" /> Add User
+          </button>
+        }
+      />
+
+      <DataTable
+        columns={columns}
+        data={usersRes?.data || []}
+        loading={isLoading}
+        pagination={usersRes?.meta}
+        onPageChange={setPage}
+      />
+
+      <FormModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingUser ? 'Edit User' : 'Create User'}
+      >
+        <form onSubmit={handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Full Name *
+              </label>
+              <input
+                {...register('name')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              {errors.name && <p className="mt-1 text-xs text-rose-500">{errors.name.message}</p>}
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Email *
+              </label>
+              <input
+                type="email"
+                disabled={Boolean(editingUser)}
+                {...register('email')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Role *
+              </label>
+              <select
+                {...register('role')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="admin">Admin (HR)</option>
+                <option value="recruiter">Recruiter</option>
+                <option value="interviewer">Interviewer</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Designation
+              </label>
+              <input
+                {...register('designation')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                {editingUser ? 'New Password (optional)' : 'Password * (min 8 chars)'}
+              </label>
+              <input
+                type="password"
+                {...register('password')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            {editingUser && (
+              <div className="flex items-center gap-2 pt-5">
+                <input type="checkbox" id="isActive" {...register('isActive')} />
+                <label htmlFor="isActive" className="text-sm text-slate-700 dark:text-slate-300">
+                  Account Active
+                </label>
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saveMutation.isPending}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              {saveMutation.isPending ? 'Saving...' : 'Save User'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+    </div>
+  );
+};

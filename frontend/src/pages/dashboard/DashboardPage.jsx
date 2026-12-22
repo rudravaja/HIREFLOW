@@ -1,0 +1,409 @@
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Users,
+  Briefcase,
+  CalendarClock,
+  GraduationCap,
+  Award,
+  UserCheck,
+  ClipboardList,
+  Clock,
+  Activity,
+} from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  LineChart,
+  Line,
+  Legend,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
+import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { PageHeader } from '../../components/common/PageHeader';
+import { DashboardCard } from '../../components/common/DashboardCard';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
+import { EmptyState } from '../../components/common/EmptyState';
+
+const PIE_COLORS = ['#16A34A', '#0EA5E9', '#4F46E5', '#EF4444'];
+
+export const DashboardPage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: async () => {
+      const res = await api.get('/dashboard');
+      return res.data.data;
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Dashboard" subtitle="Loading live workspace metrics..." />
+        <LoadingSkeleton rows={6} />
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <EmptyState
+        title="Unable to load dashboard"
+        description="Please verify your connection to the backend API."
+      />
+    );
+  }
+
+  if (data.role === 'interviewer') {
+    const k = data.kpis;
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title={`Welcome back, ${user?.name}`}
+          subtitle="Your assigned interviews and evaluation queue"
+        />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <DashboardCard
+            title="Assigned Candidates"
+            value={k.assignedCandidates}
+            icon={Users}
+            accentColor="indigo"
+            onClick={() => navigate('/candidates')}
+          />
+          <DashboardCard
+            title="Upcoming Interviews"
+            value={k.upcomingInterviews}
+            icon={CalendarClock}
+            accentColor="sky"
+            onClick={() => navigate('/interviews')}
+          />
+          <DashboardCard
+            title="Completed Interviews"
+            value={k.completedInterviews}
+            icon={Award}
+            accentColor="emerald"
+            onClick={() => navigate('/interviews')}
+          />
+          <DashboardCard
+            title="Pending Feedback"
+            value={k.pendingFeedback}
+            icon={ClipboardList}
+            accentColor="amber"
+            onClick={() => navigate('/interviews')}
+          />
+        </div>
+
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            Upcoming Assigned Interviews
+          </h2>
+          {!data.upcomingInterviews?.length ? (
+            <EmptyState
+              title="No upcoming interviews"
+              description="Interviews assigned to you will appear here."
+            />
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {data.upcomingInterviews.map((item) => (
+                <div
+                  key={item._id}
+                  onClick={() => navigate('/interviews')}
+                  className="flex cursor-pointer flex-col justify-between gap-2 py-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">
+                      {item.candidateId?.fullName}{' '}
+                      <span className="text-xs text-slate-400">
+                        ({item.candidateId?.candidateCode})
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {item.jobId?.title} · {item.roundName}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      {new Date(item.scheduledAt).toLocaleString()}
+                    </span>
+                    <StatusBadge status={item.status} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const kpis = data.kpis;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Executive Dashboard"
+        subtitle="Real-time recruitment pipeline, department internships, and workforce onboarding"
+      />
+
+      {/* 7 KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <DashboardCard
+          title="Total Candidates"
+          value={kpis.totalCandidates.value}
+          trend={kpis.totalCandidates.trend}
+          icon={Users}
+          accentColor="indigo"
+          onClick={() => navigate('/candidates')}
+        />
+        <DashboardCard
+          title="Active Job Openings"
+          value={kpis.activeJobOpenings.value}
+          icon={Briefcase}
+          accentColor="sky"
+          onClick={() => navigate('/jobs?status=open')}
+        />
+        <DashboardCard
+          title="Upcoming Interviews"
+          value={kpis.upcomingInterviews.value}
+          icon={CalendarClock}
+          accentColor="violet"
+          onClick={() => navigate('/interviews?tab=upcoming')}
+        />
+        <DashboardCard
+          title="Active Interns"
+          value={kpis.activeInterns.value}
+          icon={GraduationCap}
+          accentColor="emerald"
+          onClick={() => navigate('/internships?status=Active')}
+        />
+        <DashboardCard
+          title="Completed Internships"
+          value={kpis.completedInternships.value}
+          icon={Award}
+          accentColor="indigo"
+          onClick={() => navigate('/internships?status=Completed')}
+        />
+        <DashboardCard
+          title="Total Employees"
+          value={kpis.totalEmployees.value}
+          icon={UserCheck}
+          accentColor="emerald"
+          onClick={() => navigate('/employees')}
+        />
+        <DashboardCard
+          title="Pending Onboarding"
+          value={kpis.pendingOnboarding.value}
+          icon={ClipboardList}
+          accentColor="amber"
+          onClick={() => navigate('/employees?status=Onboarding')}
+        />
+      </div>
+
+      {/* Charts Row 1 */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* A. Recruitment Pipeline */}
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            Recruitment Pipeline
+          </h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.recruitmentPipeline}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis dataKey="stage" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Bar dataKey="count" name="Candidates" fill="#4F46E5" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* B. Department-wise Active Interns */}
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            Department-wise Active Interns
+          </h2>
+          {data.departmentActiveInterns?.length ? (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.departmentActiveInterns}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="code" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                  <Tooltip
+                    formatter={(value) => [value, 'Active Interns']}
+                    labelFormatter={(label, payload) => payload?.[0]?.payload?.name || label}
+                  />
+                  <Bar dataKey="count" name="Active Interns" fill="#16A34A" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <EmptyState title="No departments" description="Add departments to see intern distribution." />
+          )}
+        </div>
+      </div>
+
+      {/* Charts Row 2 */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* C. Hiring Trends */}
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            Monthly Hiring Trends (Last 6 Months)
+          </h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data.hiringTrends}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="candidates" name="Candidates" stroke="#4F46E5" strokeWidth={2} />
+                <Line type="monotone" dataKey="interviews" name="Interviews" stroke="#0EA5E9" strokeWidth={2} />
+                <Line type="monotone" dataKey="hires" name="Hires" stroke="#16A34A" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* D. Internship Overview */}
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            Internship Overview
+          </h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={data.internshipOverview}
+                  dataKey="count"
+                  nameKey="status"
+                  cx="50%"
+                  cy="45%"
+                  innerRadius={48}
+                  outerRadius={76}
+                  paddingAngle={3}
+                >
+                  {data.internshipOverview.map((entry, index) => (
+                    <Cell key={entry.status} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Row: Upcoming Interviews & Recent Activities */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Upcoming Interviews
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate('/interviews')}
+              className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              View all
+            </button>
+          </div>
+          {!data.upcomingInterviews?.length ? (
+            <EmptyState
+              title="No upcoming interviews"
+              description="Schedule an interview from a candidate profile or the Interviews page."
+            />
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {data.upcomingInterviews.map((int) => (
+                <div key={int._id} className="flex items-center justify-between py-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">
+                      {int.candidateId?.fullName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {int.roundName} · Interviewer: {int.interviewerId?.name}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {new Date(int.scheduledAt).toLocaleDateString()}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {new Date(int.scheduledAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Recent Activities
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate('/activity-logs')}
+              className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              Audit trail
+            </button>
+          </div>
+          {!data.recentActivities?.length ? (
+            <EmptyState
+              icon={Activity}
+              title="No recent activity"
+              description="System actions will be logged automatically."
+            />
+          ) : (
+            <div className="space-y-3">
+              {data.recentActivities.map((act) => (
+                <div key={act._id} className="flex items-start justify-between gap-3 text-xs">
+                  <div>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {act.actorName}
+                    </span>{' '}
+                    <span className="text-slate-500 dark:text-slate-400">
+                      performed{' '}
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-slate-800 dark:text-indigo-400">
+                        {act.action}
+                      </code>
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-[11px] text-slate-400">
+                    {new Date(act.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

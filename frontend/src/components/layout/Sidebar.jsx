@@ -1,0 +1,146 @@
+import { NavLink } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Users,
+  Kanban,
+  Briefcase,
+  CalendarClock,
+  Building2,
+  GraduationCap,
+  UserCheck,
+  BarChart3,
+  History,
+  ShieldCheck,
+  Settings,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { StatusBadge } from '../common/StatusBadge';
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
+  { to: '/candidates', label: 'Candidates', icon: Users, roles: ['admin', 'recruiter', 'interviewer'] },
+  { to: '/pipeline', label: 'Pipeline', icon: Kanban, roles: ['admin', 'recruiter'] },
+  { to: '/jobs', label: 'Jobs', icon: Briefcase, roles: ['admin', 'recruiter', 'interviewer'] },
+  { to: '/interviews', label: 'Interviews', icon: CalendarClock, roles: ['admin', 'recruiter', 'interviewer'] },
+  { to: '/departments', label: 'Departments', icon: Building2, roles: ['admin', 'recruiter'] },
+  { to: '/internships', label: 'Internships', icon: GraduationCap, roles: ['admin', 'recruiter'] },
+  { to: '/employees', label: 'Employees', icon: UserCheck, roles: ['admin'] },
+  { to: '/reports', label: 'Reports & Analytics', icon: BarChart3, roles: ['admin', 'recruiter'] },
+  { to: '/activity-logs', label: 'Activity Logs', icon: History, roles: ['admin', 'recruiter'] },
+  { to: '/users', label: 'User Management', icon: ShieldCheck, roles: ['admin'] },
+  { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
+];
+
+export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
+  const { user, logout } = useAuth();
+  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
+
+  const content = (
+    <div className="flex h-full flex-col bg-[#111827] text-slate-300">
+      {/* Brand Header */}
+      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
+        <div className="flex items-center gap-2.5 overflow-hidden">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white shadow-sm">
+            HF
+          </div>
+          {!collapsed && (
+            <span className="truncate text-base font-bold tracking-tight text-white">
+              HireFlow
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setCollapsed(!collapsed)}
+          className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:block"
+          aria-label="Toggle sidebar"
+        >
+          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {visibleItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) =>
+                `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                }`
+              }
+              title={collapsed ? item.label : undefined}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {!collapsed && <span className="truncate">{item.label}</span>}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* Bottom User Card */}
+      <div className="border-t border-slate-800 p-3">
+        {!collapsed ? (
+          <div className="mb-2 rounded-lg bg-slate-800/60 p-3">
+            <p className="truncate text-sm font-medium text-white">{user?.name}</p>
+            <p className="truncate text-xs text-slate-400">{user?.email}</p>
+            <div className="mt-2">
+              <StatusBadge status={user?.role} />
+            </div>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          onClick={logout}
+          className="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400"
+          title="Logout"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && <span>Logout</span>}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={`no-print hidden shrink-0 transition-all duration-200 lg:block ${
+          collapsed ? 'w-[72px]' : 'w-64'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{content}</div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="relative z-10 h-full w-64">{content}</div>
+        </div>
+      )}
+    </>
+  );
+};

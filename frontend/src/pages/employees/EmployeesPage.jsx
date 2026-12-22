@@ -1,0 +1,417 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+import { Plus, UserCheck, ClipboardList, CheckSquare, Square } from 'lucide-react';
+import { api, getErrorMessage } from '../../services/api';
+import { PageHeader } from '../../components/common/PageHeader';
+import { DashboardCard } from '../../components/common/DashboardCard';
+import { DataTable } from '../../components/common/DataTable';
+import { SearchBar } from '../../components/common/SearchBar';
+import { FilterDropdown } from '../../components/common/FilterDropdown';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { FormModal } from '../../components/common/FormModal';
+
+const employeeSchema = z.object({
+  fullName: z.string().min(2, 'Full name is required'),
+  email: z.string().email('Valid email is required'),
+  phone: z.string().optional(),
+  departmentId: z.string().min(1, 'Department is required'),
+  designation: z.string().min(2, 'Designation is required'),
+  joiningDate: z.string().min(1, 'Joining date is required'),
+  employmentType: z.enum(['Full-time', 'Part-time', 'Contract']),
+  salary: z.string().optional(),
+});
+
+export const EmployeesPage = () => {
+  const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+
+  const [search, setSearch] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [status, setStatus] = useState(searchParams.get('status') || '');
+  const [page, setPage] = useState(1);
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [onboardingEmpId, setOnboardingEmpId] = useState(null);
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments-active'],
+    queryFn: async () => (await api.get('/departments?isActive=true')).data.data,
+  });
+
+  const { data: employeesRes, isLoading } = useQuery({
+    queryKey: ['employees', { search, departmentId, status, page }],
+    queryFn: async () => {
+      const params = new URLSearchParams({ page, limit: 15 });
+      if (search) params.set('search', search);
+      if (departmentId) params.set('departmentId', departmentId);
+      if (status) params.set('status', status);
+      return (await api.get(`/employees?${params.toString()}`)).data;
+    },
+  });
+
+  const { data: empDetail } = useQuery({
+    queryKey: ['employee-detail', onboardingEmpId],
+    queryFn: async () => (await api.get(`/employees/${onboardingEmpId}`)).data.data,
+    enabled: Boolean(onboardingEmpId),
+  });
+
+  const empForm = useForm({
+    resolver: zodResolver(employeeSchema),
+    defaultValues: {
+      employmentType: 'Full-time',
+      joiningDate: new Date().toISOString().split('T')[0],
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (values) => {
+      const payload = {
+        ...values,
+        salary: values.salary ? Number(values.salary) : null,
+      };
+      return (await api.post('/employees', payload)).data;
+    },
+    onSuccess: () => {
+      toast.success('Employee added and onboarding initiated');
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      setAddOpen(false);
+      empForm.reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const toggleTaskMutation = useMutation({
+    mutationFn: ({ employeeId, key, completed }) =>
+      api.patch(`/onboardings/${employeeId}/tasks`, { key, completed }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['employee-detail', onboardingEmpId] });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success('Onboarding task updated');
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const summary = employeesRes?.meta?.summary || {};
+
+  const columns = [
+    {
+      key: 'employeeCode',
+      label: 'Employee ID',
+      render: (row) => (
+        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+          {row.employeeCode}
+        </span>
+      ),
+    },
+    {
+      key: 'fullName',
+      label: 'Name',
+      render: (row) => (
+        <div>
+          <p className="font-medium text-slate-900 dark:text-white">{row.fullName}</p>
+          <p className="text-xs text-slate-400">{row.email}</p>
+        </div>
+      ),
+    },
+    { key: 'department', label: 'Department', render: (row) => row.departmentId?.name || '—' },
+    { key: 'designation', label: 'Designation' },
+    {
+      key: 'joiningDate',
+      label: 'Joining Date',
+      render: (row) => new Date(row.joiningDate).toLocaleDateString(),
+    },
+    {
+      key: 'onboarding',
+      label: 'Onboarding',
+      render: (row) => {
+        const progress = row.onboarding?.progress ?? 0;
+        return (
+          <div className="w-28">
+            <div className="mb-1 flex justify-between text-[11px] font-medium">
+              <span>{progress}%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div
+                className="h-full rounded-full bg-indigo-600 transition-all"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (row) => (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOnboardingEmpId(row._id);
+          }}
+          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+        >
+          <ClipboardList className="h-3.5 w-3.5" /> Checklist
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Employees & Onboarding"
+        subtitle="Manage employees, converted interns, and 10-step onboarding checklists"
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Employees' }]}
+        actions={
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" /> Add Employee
+          </button>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <DashboardCard
+          title="Total Employees"
+          value={summary.totalEmployees || 0}
+          icon={UserCheck}
+          accentColor="indigo"
+        />
+        <DashboardCard
+          title="Active Employees"
+          value={summary.activeEmployees || 0}
+          icon={UserCheck}
+          accentColor="emerald"
+        />
+        <DashboardCard
+          title="Pending Onboarding"
+          value={summary.pendingOnboarding || 0}
+          icon={ClipboardList}
+          accentColor="amber"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBar
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            setPage(1);
+          }}
+          placeholder="Search name, email, ID, designation..."
+          className="w-full sm:w-64"
+        />
+        <FilterDropdown
+          value={departmentId}
+          onChange={(v) => {
+            setDepartmentId(v);
+            setPage(1);
+          }}
+          allLabel="All Departments"
+          options={departments.map((d) => ({ value: d._id, label: d.name }))}
+        />
+        <FilterDropdown
+          value={status}
+          onChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+          allLabel="All Statuses"
+          options={['Onboarding', 'Active', 'Inactive', 'Terminated'].map((s) => ({
+            value: s,
+            label: s,
+          }))}
+        />
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={employeesRes?.data || []}
+        loading={isLoading}
+        pagination={employeesRes?.meta}
+        onPageChange={setPage}
+        onRowClick={(row) => setOnboardingEmpId(row._id)}
+        emptyTitle="No employees found"
+        emptyDescription="Add an employee or convert a completed intern."
+      />
+
+      {/* Add Employee Modal */}
+      <FormModal open={addOpen} onClose={() => setAddOpen(false)} title="Add New Employee">
+        <form
+          onSubmit={empForm.handleSubmit((v) => createMutation.mutate(v))}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Full Name *
+              </label>
+              <input
+                {...empForm.register('fullName')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Email *
+              </label>
+              <input
+                type="email"
+                {...empForm.register('email')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Department *
+              </label>
+              <select
+                {...empForm.register('departmentId')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="">Select department</option>
+                {departments.map((d) => (
+                  <option key={d._id} value={d._id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Designation *
+              </label>
+              <input
+                {...empForm.register('designation')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Joining Date *
+              </label>
+              <input
+                type="date"
+                {...empForm.register('joiningDate')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Employment Type
+              </label>
+              <select
+                {...empForm.register('employmentType')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Contract">Contract</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setAddOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              {createMutation.isPending ? 'Creating...' : 'Create Employee'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+
+      {/* Onboarding Checklist Modal */}
+      <FormModal
+        open={Boolean(onboardingEmpId)}
+        onClose={() => setOnboardingEmpId(null)}
+        title={`Onboarding Checklist — ${empDetail?.employee?.fullName || ''}`}
+        subtitle={`${empDetail?.employee?.employeeCode || ''} · ${empDetail?.employee?.designation || ''}`}
+      >
+        {empDetail?.onboarding && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+              <div>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Progress: {empDetail.onboarding.progress}%
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Employee becomes Active automatically when all required tasks are complete.
+                </p>
+              </div>
+              <StatusBadge status={empDetail.onboarding.status} />
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {empDetail.onboarding.checklist.map((task) => {
+                const isDone = task.completed || task.waived;
+                return (
+                  <button
+                    key={task.key}
+                    type="button"
+                    onClick={() =>
+                      toggleTaskMutation.mutate({
+                        employeeId: onboardingEmpId,
+                        key: task.key,
+                        completed: !task.completed,
+                      })
+                    }
+                    className="flex w-full items-center justify-between py-2.5 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {isDone ? (
+                        <CheckSquare className="h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <Square className="h-4 w-4 text-slate-400" />
+                      )}
+                      <span
+                        className={
+                          isDone
+                            ? 'font-medium text-slate-400 line-through'
+                            : 'font-medium text-slate-800 dark:text-slate-200'
+                        }
+                      >
+                        {task.label}
+                      </span>
+                    </div>
+                    {task.completedAt && (
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(task.completedAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </FormModal>
+    </div>
+  );
+};

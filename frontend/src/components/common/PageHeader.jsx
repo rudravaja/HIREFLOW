@@ -1,0 +1,34 @@
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
+
+export const PageHeader = ({ title, subtitle, breadcrumbs = [], actions }) => {
+  return (
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        {breadcrumbs.length > 0 && (
+          <nav className="mb-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            {breadcrumbs.map((crumb, idx) => (
+              <span key={idx} className="flex items-center gap-1.5">
+                {idx > 0 && <ChevronRight className="h-3.5 w-3.5" />}
+                {crumb.to ? (
+                  <Link to={crumb.to} className="hover:text-indigo-600 dark:hover:text-indigo-400">
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-slate-700 dark:text-slate-300">{crumb.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
+        )}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
+        )}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+    </div>
+  );
+};

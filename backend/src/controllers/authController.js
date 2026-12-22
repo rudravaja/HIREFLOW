@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
@@ -7,6 +9,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { uploadAvatarFile, getLocalAvatarPath, deleteAvatarFile } from '../services/storageService.js';
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
@@ -38,6 +41,7 @@ export const login = asyncHandler(async (req, res) => {
     role: user.role,
     departmentId: user.departmentId,
     designation: user.designation,
+    avatarUrl: user.avatarUrl || '',
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt,
   };
@@ -90,11 +94,25 @@ export const getMe = asyncHandler(async (req, res) => {
 
 export const updateProfile = asyncHandler(async (req, res) => {
   const { name, designation } = req.body;
-  const user = await User.findByIdAndUpdate(
-    req.user._id,
-    { ...(name !== undefined && { name }), ...(designation !== undefined && { designation }) },
-    { new: true }
-  )
+  const existing = await User.findById(req.user._id);
+  if (!existing) {
+    throw new AppError('User not found', 404);
+  }
+
+  const updates = {};
+  if (name !== undefined && name.trim()) updates.name = name.trim();
+  if (designation !== undefined) updates.designation = designation;
+
+  if (req.file) {
+    if (existing.avatarPublicId) {
+      await deleteAvatarFile(existing.avatarPublicId);
+    }
+    const avatarInfo = await uploadAvatarFile(req.file);
+    updates.avatarUrl = avatarInfo.url;
+    updates.avatarPublicId = avatarInfo.publicId;
+  }
+
+  const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true })
     .select('-passwordHash')
     .lean();
 
@@ -102,6 +120,20 @@ export const updateProfile = asyncHandler(async (req, res) => {
     message: 'Profile updated',
     data: { user },
   });
+});
+
+export const serveAvatarFile = asyncHandler(async (req, res) => {
+  const { fileName } = req.params;
+  const filePath = getLocalAvatarPath(fileName);
+  if (!fs.existsSync(filePath)) {
+    throw new AppError('Avatar not found', 404);
+  }
+  const ext = path.extname(fileName).toLowerCase();
+  const contentType =
+    ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  return fs.createReadStream(filePath).pipe(res);
 });
 
 export const changePassword = asyncHandler(async (req, res) => {

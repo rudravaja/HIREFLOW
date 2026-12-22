@@ -7,6 +7,7 @@ import { cloudinary, isCloudinaryConfigured } from '../config/cloudinary.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const LOCAL_RESUMES_DIR = path.resolve(__dirname, '../../uploads/resumes');
+const LOCAL_AVATARS_DIR = path.resolve(__dirname, '../../uploads/avatars');
 
 export const uploadResumeFile = async (file) => {
   if (!file) return null;
@@ -59,6 +60,57 @@ export const deleteResumeFile = async (publicId) => {
     await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' }).catch(() => {});
   } else {
     const localPath = getLocalResumePath(publicId);
+    await fs.unlink(localPath).catch(() => {});
+  }
+};
+
+export const uploadAvatarFile = async (file) => {
+  if (!file) return null;
+
+  if (isCloudinaryConfigured) {
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'hireflow/avatars',
+          resource_type: 'image',
+        },
+        (error, res) => {
+          if (error) reject(error);
+          else resolve(res);
+        }
+      );
+      stream.end(file.buffer);
+    });
+
+    return {
+      url: result.secure_url,
+      publicId: result.public_id,
+    };
+  }
+
+  await fs.mkdir(LOCAL_AVATARS_DIR, { recursive: true });
+  const ext = file.mimetype === 'image/png' ? 'png' : file.mimetype === 'image/webp' ? 'webp' : 'jpg';
+  const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  const filePath = path.join(LOCAL_AVATARS_DIR, uniqueName);
+  await fs.writeFile(filePath, file.buffer);
+
+  return {
+    url: `/api/auth/avatar-file/${uniqueName}`,
+    publicId: uniqueName,
+  };
+};
+
+export const getLocalAvatarPath = (fileName) => {
+  const safeName = path.basename(fileName);
+  return path.join(LOCAL_AVATARS_DIR, safeName);
+};
+
+export const deleteAvatarFile = async (publicId) => {
+  if (!publicId) return;
+  if (isCloudinaryConfigured && publicId.includes('/')) {
+    await cloudinary.uploader.destroy(publicId, { resource_type: 'image' }).catch(() => {});
+  } else {
+    const localPath = getLocalAvatarPath(publicId);
     await fs.unlink(localPath).catch(() => {});
   }
 };

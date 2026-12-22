@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
+import { UserAvatar } from '../common/UserAvatar';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
 
 export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
 
   const content = (
@@ -107,14 +109,36 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       {/* Bottom User Card */}
       <div className="border-t border-slate-800 p-3">
         {!collapsed ? (
-          <div className="mb-2 rounded-lg bg-slate-800/60 p-3">
-            <p className="truncate text-sm font-medium text-white">{user?.name}</p>
-            <p className="truncate text-xs text-slate-400">{user?.email}</p>
+          <div
+            onClick={() => {
+              navigate('/profile');
+              setMobileOpen(false);
+            }}
+            className="mb-2 cursor-pointer rounded-lg bg-slate-800/60 p-3 transition hover:bg-slate-800"
+          >
+            <div className="flex items-center gap-2.5">
+              <UserAvatar user={user} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-white">{user?.name}</p>
+                <p className="truncate text-xs text-slate-400">{user?.email}</p>
+              </div>
+            </div>
             <div className="mt-2">
               <StatusBadge status={user?.role} />
             </div>
           </div>
-        ) : null}
+        ) : (
+          <div className="mb-2 flex justify-center">
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
+              title={`${user?.name} (Profile)`}
+              className="rounded-full transition hover:ring-2 hover:ring-indigo-500"
+            >
+              <UserAvatar user={user} size="md" />
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={logout}

@@ -11,6 +11,6 @@ export const changePasswordSchema = z.object({
 });
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
   designation: z.string().trim().max(100).optional(),
 });

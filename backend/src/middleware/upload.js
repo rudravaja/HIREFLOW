@@ -22,3 +22,22 @@ export const uploadResume = multer({
   },
   fileFilter,
 });
+
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024; // 2 MB
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+const avatarFilter = (req, file, cb) => {
+  if (!ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
+    return cb(new AppError('Only PNG, JPG, or WEBP images are allowed for profile pictures', 400), false);
+  }
+  return cb(null, true);
+};
+
+export const uploadAvatar = multer({
+  storage,
+  limits: {
+    fileSize: MAX_AVATAR_SIZE,
+    files: 1,
+  },
+  fileFilter: avatarFilter,
+});

@@ -4,6 +4,7 @@ import { Menu, Search, Sun, Moon, User, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { NotificationDropdown } from './NotificationDropdown';
+import { UserAvatar } from '../common/UserAvatar';
 
 export const Header = ({ onOpenMobileMenu }) => {
   const { user, logout } = useAuth();
@@ -61,9 +62,7 @@ export const Header = ({ onOpenMobileMenu }) => {
             onClick={() => setProfileOpen((o) => !o)}
             className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
-              {user?.name?.charAt(0).toUpperCase()}
-            </div>
+            <UserAvatar user={user} size="sm" />
             <span className="hidden max-w-[120px] truncate md:inline">{user?.name}</span>
           </button>
 

@@ -1,12 +1,20 @@
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Camera, Eye, EyeOff } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
+import { UserAvatar } from '../../components/common/UserAvatar';
+import { StatusBadge } from '../../components/common/StatusBadge';
 
 export const ProfilePage = () => {
   const { user, refreshUser } = useAuth();
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
 
   const profileForm = useForm({
     defaultValues: {
@@ -17,10 +25,49 @@ export const ProfilePage = () => {
 
   const passwordForm = useForm();
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowed = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      toast.error('Please select a PNG, JPG, or WEBP image');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Profile picture must be 2 MB or smaller');
+      return;
+    }
+
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setAvatarFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
   const updateProfileMutation = useMutation({
-    mutationFn: (values) => api.patch('/auth/profile', values),
+    mutationFn: async (values) => {
+      const formData = new FormData();
+      if (values.name) formData.append('name', values.name);
+      if (values.designation !== undefined) formData.append('designation', values.designation);
+      if (avatarFile) formData.append('avatar', avatarFile);
+
+      return api.patch('/auth/profile', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    },
     onSuccess: async () => {
       await refreshUser();
+      setAvatarFile(null);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl('');
+      }
       toast.success('Profile updated');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -39,18 +86,52 @@ export const ProfilePage = () => {
     <div className="space-y-6">
       <PageHeader
         title="My Profile"
-        subtitle="Manage your account details and password"
+        subtitle="Manage your profile picture, account details, and password"
         breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Profile' }]}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={profileForm.handleSubmit((v) => updateProfileMutation.mutate(v))}
-          className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          className="space-y-5 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
         >
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Profile Details
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Profile Details
+            </h2>
+            <StatusBadge status={user?.role} />
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <UserAvatar user={user} previewUrl={previewUrl} size="xl" />
+              <label
+                htmlFor="avatar-upload"
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-sm transition hover:bg-indigo-700 dark:border-slate-900"
+                title="Change profile picture"
+              >
+                <Camera className="h-3.5 w-3.5" />
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-900 dark:text-white">{user?.name}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
+              <label
+                htmlFor="avatar-upload"
+                className="mt-1.5 inline-block cursor-pointer text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+              >
+                {avatarFile ? `Selected: ${avatarFile.name}` : 'Upload new photo (PNG, JPG, WEBP · max 2 MB)'}
+              </label>
+            </div>
+          </div>
+
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Full Name
@@ -72,9 +153,9 @@ export const ProfilePage = () => {
           <button
             type="submit"
             disabled={updateProfileMutation.isPending}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           >
-            Save Profile
+            {updateProfileMutation.isPending ? 'Saving...' : 'Save Profile'}
           </button>
         </form>
 
@@ -89,28 +170,48 @@ export const ProfilePage = () => {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Current Password
             </label>
-            <input
-              type="password"
-              {...passwordForm.register('currentPassword', { required: true })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
+            <div className="relative">
+              <input
+                type={showCurrentPassword ? 'text' : 'password'}
+                {...passwordForm.register('currentPassword', { required: true })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+              >
+                {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               New Password (min 8 chars)
             </label>
-            <input
-              type="password"
-              {...passwordForm.register('newPassword', { required: true, minLength: 8 })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
+            <div className="relative">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                {...passwordForm.register('newPassword', { required: true, minLength: 8 })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+              >
+                {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <button
             type="submit"
             disabled={changePasswordMutation.isPending}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           >
-            Update Password
+            {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
           </button>
         </form>
       </div>

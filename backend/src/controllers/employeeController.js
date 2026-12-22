@@ -178,8 +178,26 @@ export const updateOnboardingTask = asyncHandler(async (req, res) => {
   const onboarding = await Onboarding.findOne({ employeeId });
   if (!onboarding) throw new AppError('Onboarding record not found', 404);
 
-  const task = onboarding.checklist.find((t) => t.key === key);
-  if (!task) throw new AppError('Checklist task not found', 404);
+  const taskIndex = onboarding.checklist.findIndex((t) => t.key === key);
+  if (taskIndex === -1) throw new AppError('Checklist task not found', 404);
+  const task = onboarding.checklist[taskIndex];
+
+  const isMarkingDone = completed === true || waived === true;
+  if (isMarkingDone) {
+    const hasIncompletePrevious = onboarding.checklist
+      .slice(0, taskIndex)
+      .some((t) => !(t.completed || t.waived));
+    if (hasIncompletePrevious) {
+      throw new AppError('Please complete previous onboarding steps in sequence first', 400);
+    }
+  } else if (completed === false) {
+    const hasCompletedLater = onboarding.checklist
+      .slice(taskIndex + 1)
+      .some((t) => t.completed || t.waived);
+    if (hasCompletedLater) {
+      throw new AppError('Uncheck later onboarding steps before unchecking this step', 400);
+    }
+  }
 
   if (completed !== undefined) {
     task.completed = completed;

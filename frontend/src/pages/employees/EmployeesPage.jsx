@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, UserCheck, ClipboardList, CheckSquare, Square } from 'lucide-react';
+import { Plus, UserCheck, ClipboardList, CheckSquare, Square, Lock } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DashboardCard } from '../../components/common/DashboardCard';
@@ -362,52 +362,79 @@ export const EmployeesPage = () => {
                   Progress: {empDetail.onboarding.progress}%
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Employee becomes Active automatically when all required tasks are complete.
+                  Complete steps in sequence. Employee becomes Active automatically at 100%.
                 </p>
               </div>
               <StatusBadge status={empDetail.onboarding.status} />
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {empDetail.onboarding.checklist.map((task) => {
-                const isDone = task.completed || task.waived;
-                return (
-                  <button
-                    key={task.key}
-                    type="button"
-                    onClick={() =>
-                      toggleTaskMutation.mutate({
-                        employeeId: onboardingEmpId,
-                        key: task.key,
-                        completed: !task.completed,
-                      })
-                    }
-                    className="flex w-full items-center justify-between py-2.5 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      {isDone ? (
-                        <CheckSquare className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Square className="h-4 w-4 text-slate-400" />
-                      )}
-                      <span
-                        className={
-                          isDone
-                            ? 'font-medium text-slate-400 line-through'
-                            : 'font-medium text-slate-800 dark:text-slate-200'
-                        }
-                      >
-                        {task.label}
-                      </span>
-                    </div>
-                    {task.completedAt && (
-                      <span className="text-[10px] text-slate-400">
-                        {new Date(task.completedAt).toLocaleDateString()}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {(() => {
+                const checklist = empDetail.onboarding.checklist;
+                const firstIncompleteIdx = checklist.findIndex((t) => !(t.completed || t.waived));
+                let lastCompletedIdx = -1;
+                checklist.forEach((t, i) => {
+                  if (t.completed || t.waived) lastCompletedIdx = i;
+                });
+
+                return checklist.map((task, idx) => {
+                  const isDone = task.completed || task.waived;
+                  const canToggle =
+                    !toggleTaskMutation.isPending &&
+                    (idx === firstIncompleteIdx || idx === lastCompletedIdx);
+                  const isLocked = !isDone && idx !== firstIncompleteIdx;
+
+                  return (
+                    <button
+                      key={task.key}
+                      type="button"
+                      disabled={!canToggle}
+                      onClick={() =>
+                        toggleTaskMutation.mutate({
+                          employeeId: onboardingEmpId,
+                          key: task.key,
+                          completed: !task.completed,
+                        })
+                      }
+                      className={`flex w-full items-center justify-between py-2.5 text-left text-xs transition ${
+                        canToggle
+                          ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                          : 'cursor-not-allowed opacity-60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {isDone ? (
+                          <CheckSquare className="h-4 w-4 text-emerald-600" />
+                        ) : isLocked ? (
+                          <Lock className="h-4 w-4 text-slate-400" />
+                        ) : (
+                          <Square className="h-4 w-4 text-indigo-500" />
+                        )}
+                        <span
+                          className={
+                            isDone
+                              ? 'font-medium text-slate-400 line-through'
+                              : idx === firstIncompleteIdx
+                                ? 'font-semibold text-indigo-600 dark:text-indigo-400'
+                                : 'font-medium text-slate-800 dark:text-slate-200'
+                          }
+                        >
+                          {idx + 1}. {task.label}
+                        </span>
+                      </div>
+                      {task.completedAt ? (
+                        <span className="text-[10px] text-slate-400">
+                          {new Date(task.completedAt).toLocaleDateString()}
+                        </span>
+                      ) : idx === firstIncompleteIdx ? (
+                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                          Next
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                });
+              })()}
             </div>
           </div>
         )}

@@ -56,7 +56,7 @@ export const JobsPage = () => {
     },
   });
 
-  const { data: jobDetail } = useQuery({
+  const { data: jobDetail, isLoading: isDetailLoading } = useQuery({
     queryKey: ['job-detail', applicantsModal?._id],
     queryFn: async () => (await api.get(`/jobs/${applicantsModal._id}`)).data.data,
     enabled: Boolean(applicantsModal?._id),
@@ -447,7 +447,16 @@ export const JobsPage = () => {
         onClose={() => setApplicantsModal(null)}
         title={`Applicants — ${applicantsModal?.title || ''}`}
       >
-        {!jobDetail?.candidates?.length ? (
+        {isDetailLoading ? (
+          <div className="space-y-3 py-2">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800"
+              />
+            ))}
+          </div>
+        ) : !jobDetail?.candidates?.length ? (
           <p className="py-6 text-center text-sm text-slate-500">
             No candidates have applied to this job yet.
           </p>

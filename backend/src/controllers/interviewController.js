@@ -7,7 +7,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification } from '../services/notificationService.js';
-import { sendEmail } from '../services/emailService.js';
+import { sendEmail, buildInterviewScheduledEmail } from '../services/emailService.js';
 
 export const listInterviews = asyncHandler(async (req, res) => {
   const { tab = 'all', status, interviewerId, candidateId, page = 1, limit = 20 } = req.query;
@@ -197,18 +197,36 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     relatedEntity: { entityType: 'Interview', entityId: interview._id },
   });
 
-  const emailResult = await sendEmail({
-    to: interviewer.email,
-    subject: `HireFlow: Interview Scheduled - ${candidate.fullName} (${roundName})`,
-    text: `You have been assigned a ${roundName} with ${candidate.fullName} on ${start.toLocaleString()}. Platform: ${meetingPlatform} ${meetingLink ? `(${meetingLink})` : ''}`,
-  });
-
   const populated = await Interview.findById(interview._id)
-    .populate('candidateId', 'candidateCode fullName email')
+    .populate('candidateId', 'candidateCode fullName email phone')
     .populate('jobId', 'title')
     .populate('departmentId', 'name code')
     .populate('interviewerId', 'name email')
     .lean();
+
+  const { html, text } = buildInterviewScheduledEmail({
+    interviewerName: interviewer.name,
+    candidateName: populated.candidateId?.fullName || candidate.fullName,
+    candidateCode: populated.candidateId?.candidateCode || candidate.candidateCode,
+    candidateEmail: populated.candidateId?.email || candidate.email,
+    candidatePhone: populated.candidateId?.phone || candidate.phone,
+    jobTitle: populated.jobId?.title || '',
+    departmentName: populated.departmentId?.name || '',
+    roundName: customRoundName ? `${roundName} (${customRoundName})` : roundName,
+    scheduledAt: start,
+    endAt: end,
+    meetingPlatform,
+    meetingLink,
+    notes,
+    scheduledByName: req.user.name,
+  });
+
+  const emailResult = await sendEmail({
+    to: interviewer.email,
+    subject: `HireFlow: ${roundName} Scheduled — ${candidate.fullName}`,
+    html,
+    text,
+  });
 
   return sendSuccess(res, {
     statusCode: 201,

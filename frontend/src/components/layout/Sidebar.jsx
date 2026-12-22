@@ -42,37 +42,77 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
 
   const content = (
-    <div className="flex h-full flex-col bg-[#111827] text-slate-300">
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300">
       {/* Brand Header */}
       <div
-        className={`relative flex h-16 items-center border-b border-slate-800 ${
+        className={`flex h-16 shrink-0 items-center ${
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
-            HF
-          </div>
-          {!collapsed && (
-            <span className="truncate text-base font-bold tracking-tight text-white">
-              HireFlow
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setCollapsed(!collapsed)}
-          className={`hidden rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:block ${
-            collapsed ? 'absolute right-1' : ''
-          }`}
-          aria-label="Toggle sidebar"
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-        </button>
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="group relative hidden h-9 w-9 items-center justify-center rounded-lg lg:flex"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm transition-opacity duration-150 group-hover:opacity-0">
+              HF
+            </div>
+            <div className="absolute inset-0 flex items-center justify-center rounded-lg text-slate-600 opacity-0 transition-opacity duration-150 hover:bg-slate-100 group-hover:opacity-100 dark:text-slate-300 dark:hover:bg-slate-800">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-[18px] w-[18px]"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <path d="M9 3v18" />
+                <path d="M14 9l3 3-3 3" />
+              </svg>
+            </div>
+          </button>
+        ) : (
+          <>
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
+                HF
+              </div>
+              <span className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                HireFlow
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              className="hidden shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white lg:block"
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-[18px] w-[18px]"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <path d="M9 3v18" />
+                <path d="M16 9l-3 3 3 3" />
+              </svg>
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"
         >
           <X className="h-5 w-5" />
         </button>
@@ -94,7 +134,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
                 } ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
                 }`
               }
               title={collapsed ? item.label : undefined}
@@ -107,20 +147,22 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       </nav>
 
       {/* Bottom User Card */}
-      <div className="border-t border-slate-800 p-3">
+      <div className="border-t border-slate-200 p-3 dark:border-slate-800">
         {!collapsed ? (
           <div
             onClick={() => {
               navigate('/profile');
               setMobileOpen(false);
             }}
-            className="mb-2 cursor-pointer rounded-lg bg-slate-800/60 p-3 transition hover:bg-slate-800"
+            className="mb-2 cursor-pointer rounded-lg bg-slate-100/80 p-3 transition hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800"
           >
             <div className="flex items-center gap-2.5">
               <UserAvatar user={user} size="md" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-white">{user?.name}</p>
-                <p className="truncate text-xs text-slate-400">{user?.email}</p>
+                <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                  {user?.name}
+                </p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
               </div>
             </div>
             <div className="mt-2">

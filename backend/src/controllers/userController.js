@@ -100,9 +100,12 @@ export const updateUser = asyncHandler(async (req, res) => {
     throw new AppError('User not found', 404);
   }
 
-  // Prevent admin from deactivating themselves
+  // Prevent admin from deactivating or downgrading themselves
   if (req.user._id.toString() === id && req.body.isActive === false) {
     throw new AppError('You cannot deactivate your own account', 400);
+  }
+  if (req.user._id.toString() === id && req.body.role && req.body.role !== 'admin') {
+    throw new AppError('You cannot change your own Admin role', 400);
   }
 
   const oldValue = {

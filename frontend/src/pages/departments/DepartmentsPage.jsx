@@ -170,7 +170,7 @@ export const DepartmentsPage = () => {
                   <button
                     type="button"
                     onClick={() => setDetailDeptId(dept._id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     <Eye className="h-3.5 w-3.5" /> Details
                   </button>

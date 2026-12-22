@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { Plus, Edit2 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -21,10 +22,13 @@ const userSchema = z.object({
 });
 
 export const UsersPage = () => {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [page, setPage] = useState(1);
+
+  const isEditingSelf = Boolean(editingUser && String(editingUser._id) === String(user?._id));
 
   const { data: usersRes, isLoading } = useQuery({
     queryKey: ['users', { page }],
@@ -46,10 +50,12 @@ export const UsersPage = () => {
       if (editingUser) {
         const payload = {
           name: values.name,
-          role: values.role,
           designation: values.designation,
-          isActive: values.isActive,
         };
+        if (!isEditingSelf) {
+          payload.role = values.role;
+          payload.isActive = values.isActive;
+        }
         if (values.password) payload.password = values.password;
         return (await api.patch(`/users/${editingUser._id}`, payload)).data;
       }
@@ -171,13 +177,19 @@ export const UsersPage = () => {
                 Role *
               </label>
               <select
+                disabled={isEditingSelf}
                 {...register('role')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 <option value="admin">Admin (HR)</option>
                 <option value="recruiter">Recruiter</option>
                 <option value="interviewer">Interviewer</option>
               </select>
+              {isEditingSelf && (
+                <p className="mt-1 text-[11px] text-amber-500">
+                  You cannot change your own Admin role.
+                </p>
+              )}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -200,7 +212,13 @@ export const UsersPage = () => {
             </div>
             {editingUser && (
               <div className="flex items-center gap-2 pt-5">
-                <input type="checkbox" id="isActive" {...register('isActive')} />
+                <input
+                  type="checkbox"
+                  id="isActive"
+                  disabled={isEditingSelf}
+                  {...register('isActive')}
+                  className="disabled:cursor-not-allowed disabled:opacity-60"
+                />
                 <label htmlFor="isActive" className="text-sm text-slate-700 dark:text-slate-300">
                   Account Active
                 </label>

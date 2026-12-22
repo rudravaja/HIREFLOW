@@ -162,7 +162,7 @@ export const EmployeesPage = () => {
             e.stopPropagation();
             setOnboardingEmpId(row._id);
           }}
-          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70"
         >
           <ClipboardList className="h-3.5 w-3.5" /> Checklist
         </button>

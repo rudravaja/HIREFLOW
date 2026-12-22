@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion, useInView } from 'framer-motion';
 import {
   Users,
   Briefcase,
@@ -35,6 +37,26 @@ import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 
 const PIE_COLORS = ['#16A34A', '#0EA5E9', '#4F46E5', '#EF4444'];
+
+const ScrollChartContainer = ({ className = 'h-64', children }) => {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.25 });
+
+  return (
+    <div ref={ref} className={className}>
+      {isInView && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="h-full w-full"
+        >
+          {children}
+        </motion.div>
+      )}
+    </div>
+  );
+};
 
 export const DashboardPage = () => {
   const { user } = useAuth();
@@ -220,7 +242,7 @@ export const DashboardPage = () => {
           <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
             Recruitment Pipeline
           </h2>
-          <div className="h-64">
+          <ScrollChartContainer className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.recruitmentPipeline}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -230,7 +252,7 @@ export const DashboardPage = () => {
                 <Bar dataKey="count" name="Candidates" fill="#4F46E5" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </ScrollChartContainer>
         </div>
 
         {/* B. Department-wise Active Interns */}
@@ -239,7 +261,7 @@ export const DashboardPage = () => {
             Department-wise Active Interns
           </h2>
           {data.departmentActiveInterns?.length ? (
-            <div className="h-64">
+            <ScrollChartContainer className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.departmentActiveInterns}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -252,7 +274,7 @@ export const DashboardPage = () => {
                   <Bar dataKey="count" name="Active Interns" fill="#16A34A" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </ScrollChartContainer>
           ) : (
             <EmptyState title="No departments" description="Add departments to see intern distribution." />
           )}
@@ -266,7 +288,7 @@ export const DashboardPage = () => {
           <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
             Monthly Hiring Trends (Last 6 Months)
           </h2>
-          <div className="h-64">
+          <ScrollChartContainer className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.hiringTrends}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -279,7 +301,7 @@ export const DashboardPage = () => {
                 <Line type="monotone" dataKey="hires" name="Hires" stroke="#16A34A" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </ScrollChartContainer>
         </div>
 
         {/* D. Internship Overview */}
@@ -287,7 +309,7 @@ export const DashboardPage = () => {
           <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
             Internship Overview
           </h2>
-          <div className="h-64">
+          <ScrollChartContainer className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -308,7 +330,7 @@ export const DashboardPage = () => {
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
-          </div>
+          </ScrollChartContainer>
         </div>
       </div>
 

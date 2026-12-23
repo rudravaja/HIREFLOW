@@ -20,6 +20,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { FormModal } from '../../components/common/FormModal';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
+import { Select } from '../../components/common/Select';
 
 const convertSchema = z.object({
   departmentId: z.string().min(1, 'Department is required'),
@@ -334,17 +335,16 @@ export const InternshipDetailPage = () => {
             </h2>
             {isAdmin && (
               <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-                <select
-                  value={reviewRating}
-                  onChange={(e) => setReviewRating(Number(e.target.value))}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-                >
-                  {[5, 4, 3, 2, 1].map((r) => (
-                    <option key={r} value={r}>
-                      {r} / 5 Stars
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  compact
+                  value={String(reviewRating)}
+                  onChange={(v) => setReviewRating(Number(v))}
+                  className="sm:w-36"
+                  options={[5, 4, 3, 2, 1].map((r) => ({
+                    value: String(r),
+                    label: `${r} / 5 Stars`,
+                  }))}
+                />
                 <input
                   value={reviewSummary}
                   onChange={(e) => setReviewSummary(e.target.value)}
@@ -480,17 +480,17 @@ export const InternshipDetailPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 New Department *
               </label>
-              <select
-                {...convertForm.register('departmentId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select department</option>
-                {departments.map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={convertForm.watch('departmentId') || ''}
+                onChange={(v) =>
+                  convertForm.setValue('departmentId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select department"
+                options={[
+                  { value: '', label: 'Select department' },
+                  ...departments.map((d) => ({ value: d._id, label: d.name })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -505,14 +505,13 @@ export const InternshipDetailPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Employment Type
               </label>
-              <select
-                {...convertForm.register('employmentType')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Full-time">Full-time</option>
-                <option value="Part-time">Part-time</option>
-                <option value="Contract">Contract</option>
-              </select>
+              <Select
+                value={convertForm.watch('employmentType') || 'Full-time'}
+                onChange={(v) =>
+                  convertForm.setValue('employmentType', v, { shouldValidate: true, shouldDirty: true })
+                }
+                options={['Full-time', 'Part-time', 'Contract']}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -542,30 +541,29 @@ export const InternshipDetailPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Reporting Manager
               </label>
-              <select
-                {...convertForm.register('reportingManagerId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select manager</option>
-                {managers.map((m) => (
-                  <option key={m._id} value={m._id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={convertForm.watch('reportingManagerId') || ''}
+                onChange={(v) =>
+                  convertForm.setValue('reportingManagerId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select manager"
+                options={[
+                  { value: '', label: 'Select manager' },
+                  ...managers.map((m) => ({ value: m._id, label: m.name })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Offer Status
               </label>
-              <select
-                {...convertForm.register('offerStatus')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Issued">Issued</option>
-                <option value="Accepted">Accepted</option>
-                <option value="Pending">Pending</option>
-              </select>
+              <Select
+                value={convertForm.watch('offerStatus') || 'Issued'}
+                onChange={(v) =>
+                  convertForm.setValue('offerStatus', v, { shouldValidate: true, shouldDirty: true })
+                }
+                options={['Issued', 'Accepted', 'Pending']}
+              />
             </div>
           </div>
 

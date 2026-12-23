@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
+import { Select } from '../../components/common/Select';
 
 const applySchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required'),
@@ -53,6 +54,8 @@ export const ApplyPage = () => {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     reset,
     formState: { errors },
   } = useForm({
@@ -411,16 +414,19 @@ export const ApplyPage = () => {
                       <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                         Experience
                       </label>
-                      <select
-                        {...register('experienceLevel')}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:focus:border-[#818CF8]"
-                      >
-                        <option value="Fresher">Fresher</option>
-                        <option value="Junior">Junior (1–2 yrs)</option>
-                        <option value="Mid-Level">Mid-Level (3–5 yrs)</option>
-                        <option value="Senior">Senior (5+ yrs)</option>
-                        <option value="Lead">Lead</option>
-                      </select>
+                      <Select
+                        value={watch('experienceLevel') || 'Fresher'}
+                        onChange={(v) =>
+                          setValue('experienceLevel', v, { shouldValidate: true, shouldDirty: true })
+                        }
+                        options={[
+                          { value: 'Fresher', label: 'Fresher' },
+                          { value: 'Junior', label: 'Junior (1–2 yrs)' },
+                          { value: 'Mid-Level', label: 'Mid-Level (3–5 yrs)' },
+                          { value: 'Senior', label: 'Senior (5+ yrs)' },
+                          { value: 'Lead', label: 'Lead' },
+                        ]}
+                      />
                     </div>
                   )}
 

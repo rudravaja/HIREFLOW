@@ -15,6 +15,7 @@ import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
+import { Select } from '../../components/common/Select';
 
 const employeeSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -283,17 +284,17 @@ export const EmployeesPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Department *
               </label>
-              <select
-                {...empForm.register('departmentId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select department</option>
-                {departments.map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={empForm.watch('departmentId') || ''}
+                onChange={(v) =>
+                  empForm.setValue('departmentId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select department"
+                options={[
+                  { value: '', label: 'Select department' },
+                  ...departments.map((d) => ({ value: d._id, label: d.name })),
+                ]}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -321,14 +322,13 @@ export const EmployeesPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Employment Type
               </label>
-              <select
-                {...empForm.register('employmentType')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Full-time">Full-time</option>
-                <option value="Part-time">Part-time</option>
-                <option value="Contract">Contract</option>
-              </select>
+              <Select
+                value={empForm.watch('employmentType') || 'Full-time'}
+                onChange={(v) =>
+                  empForm.setValue('employmentType', v, { shouldValidate: true, shouldDirty: true })
+                }
+                options={['Full-time', 'Part-time', 'Contract']}
+              />
             </div>
           </div>
 

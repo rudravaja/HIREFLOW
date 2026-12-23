@@ -15,6 +15,7 @@ import { FormModal } from '../../components/common/FormModal';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { DatePicker } from '../../components/common/DatePicker';
 import { TimePicker } from '../../components/common/TimePicker';
+import { Select } from '../../components/common/Select';
 
 const TABS = [
   { id: 'all', label: 'All Interviews' },
@@ -506,17 +507,18 @@ export const InterviewsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Candidate *
               </label>
-              <select
-                {...register('candidateId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select candidate</option>
-                {candidates.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.fullName} ({c.candidateCode})
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={watch('candidateId') || ''}
+                onChange={(v) => setValue('candidateId', v, { shouldValidate: true, shouldDirty: true })}
+                placeholder="Select candidate"
+                options={[
+                  { value: '', label: 'Select candidate' },
+                  ...candidates.map((c) => ({
+                    value: c._id,
+                    label: `${c.fullName} (${c.candidateCode})`,
+                  })),
+                ]}
+              />
               {errors.candidateId && (
                 <p className="mt-1 text-xs text-rose-500">{errors.candidateId.message}</p>
               )}
@@ -526,17 +528,18 @@ export const InterviewsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Interviewer *
               </label>
-              <select
-                {...register('interviewerId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select interviewer</option>
-                {interviewers.map((u) => (
-                  <option key={u._id} value={u._id}>
-                    {u.name} ({u.role})
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={watch('interviewerId') || ''}
+                onChange={(v) => setValue('interviewerId', v, { shouldValidate: true, shouldDirty: true })}
+                placeholder="Select interviewer"
+                options={[
+                  { value: '', label: 'Select interviewer' },
+                  ...interviewers.map((u) => ({
+                    value: u._id,
+                    label: `${u.name} (${u.role})`,
+                  })),
+                ]}
+              />
               {errors.interviewerId && (
                 <p className="mt-1 text-xs text-rose-500">{errors.interviewerId.message}</p>
               )}
@@ -546,17 +549,18 @@ export const InterviewsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Interview Round *
               </label>
-              <select
-                {...register('roundName')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="HR Round">HR Round</option>
-                <option value="Technical Round">Technical Round</option>
-                <option value="Practical Round">Practical Round</option>
-                <option value="Managerial Round">Managerial Round</option>
-                <option value="Final Round">Final Round</option>
-                <option value="Custom Round">Custom Round</option>
-              </select>
+              <Select
+                value={watch('roundName') || 'Technical Round'}
+                onChange={(v) => setValue('roundName', v, { shouldValidate: true, shouldDirty: true })}
+                options={[
+                  'HR Round',
+                  'Technical Round',
+                  'Practical Round',
+                  'Managerial Round',
+                  'Final Round',
+                  'Custom Round',
+                ]}
+              />
             </div>
 
             <div>
@@ -626,15 +630,11 @@ export const InterviewsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Meeting Platform
               </label>
-              <select
-                {...register('meetingPlatform')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Google Meet">Google Meet</option>
-                <option value="Zoom">Zoom</option>
-                <option value="Microsoft Teams">Microsoft Teams</option>
-                <option value="Other">Other</option>
-              </select>
+              <Select
+                value={watch('meetingPlatform') || 'Google Meet'}
+                onChange={(v) => setValue('meetingPlatform', v, { shouldValidate: true, shouldDirty: true })}
+                options={['Google Meet', 'Zoom', 'Microsoft Teams', 'Other']}
+              />
             </div>
 
             <div>
@@ -702,16 +702,14 @@ export const InterviewsPage = () => {
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {label} (1–5)
                 </label>
-                <select
-                  {...fbForm.register(field)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-                >
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>
-                      {n} / 5
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={String(fbForm.watch(field) ?? 4)}
+                  onChange={(v) => fbForm.setValue(field, Number(v), { shouldValidate: true, shouldDirty: true })}
+                  options={[5, 4, 3, 2, 1].map((n) => ({
+                    value: String(n),
+                    label: `${n} / 5`,
+                  }))}
+                />
               </div>
             ))}
 
@@ -719,15 +717,11 @@ export const InterviewsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Recommendation *
               </label>
-              <select
-                {...fbForm.register('recommendation')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Strong Hire">Strong Hire</option>
-                <option value="Hire">Hire</option>
-                <option value="Hold">Hold</option>
-                <option value="No Hire">No Hire</option>
-              </select>
+              <Select
+                value={fbForm.watch('recommendation') || 'Hire'}
+                onChange={(v) => fbForm.setValue('recommendation', v, { shouldValidate: true, shouldDirty: true })}
+                options={['Strong Hire', 'Hire', 'Hold', 'No Hire']}
+              />
             </div>
           </div>
 

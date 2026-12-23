@@ -8,6 +8,7 @@ import { UploadCloud } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { FormModal } from '../../components/common/FormModal';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
+import { Select } from '../../components/common/Select';
 
 const candidateSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -247,17 +248,18 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Applied Job Position *
             </label>
-            <select
-              {...register('jobId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-            >
-              <option value="">Select open job</option>
-              {(jobsRes || []).map((j) => (
-                <option key={j._id} value={j._id}>
-                  {j.title} ({j.employmentType})
-                </option>
-              ))}
-            </select>
+            <Select
+              value={watch('jobId') || ''}
+              onChange={(v) => setValue('jobId', v, { shouldValidate: true, shouldDirty: true })}
+              placeholder="Select open job"
+              options={[
+                { value: '', label: 'Select open job' },
+                ...(jobsRes || []).map((j) => ({
+                  value: j._id,
+                  label: `${j.title} (${j.employmentType})`,
+                })),
+              ]}
+            />
             {errors.jobId && <p className="mt-1 text-xs text-rose-500">{errors.jobId.message}</p>}
           </div>
 
@@ -265,17 +267,15 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Department *
             </label>
-            <select
-              {...register('departmentId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-            >
-              <option value="">Select department</option>
-              {(departments || []).map((d) => (
-                <option key={d._id} value={d._id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={watch('departmentId') || ''}
+              onChange={(v) => setValue('departmentId', v, { shouldValidate: true, shouldDirty: true })}
+              placeholder="Select department"
+              options={[
+                { value: '', label: 'Select department' },
+                ...(departments || []).map((d) => ({ value: d._id, label: d.name })),
+              ]}
+            />
             {errors.departmentId && (
               <p className="mt-1 text-xs text-rose-500">{errors.departmentId.message}</p>
             )}
@@ -285,33 +285,29 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Experience Level
             </label>
-            <select
-              {...register('experienceLevel')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-            >
-              <option value="Fresher">Fresher</option>
-              <option value="Junior">Junior</option>
-              <option value="Mid-Level">Mid-Level</option>
-              <option value="Senior">Senior</option>
-              <option value="Lead">Lead</option>
-            </select>
+            <Select
+              value={watch('experienceLevel') || 'Fresher'}
+              onChange={(v) => setValue('experienceLevel', v, { shouldValidate: true, shouldDirty: true })}
+              options={['Fresher', 'Junior', 'Mid-Level', 'Senior', 'Lead']}
+            />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Assigned Recruiter
             </label>
-            <select
-              {...register('assignedRecruiterId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-            >
-              <option value="">Auto-assign to me</option>
-              {(recruiters || []).map((r) => (
-                <option key={r._id} value={r._id}>
-                  {r.name} ({r.role})
-                </option>
-              ))}
-            </select>
+            <Select
+              value={watch('assignedRecruiterId') || ''}
+              onChange={(v) => setValue('assignedRecruiterId', v, { shouldValidate: true, shouldDirty: true })}
+              placeholder="Auto-assign to me"
+              options={[
+                { value: '', label: 'Auto-assign to me' },
+                ...(recruiters || []).map((r) => ({
+                  value: r._id,
+                  label: `${r.name} (${r.role})`,
+                })),
+              ]}
+            />
           </div>
 
           <div>

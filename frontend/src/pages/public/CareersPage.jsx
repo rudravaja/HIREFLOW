@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
+import { Select } from '../../components/common/Select';
 
 const TYPE_TABS = [
   { id: 'all', label: 'All Opportunities' },
@@ -134,18 +135,16 @@ export const CareersPage = () => {
               />
             </div>
 
-            <select
+            <Select
               value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:focus:border-[#818CF8]"
-            >
-              <option value="">All Departments</option>
-              {departments.map((d) => (
-                <option key={d._id} value={d._id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              onChange={setDepartmentId}
+              className="sm:w-48"
+              placeholder="All Departments"
+              options={[
+                { value: '', label: 'All Departments' },
+                ...departments.map((d) => ({ value: d._id, label: d.name })),
+              ]}
+            />
           </div>
         </div>
 

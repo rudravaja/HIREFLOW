@@ -12,6 +12,7 @@ import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
+import { Select } from '../../components/common/Select';
 
 const userSchema = z.object({
   name: z.string().min(2, 'Name is required'),
@@ -41,6 +42,8 @@ export const UsersPage = () => {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     reset,
     formState: { errors },
   } = useForm({
@@ -211,15 +214,16 @@ export const UsersPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Role *
               </label>
-              <select
+              <Select
                 disabled={isEditingSelf}
-                {...register('role')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="admin">Admin (HR)</option>
-                <option value="recruiter">Recruiter</option>
-                <option value="interviewer">Interviewer</option>
-              </select>
+                value={watch('role') || 'recruiter'}
+                onChange={(v) => setValue('role', v, { shouldValidate: true, shouldDirty: true })}
+                options={[
+                  { value: 'admin', label: 'Admin (HR)' },
+                  { value: 'recruiter', label: 'Recruiter' },
+                  { value: 'interviewer', label: 'Interviewer' },
+                ]}
+              />
               {isEditingSelf && (
                 <p className="mt-1 text-[11px] text-amber-500">
                   You cannot change your own Admin role.

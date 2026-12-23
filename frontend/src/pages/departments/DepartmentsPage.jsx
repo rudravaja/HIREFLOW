@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
+import { Select } from '../../components/common/Select';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
@@ -51,6 +52,8 @@ export const DepartmentsPage = () => {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     reset,
     formState: { errors },
   } = useForm({ resolver: zodResolver(deptSchema) });
@@ -274,17 +277,18 @@ export const DepartmentsPage = () => {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Department Head
             </label>
-            <select
-              {...register('departmentHeadId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-            >
-              <option value="">None assigned</option>
-              {assignableUsers.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.name} ({u.role})
-                </option>
-              ))}
-            </select>
+            <Select
+              value={watch('departmentHeadId') || ''}
+              onChange={(v) => setValue('departmentHeadId', v, { shouldValidate: true, shouldDirty: true })}
+              placeholder="None assigned"
+              options={[
+                { value: '', label: 'None assigned' },
+                ...assignableUsers.map((u) => ({
+                  value: u._id,
+                  label: `${u.name} (${u.role})`,
+                })),
+              ]}
+            />
           </div>
 
           <div>

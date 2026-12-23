@@ -13,6 +13,7 @@ import { SearchBar } from '../../components/common/SearchBar';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
+import { Select } from '../../components/common/Select';
 
 const jobSchema = z.object({
   title: z.string().min(2, 'Job title is required'),
@@ -65,6 +66,8 @@ export const JobsPage = () => {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     reset,
     formState: { errors },
   } = useForm({
@@ -332,17 +335,15 @@ export const JobsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Department *
               </label>
-              <select
-                {...register('departmentId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select department</option>
-                {(deptData || []).map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={watch('departmentId') || ''}
+                onChange={(v) => setValue('departmentId', v, { shouldValidate: true, shouldDirty: true })}
+                placeholder="Select department"
+                options={[
+                  { value: '', label: 'Select department' },
+                  ...(deptData || []).map((d) => ({ value: d._id, label: d.name })),
+                ]}
+              />
               {errors.departmentId && (
                 <p className="mt-1 text-xs text-rose-500">{errors.departmentId.message}</p>
               )}
@@ -351,30 +352,21 @@ export const JobsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Employment Type *
               </label>
-              <select
-                {...register('employmentType')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Full-time">Full-time</option>
-                <option value="Internship">Internship</option>
-                <option value="Part-time">Part-time</option>
-                <option value="Contract">Contract</option>
-              </select>
+              <Select
+                value={watch('employmentType') || 'Full-time'}
+                onChange={(v) => setValue('employmentType', v, { shouldValidate: true, shouldDirty: true })}
+                options={['Full-time', 'Internship', 'Part-time', 'Contract']}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Experience Level
               </label>
-              <select
-                {...register('experienceLevel')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Fresher">Fresher</option>
-                <option value="Junior">Junior</option>
-                <option value="Mid-Level">Mid-Level</option>
-                <option value="Senior">Senior</option>
-                <option value="Lead">Lead</option>
-              </select>
+              <Select
+                value={watch('experienceLevel') || 'Junior'}
+                onChange={(v) => setValue('experienceLevel', v, { shouldValidate: true, shouldDirty: true })}
+                options={['Fresher', 'Junior', 'Mid-Level', 'Senior', 'Lead']}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">

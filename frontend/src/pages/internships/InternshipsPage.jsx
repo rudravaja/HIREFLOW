@@ -25,6 +25,7 @@ import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
+import { Select } from '../../components/common/Select';
 
 const internshipSchema = z.object({
   candidateId: z.string().min(1, 'Candidate is required'),
@@ -315,68 +316,74 @@ export const InternshipsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Candidate *
               </label>
-              <select
-                {...internForm.register('candidateId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select candidate</option>
-                {candidates.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.fullName} ({c.candidateCode})
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={internForm.watch('candidateId') || ''}
+                onChange={(v) =>
+                  internForm.setValue('candidateId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select candidate"
+                options={[
+                  { value: '', label: 'Select candidate' },
+                  ...candidates.map((c) => ({
+                    value: c._id,
+                    label: `${c.fullName} (${c.candidateCode})`,
+                  })),
+                ]}
+              />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Department *
               </label>
-              <select
-                {...internForm.register('departmentId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select department</option>
-                {departments.map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={internForm.watch('departmentId') || ''}
+                onChange={(v) =>
+                  internForm.setValue('departmentId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select department"
+                options={[
+                  { value: '', label: 'Select department' },
+                  ...departments.map((d) => ({ value: d._id, label: d.name })),
+                ]}
+              />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Internship Position *
               </label>
-              <select
-                {...internForm.register('positionId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select position</option>
-                {filteredPositions.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={internForm.watch('positionId') || ''}
+                onChange={(v) =>
+                  internForm.setValue('positionId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select position"
+                options={[
+                  { value: '', label: 'Select position' },
+                  ...filteredPositions.map((p) => ({ value: p._id, label: p.title })),
+                ]}
+              />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Assigned Mentor
               </label>
-              <select
-                {...internForm.register('mentorId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="">Select mentor</option>
-                {mentors.map((m) => (
-                  <option key={m._id} value={m._id}>
-                    {m.name} ({m.role})
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={internForm.watch('mentorId') || ''}
+                onChange={(v) =>
+                  internForm.setValue('mentorId', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select mentor"
+                options={[
+                  { value: '', label: 'Select mentor' },
+                  ...mentors.map((m) => ({
+                    value: m._id,
+                    label: `${m.name} (${m.role})`,
+                  })),
+                ]}
+              />
             </div>
 
             <div>
@@ -434,27 +441,26 @@ export const InternshipsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Work Mode
               </label>
-              <select
-                {...internForm.register('workMode')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Onsite">Onsite</option>
-                <option value="Remote">Remote</option>
-                <option value="Hybrid">Hybrid</option>
-              </select>
+              <Select
+                value={internForm.watch('workMode') || 'Hybrid'}
+                onChange={(v) =>
+                  internForm.setValue('workMode', v, { shouldValidate: true, shouldDirty: true })
+                }
+                options={['Onsite', 'Remote', 'Hybrid']}
+              />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Initial Status
               </label>
-              <select
-                {...internForm.register('status')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              >
-                <option value="Active">Active</option>
-                <option value="Upcoming">Upcoming</option>
-              </select>
+              <Select
+                value={internForm.watch('status') || 'Active'}
+                onChange={(v) =>
+                  internForm.setValue('status', v, { shouldValidate: true, shouldDirty: true })
+                }
+                options={['Active', 'Upcoming']}
+              />
             </div>
           </div>
 
@@ -493,17 +499,18 @@ export const InternshipsPage = () => {
             placeholder="Position title (e.g. SEO Intern)"
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
           />
-          <select
-            {...posForm.register('departmentId')}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-          >
-            <option value="">Department *</option>
-            {departments.map((d) => (
-              <option key={d._id} value={d._id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            compact
+            value={posForm.watch('departmentId') || ''}
+            onChange={(v) =>
+              posForm.setValue('departmentId', v, { shouldValidate: true, shouldDirty: true })
+            }
+            placeholder="Department *"
+            options={[
+              { value: '', label: 'Department *' },
+              ...departments.map((d) => ({ value: d._id, label: d.name })),
+            ]}
+          />
           <button
             type="submit"
             disabled={createPosMutation.isPending}

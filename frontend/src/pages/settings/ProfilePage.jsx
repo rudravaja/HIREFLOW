@@ -138,7 +138,7 @@ export const ProfilePage = () => {
             </label>
             <input
               {...profileForm.register('name', { required: true })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
           <div>
@@ -147,7 +147,7 @@ export const ProfilePage = () => {
             </label>
             <input
               {...profileForm.register('designation')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
           <button
@@ -174,7 +174,7 @@ export const ProfilePage = () => {
               <input
                 type={showCurrentPassword ? 'text' : 'password'}
                 {...passwordForm.register('currentPassword', { required: true })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
               <button
                 type="button"
@@ -194,7 +194,7 @@ export const ProfilePage = () => {
               <input
                 type={showNewPassword ? 'text' : 'password'}
                 {...passwordForm.register('newPassword', { required: true, minLength: 8 })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
               <button
                 type="button"

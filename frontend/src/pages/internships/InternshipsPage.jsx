@@ -316,7 +316,7 @@ export const InternshipsPage = () => {
               </label>
               <select
                 {...internForm.register('candidateId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="">Select candidate</option>
                 {candidates.map((c) => (
@@ -333,7 +333,7 @@ export const InternshipsPage = () => {
               </label>
               <select
                 {...internForm.register('departmentId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="">Select department</option>
                 {departments.map((d) => (
@@ -350,7 +350,7 @@ export const InternshipsPage = () => {
               </label>
               <select
                 {...internForm.register('positionId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="">Select position</option>
                 {filteredPositions.map((p) => (
@@ -367,7 +367,7 @@ export const InternshipsPage = () => {
               </label>
               <select
                 {...internForm.register('mentorId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="">Select mentor</option>
                 {mentors.map((m) => (
@@ -385,7 +385,7 @@ export const InternshipsPage = () => {
               <input
                 type="date"
                 {...internForm.register('startDate')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -396,7 +396,7 @@ export const InternshipsPage = () => {
               <input
                 type="date"
                 {...internForm.register('endDate')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -407,7 +407,7 @@ export const InternshipsPage = () => {
               <input
                 {...internForm.register('duration')}
                 placeholder="e.g. 3 Months"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -419,7 +419,7 @@ export const InternshipsPage = () => {
                 type="number"
                 {...internForm.register('stipend')}
                 placeholder="15000"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -429,7 +429,7 @@ export const InternshipsPage = () => {
               </label>
               <select
                 {...internForm.register('workMode')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="Onsite">Onsite</option>
                 <option value="Remote">Remote</option>
@@ -443,7 +443,7 @@ export const InternshipsPage = () => {
               </label>
               <select
                 {...internForm.register('status')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="Active">Active</option>
                 <option value="Upcoming">Upcoming</option>
@@ -455,7 +455,7 @@ export const InternshipsPage = () => {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
             >
               Cancel
             </button>
@@ -479,16 +479,16 @@ export const InternshipsPage = () => {
       >
         <form
           onSubmit={posForm.handleSubmit((v) => createPosMutation.mutate(v))}
-          className="mb-5 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50 sm:grid-cols-3"
+          className="mb-5 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-[#27272A] dark:bg-[#121215] sm:grid-cols-3"
         >
           <input
             {...posForm.register('title')}
             placeholder="Position title (e.g. SEO Intern)"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
           />
           <select
             {...posForm.register('departmentId')}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
           >
             <option value="">Department *</option>
             {departments.map((d) => (

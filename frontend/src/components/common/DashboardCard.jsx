@@ -38,7 +38,7 @@ export const DashboardCard = ({
           >
             {title}
           </p>
-          <p data-typo="metric" className="mt-2 text-2xl font-bold text-slate-900 dark:text-[#F1F5F9]">
+          <p data-typo="metric" className="mt-2 text-2xl font-semibold tabular-nums text-slate-900 dark:text-[#F1F5F9]">
             {value}
           </p>
         </div>

@@ -422,7 +422,7 @@ export const InterviewsPage = () => {
               </label>
               <select
                 {...register('candidateId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="">Select candidate</option>
                 {candidates.map((c) => (
@@ -442,7 +442,7 @@ export const InterviewsPage = () => {
               </label>
               <select
                 {...register('interviewerId')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="">Select interviewer</option>
                 {interviewers.map((u) => (
@@ -462,7 +462,7 @@ export const InterviewsPage = () => {
               </label>
               <select
                 {...register('roundName')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="HR Round">HR Round</option>
                 <option value="Technical Round">Technical Round</option>
@@ -480,7 +480,7 @@ export const InterviewsPage = () => {
               <input
                 type="date"
                 {...register('date')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -491,7 +491,7 @@ export const InterviewsPage = () => {
               <input
                 type="time"
                 {...register('startTime')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -502,7 +502,7 @@ export const InterviewsPage = () => {
               <input
                 type="time"
                 {...register('endTime')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
               {errors.endTime && (
                 <p className="mt-1 text-xs text-rose-500">{errors.endTime.message}</p>
@@ -515,7 +515,7 @@ export const InterviewsPage = () => {
               </label>
               <select
                 {...register('meetingPlatform')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="Google Meet">Google Meet</option>
                 <option value="Zoom">Zoom</option>
@@ -531,7 +531,7 @@ export const InterviewsPage = () => {
               <input
                 placeholder="https://meet.google.com/..."
                 {...register('meetingLink')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
           </div>
@@ -543,7 +543,7 @@ export const InterviewsPage = () => {
             <textarea
               rows={2}
               {...register('notes')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
 
@@ -551,7 +551,7 @@ export const InterviewsPage = () => {
             <button
               type="button"
               onClick={() => setScheduleOpen(false)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
             >
               Cancel
             </button>
@@ -591,7 +591,7 @@ export const InterviewsPage = () => {
                 </label>
                 <select
                   {...fbForm.register(field)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
                 >
                   {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>
@@ -608,7 +608,7 @@ export const InterviewsPage = () => {
               </label>
               <select
                 {...fbForm.register('recommendation')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               >
                 <option value="Strong Hire">Strong Hire</option>
                 <option value="Hire">Hire</option>
@@ -625,7 +625,7 @@ export const InterviewsPage = () => {
             <textarea
               rows={3}
               {...fbForm.register('notes')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
 
@@ -633,7 +633,7 @@ export const InterviewsPage = () => {
             <button
               type="button"
               onClick={() => setFeedbackTarget(null)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
             >
               Cancel
             </button>

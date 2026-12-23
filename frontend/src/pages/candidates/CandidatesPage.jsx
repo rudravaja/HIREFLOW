@@ -291,7 +291,7 @@ export const CandidatesPage = () => {
               setDateFrom(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
             title="Applied from"
           />
           <input
@@ -301,7 +301,7 @@ export const CandidatesPage = () => {
               setDateTo(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
             title="Applied to"
           />
         </div>

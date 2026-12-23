@@ -27,7 +27,7 @@ export const DataTable = ({
     <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-[#27272A] dark:bg-[#0E0E11] dark:text-[#A1A1AA]">
+          <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-[#27272A] dark:bg-[#0E0E11] dark:text-[#A1A1AA]">
             <tr>
               {columns.map((col) => (
                 <th key={col.key} className={`px-4 py-3.5 whitespace-nowrap ${col.headerClassName || ''}`}>

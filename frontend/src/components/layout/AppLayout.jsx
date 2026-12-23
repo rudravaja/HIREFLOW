@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
@@ -37,21 +38,9 @@ export const AppLayout = () => {
                 onClick={handleBack}
                 aria-label="Go back"
                 title="Go back"
-                className="no-print mb-3 flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-400 bg-transparent text-slate-600 transition hover:border-indigo-600 hover:text-indigo-600 dark:border-[#273449] dark:text-[#A1AEC0] dark:hover:border-[#818CF8] dark:hover:text-[#818CF8] 2xl:absolute 2xl:-left-14 2xl:top-5 2xl:mb-0"
+                className="no-print mb-3 flex h-9 w-9 items-center justify-center border-0 bg-transparent p-0 text-slate-600 transition hover:text-indigo-600 dark:text-[#A1AEC0] dark:hover:text-[#818CF8] 2xl:absolute 2xl:-left-14 2xl:top-5 2xl:mb-0"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4"
-                >
-                  <path d="M14 12H5" />
-                  <path d="M10 7l-5 5 5 5" />
-                  <circle cx="18.5" cy="12" r="1" fill="currentColor" stroke="none" />
-                </svg>
+                <ChevronLeft className="h-6 w-6 stroke-[2]" />
               </button>
             )}
             <Outlet />

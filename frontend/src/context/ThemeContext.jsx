@@ -19,7 +19,9 @@ export const ThemeProvider = ({ children }) => {
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const transitionTimerRef = useRef(null);
   const typoTimerRef = useRef(null);
+  const typoRafRef = useRef(null);
   const activeViewTransitionRef = useRef(null);
+  const activeClipAnimRef = useRef(null);
   const isExpandingNextRef = useRef(true);
 
   const resolvedTheme = themeMode === 'system' ? systemTheme : themeMode;
@@ -34,11 +36,7 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (resolvedTheme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    root.classList.toggle('dark', resolvedTheme === 'dark');
     localStorage.setItem('hireflow_theme', themeMode);
   }, [resolvedTheme, themeMode]);
 
@@ -46,20 +44,21 @@ export const ThemeProvider = ({ children }) => {
     return () => {
       if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
       if (typoTimerRef.current) clearTimeout(typoTimerRef.current);
+      if (typoRafRef.current) cancelAnimationFrame(typoRafRef.current);
     };
   }, []);
 
   const triggerTypographyPop = () => {
     const root = document.documentElement;
     root.classList.remove('theme-typo-pop');
-    // Force style recalculation so rapid consecutive switches cleanly re-trigger
-    void root.offsetWidth;
-    root.classList.add('theme-typo-pop');
-
-    if (typoTimerRef.current) clearTimeout(typoTimerRef.current);
-    typoTimerRef.current = setTimeout(() => {
-      root.classList.remove('theme-typo-pop');
-    }, 780);
+    if (typoRafRef.current) cancelAnimationFrame(typoRafRef.current);
+    typoRafRef.current = requestAnimationFrame(() => {
+      root.classList.add('theme-typo-pop');
+      if (typoTimerRef.current) clearTimeout(typoTimerRef.current);
+      typoTimerRef.current = setTimeout(() => {
+        root.classList.remove('theme-typo-pop');
+      }, 780);
+    });
   };
 
   const triggerFallbackTransition = () => {
@@ -102,7 +101,15 @@ export const ThemeProvider = ({ children }) => {
 
     const root = document.documentElement;
 
-    // Safely finish any in-flight transition before starting a new one
+    if (activeClipAnimRef.current) {
+      try {
+        activeClipAnimRef.current.cancel();
+      } catch {
+        // Ignore
+      }
+      activeClipAnimRef.current = null;
+    }
+
     if (activeViewTransitionRef.current) {
       try {
         activeViewTransitionRef.current.skipTransition();
@@ -113,17 +120,12 @@ export const ThemeProvider = ({ children }) => {
     }
 
     root.classList.remove('theme-transitioning', 'theme-typo-pop');
-    // Disable CSS transitions while View Transition captures the new snapshot
     root.classList.add('theme-vt-capturing');
-    if (!shouldExpand) {
-      root.classList.add('theme-contracting');
-    } else {
-      root.classList.remove('theme-contracting');
-    }
+    root.classList.toggle('theme-contracting', !shouldExpand);
 
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
-    const endRadius = Math.hypot(cx, cy);
+    const endRadius = Math.ceil(Math.hypot(cx, cy)) + 2;
 
     const transition = document.startViewTransition(() => {
       root.classList.toggle('dark', nextResolved === 'dark');
@@ -136,11 +138,13 @@ export const ThemeProvider = ({ children }) => {
 
     transition.ready
       .then(() => {
+        if (activeViewTransitionRef.current !== transition) return;
+
         const clipPath = shouldExpand
           ? [`circle(0px at ${cx}px ${cy}px)`, `circle(${endRadius}px at ${cx}px ${cy}px)`]
           : [`circle(${endRadius}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`];
 
-        root.animate(
+        const anim = root.animate(
           { clipPath },
           {
             duration: 520,
@@ -152,7 +156,7 @@ export const ThemeProvider = ({ children }) => {
           }
         );
 
-        // Trigger staggered typography pop-in synchronized with the reveal
+        activeClipAnimRef.current = anim;
         triggerTypographyPop();
       })
       .catch(() => {});
@@ -160,8 +164,9 @@ export const ThemeProvider = ({ children }) => {
     transition.finished.finally(() => {
       if (activeViewTransitionRef.current === transition) {
         activeViewTransitionRef.current = null;
+        activeClipAnimRef.current = null;
+        root.classList.remove('theme-vt-capturing', 'theme-contracting');
       }
-      root.classList.remove('theme-vt-capturing', 'theme-contracting');
     });
   };
 

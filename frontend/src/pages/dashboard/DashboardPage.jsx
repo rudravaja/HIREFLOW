@@ -352,8 +352,8 @@ export const DashboardPage = () => {
                   innerRadius={48}
                   outerRadius={76}
                   paddingAngle={3}
-                  stroke={chart.isDark ? '#151D2C' : '#FFFFFF'}
-                  strokeWidth={2}
+                  stroke="#FFFFFF"
+                  strokeWidth={1.5}
                 >
                   {data.internshipOverview.map((entry, index) => (
                     <Cell key={entry.status} fill={pieColors[index % pieColors.length]} />

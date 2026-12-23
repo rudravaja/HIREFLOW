@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, Edit2, Building2, Eye, PowerOff } from 'lucide-react';
+import { Plus, Edit2, Building2, Eye, PowerOff, Power } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -77,7 +77,18 @@ export const DepartmentsPage = () => {
     onSuccess: (res) => {
       toast.success(res.data.message);
       queryClient.invalidateQueries({ queryKey: ['departments'] });
+      queryClient.invalidateQueries({ queryKey: ['departments-active'] });
       setDeactivateTarget(null);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (id) => api.patch(`/departments/${id}`, { isActive: true }),
+    onSuccess: () => {
+      toast.success('Department activated');
+      queryClient.invalidateQueries({ queryKey: ['departments'] });
+      queryClient.invalidateQueries({ queryKey: ['departments-active'] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -193,14 +204,29 @@ export const DepartmentsPage = () => {
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </button>
-                      {dept.isActive && (
+                      {dept.isActive ? (
                         <button
                           type="button"
                           onClick={() => setDeactivateTarget(dept)}
-                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#FB7185]"
                           title="Deactivate / Delete"
                         >
                           <PowerOff className="h-3.5 w-3.5" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => activateMutation.mutate(dept._id)}
+                          disabled={
+                            activateMutation.isPending && activateMutation.variables === dept._id
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-[#34D399]/30 dark:bg-[#34D399]/15 dark:text-[#34D399] dark:hover:bg-[#34D399]/25"
+                          title="Activate Department"
+                        >
+                          <Power className="h-3.5 w-3.5" />{' '}
+                          {activateMutation.isPending && activateMutation.variables === dept._id
+                            ? 'Activating...'
+                            : 'Activate'}
                         </button>
                       )}
                     </>

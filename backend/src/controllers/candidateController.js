@@ -356,28 +356,34 @@ export const updateCandidateStage = asyncHandler(async (req, res) => {
     metadata: { fullName: existing.fullName, notes },
   });
 
-  let emailNotification = { sent: false, skipped: true, reason: 'NO_EMAIL_FOR_STAGE' };
+  // Dispatch status email asynchronously so UI responds immediately
   if (stage !== oldStage && ['Screening', 'Offer', 'Hired', 'Rejected'].includes(stage)) {
-    const populatedCand = await Candidate.findById(existing._id)
-      .populate('jobId', 'title')
-      .populate('departmentId', 'name')
-      .lean();
-    const statusEmail = buildCandidateStatusEmail({
-      candidateName: existing.fullName,
-      jobTitle: populatedCand?.jobId?.title || 'Applied Position',
-      departmentName: populatedCand?.departmentId?.name || '',
-      stage,
-    });
-    if (statusEmail) {
-      emailNotification = await sendEmail({
-        to: existing.email,
-        ...statusEmail,
-        eventType: `CANDIDATE_STATUS_${stage.toUpperCase()}`,
-        entityType: 'Candidate',
-        entityId: existing._id,
-        dedupeKey: `candidate_status:${existing._id}:${stage}`,
-      });
-    }
+    void (async () => {
+      try {
+        const populatedCand = await Candidate.findById(existing._id)
+          .populate('jobId', 'title')
+          .populate('departmentId', 'name')
+          .lean();
+        const statusEmail = buildCandidateStatusEmail({
+          candidateName: existing.fullName,
+          jobTitle: populatedCand?.jobId?.title || 'Applied Position',
+          departmentName: populatedCand?.departmentId?.name || '',
+          stage,
+        });
+        if (statusEmail) {
+          await sendEmail({
+            to: existing.email,
+            ...statusEmail,
+            eventType: `CANDIDATE_STATUS_${stage.toUpperCase()}`,
+            entityType: 'Candidate',
+            entityId: existing._id,
+            dedupeKey: `candidate_status:${existing._id}:${stage}`,
+          });
+        }
+      } catch (err) {
+        console.error('Background status email error:', err.message);
+      }
+    })();
   }
 
   return sendSuccess(res, {

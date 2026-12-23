@@ -11,6 +11,7 @@ export const createUserSchema = z.object({
 
 export const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
+  email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()).optional(),
   role: z.enum(['admin', 'recruiter', 'interviewer']).optional(),
   departmentId: z.string().optional().nullable(),
   designation: z.string().trim().max(100).optional(),

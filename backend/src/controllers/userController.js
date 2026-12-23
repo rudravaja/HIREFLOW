@@ -111,12 +111,19 @@ export const updateUser = asyncHandler(async (req, res) => {
 
   const oldValue = {
     name: existing.name,
+    email: existing.email,
     role: existing.role,
     isActive: existing.isActive,
     departmentId: existing.departmentId,
   };
 
   const updates = { ...req.body };
+  if (updates.email && updates.email !== existing.email) {
+    const duplicate = await User.findOne({ email: updates.email, _id: { $ne: id } });
+    if (duplicate) {
+      throw new AppError('Another user with this email already exists', 409);
+    }
+  }
   if (updates.password) {
     updates.passwordHash = await bcrypt.hash(updates.password, 12);
     delete updates.password;
@@ -138,6 +145,7 @@ export const updateUser = asyncHandler(async (req, res) => {
     oldValue,
     newValue: {
       name: updated.name,
+      email: updated.email,
       role: updated.role,
       isActive: updated.isActive,
     },

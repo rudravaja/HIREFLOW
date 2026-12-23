@@ -46,13 +46,27 @@ export const CandidateDetailPage = () => {
 
   const stageMutation = useMutation({
     mutationFn: ({ stage }) => api.patch(`/candidates/${id}/stage`, { stage }),
+    onMutate: async ({ stage }) => {
+      await queryClient.cancelQueries({ queryKey: ['candidate-detail', id] });
+      const previous = queryClient.getQueryData(['candidate-detail', id]);
+      queryClient.setQueryData(['candidate-detail', id], (old) =>
+        old?.candidate ? { ...old, candidate: { ...old.candidate, stage } } : old
+      );
+      setRejectOpen(false);
+      return { previous };
+    },
     onSuccess: (_, vars) => {
       toast.success(`Candidate moved to ${vars.stage}`);
       queryClient.invalidateQueries({ queryKey: ['candidate-detail', id] });
       queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      setRejectOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
-    onError: (err) => toast.error(getErrorMessage(err)),
+    onError: (err, _, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['candidate-detail', id], context.previous);
+      }
+      toast.error(getErrorMessage(err));
+    },
   });
 
   if (isLoading) return <LoadingSkeleton rows={8} />;

@@ -56,6 +56,7 @@ export const UsersPage = () => {
       if (editingUser) {
         const payload = {
           name: values.name,
+          email: values.email,
           designation: values.designation,
         };
         if (!isEditingSelf) {
@@ -205,10 +206,10 @@ export const UsersPage = () => {
               </label>
               <input
                 type="email"
-                disabled={Boolean(editingUser)}
                 {...register('email')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-60 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
+              {errors.email && <p className="mt-1 text-xs text-rose-500">{errors.email.message}</p>}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">

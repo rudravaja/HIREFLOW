@@ -145,7 +145,7 @@ export const InternshipsPage = () => {
       key: 'internshipCode',
       label: 'Internship ID',
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
           {row.internshipCode}
         </span>
       ),
@@ -155,10 +155,10 @@ export const InternshipsPage = () => {
       label: 'Intern Name',
       render: (row) => (
         <div>
-          <p className="font-medium text-slate-900 dark:text-white">
+          <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">
             {row.candidateId?.fullName || '—'}
           </p>
-          <p className="text-xs text-slate-400">{row.candidateId?.email}</p>
+          <p className="text-xs text-slate-400 dark:text-[#718096]">{row.candidateId?.email}</p>
         </div>
       ),
     },
@@ -203,7 +203,7 @@ export const InternshipsPage = () => {
             e.stopPropagation();
             navigate(`/internships/${row._id}`);
           }}
-          className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:text-slate-300"
+          className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:hover:bg-[#818CF8]/15 dark:hover:text-[#818CF8]"
         >
           <Eye className="h-3.5 w-3.5" /> Manage
         </button>
@@ -223,7 +223,7 @@ export const InternshipsPage = () => {
               <button
                 type="button"
                 onClick={() => setPosModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#151D2C] dark:text-[#F1F5F9] dark:hover:bg-[#1A2435]"
               >
                 <Briefcase className="h-4 w-4" /> Positions
               </button>

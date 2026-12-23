@@ -158,7 +158,7 @@ export const InternshipDetailPage = () => {
                   <button
                     type="button"
                     onClick={() => setActionModal('extend')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#151D2C] dark:text-[#F1F5F9] dark:hover:bg-[#1A2435]"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" /> Extend
                   </button>
@@ -172,7 +172,7 @@ export const InternshipDetailPage = () => {
                   <button
                     type="button"
                     onClick={() => setActionModal('terminate')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-[#FB7185]/30 dark:bg-[#FB7185]/15 dark:text-[#FB7185] dark:hover:bg-[#FB7185]/25"
                   >
                     <XCircle className="h-3.5 w-3.5" /> Terminate
                   </button>
@@ -202,7 +202,7 @@ export const InternshipDetailPage = () => {
       />
 
       {showEndingAlert && (
-        <div className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+        <div className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-800 dark:border-[#FBBF24]/30 dark:bg-[#FBBF24]/10 dark:text-[#FBBF24]">
           <AlertTriangle className="h-5 w-5 shrink-0" />
           <div>
             <p className="font-semibold">
@@ -216,12 +216,12 @@ export const InternshipDetailPage = () => {
       )}
 
       {employee && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-[#34D399]/30 dark:bg-[#34D399]/10">
           <div>
-            <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+            <p className="text-sm font-semibold text-emerald-900 dark:text-[#34D399]">
               Converted to Employee ({employee.employeeCode})
             </p>
-            <p className="text-xs text-emerald-700 dark:text-emerald-400">
+            <p className="text-xs text-emerald-700 dark:text-[#A1AEC0]">
               {employee.designation} · {employee.departmentId?.name} · Status: {employee.status}
             </p>
           </div>
@@ -237,46 +237,46 @@ export const InternshipDetailPage = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left: Overview */}
-        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Internship Details
             </h2>
             <StatusBadge status={intern.status} />
           </div>
           <dl className="space-y-2.5 text-xs">
             <div className="flex justify-between">
-              <dt className="text-slate-400">Department</dt>
-              <dd className="font-medium text-slate-800 dark:text-slate-200">{intern.departmentId?.name}</dd>
+              <dt className="text-slate-400 dark:text-[#718096]">Department</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.departmentId?.name}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400">Position</dt>
-              <dd className="font-medium text-slate-800 dark:text-slate-200">{intern.positionId?.title}</dd>
+              <dt className="text-slate-400 dark:text-[#718096]">Position</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.positionId?.title}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400">Mentor</dt>
-              <dd className="font-medium text-slate-800 dark:text-slate-200">{intern.mentorId?.name || 'Unassigned'}</dd>
+              <dt className="text-slate-400 dark:text-[#718096]">Mentor</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.mentorId?.name || 'Unassigned'}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400">Work Mode</dt>
-              <dd className="font-medium text-slate-800 dark:text-slate-200">{intern.workMode}</dd>
+              <dt className="text-slate-400 dark:text-[#718096]">Work Mode</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.workMode}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400">Start Date</dt>
-              <dd className="font-medium text-slate-800 dark:text-slate-200">
+              <dt className="text-slate-400 dark:text-[#718096]">Start Date</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
                 {new Date(intern.startDate).toLocaleDateString()}
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400">End Date</dt>
-              <dd className="font-medium text-slate-800 dark:text-slate-200">
+              <dt className="text-slate-400 dark:text-[#718096]">End Date</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
                 {new Date(intern.endDate).toLocaleDateString()}
               </dd>
             </div>
             {intern.stipend !== null && (
               <div className="flex justify-between">
-                <dt className="text-slate-400">Stipend</dt>
-                <dd className="font-medium text-slate-800 dark:text-slate-200">
+                <dt className="text-slate-400 dark:text-[#718096]">Stipend</dt>
+                <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
                   {intern.stipend.toLocaleString()} / mo
                 </dd>
               </div>
@@ -286,8 +286,8 @@ export const InternshipDetailPage = () => {
 
         {/* Right: Progress Notes & Performance Reviews */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Progress Notes
             </h2>
             {isAdmin && (
@@ -327,8 +327,8 @@ export const InternshipDetailPage = () => {
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Performance Reviews
             </h2>
             {isAdmin && (

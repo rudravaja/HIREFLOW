@@ -364,7 +364,7 @@ export const InterviewsPage = () => {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2 dark:border-slate-800">
+      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2 dark:border-[#273449]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -375,8 +375,8 @@ export const InterviewsPage = () => {
             }}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
               tab === t.id
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-indigo-600 text-white dark:bg-[#818CF8]/20 dark:text-[#818CF8] dark:ring-1 dark:ring-[#818CF8]/30'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#F1F5F9]'
             }`}
           >
             {t.label}
@@ -654,19 +654,19 @@ export const InterviewsPage = () => {
         title={`Feedback — ${viewFeedbackTarget?.candidateId?.fullName || ''}`}
       >
         {viewFeedbackTarget?.feedback && (
-          <div className="space-y-3 text-sm text-slate-700 dark:text-slate-200">
+          <div className="space-y-3 text-sm text-slate-700 dark:text-[#A1AEC0]">
             <div className="flex items-center justify-between">
-              <span className="text-slate-600 dark:text-slate-300">
-                Interviewer: <strong className="text-slate-900 dark:text-white">{viewFeedbackTarget.interviewerId?.name}</strong>
+              <span className="text-slate-600 dark:text-[#A1AEC0]">
+                Interviewer: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.interviewerId?.name}</strong>
               </span>
               <StatusBadge status={viewFeedbackTarget.feedback.recommendation} />
             </div>
-            <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-slate-50 p-3.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              <div>Technical: <strong className="text-slate-900 dark:text-white">{viewFeedbackTarget.feedback.ratings?.technicalKnowledge}/5</strong></div>
-              <div>Communication: <strong className="text-slate-900 dark:text-white">{viewFeedbackTarget.feedback.ratings?.communication}/5</strong></div>
-              <div>Problem Solving: <strong className="text-slate-900 dark:text-white">{viewFeedbackTarget.feedback.ratings?.problemSolving}/5</strong></div>
-              <div>Practical Skills: <strong className="text-slate-900 dark:text-white">{viewFeedbackTarget.feedback.ratings?.practicalSkills}/5</strong></div>
-              <div>Overall: <strong className="text-slate-900 dark:text-white">{viewFeedbackTarget.feedback.ratings?.overallPerformance}/5</strong></div>
+            <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50 p-3.5 text-xs text-slate-700 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#A1AEC0]">
+              <div>Technical: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.technicalKnowledge}/5</strong></div>
+              <div>Communication: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.communication}/5</strong></div>
+              <div>Problem Solving: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.problemSolving}/5</strong></div>
+              <div>Practical Skills: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.practicalSkills}/5</strong></div>
+              <div>Overall: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.overallPerformance}/5</strong></div>
             </div>
           </div>
         )}

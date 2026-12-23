@@ -384,7 +384,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
           <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
             Resume (PDF only, max 5 MB)
           </label>
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-medium text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-medium text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:hover:border-[#818CF8]/60 dark:hover:bg-[#151D2C]">
             <UploadCloud className="h-4 w-4 text-indigo-600" />
             <span>
               {resumeFile
@@ -410,7 +410,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
         </div>
 
         {!candidate && (
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#F1F5F9]">
             <input
               type="checkbox"
               {...register('sendWelcomeEmail')}

@@ -57,7 +57,7 @@ export const SettingsPage = () => {
             type="button"
             onClick={() => automationMutation.mutate()}
             disabled={automationMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70"
+            className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 dark:border-[#818CF8]/30 dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/25"
           >
             <Play className="h-4 w-4" /> Run Automation Checks Now
           </button>
@@ -67,9 +67,9 @@ export const SettingsPage = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <form
           onSubmit={handleSubmit((v) => updateMutation.mutate(v))}
-          className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-2"
+          className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none lg:col-span-2"
         >
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
             General &amp; Automation Settings
           </h2>
 
@@ -113,7 +113,7 @@ export const SettingsPage = () => {
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#F1F5F9]">
             <input
               type="checkbox"
               {...register('enableEmailNotifications')}
@@ -133,22 +133,22 @@ export const SettingsPage = () => {
           </div>
         </form>
 
-        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
             Environment Integrations
           </h2>
           <div className="space-y-3 text-xs">
-            <div className="flex items-start gap-2.5 rounded-lg border border-slate-100 p-3 dark:border-slate-800">
+            <div className="flex items-start gap-2.5 rounded-lg border border-slate-100 p-3 dark:border-[#273449] dark:bg-[#1A2435]/60">
               {data?.integrations?.cloudinaryConfigured ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-[#34D399]" />
               ) : (
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500 dark:text-[#FBBF24]" />
               )}
               <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-200">
+                <p className="font-semibold text-slate-800 dark:text-[#F1F5F9]">
                   Cloudinary Storage
                 </p>
-                <p className="text-slate-500">
+                <p className="text-slate-500 dark:text-[#A1AEC0]">
                   {data?.integrations?.cloudinaryConfigured
                     ? 'Connected'
                     : 'Using local /uploads fallback (set CLOUDINARY_* env vars for cloud storage)'}
@@ -156,17 +156,17 @@ export const SettingsPage = () => {
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-lg border border-slate-100 p-3 dark:border-slate-800">
+            <div className="flex items-start gap-2.5 rounded-lg border border-slate-100 p-3 dark:border-[#273449] dark:bg-[#1A2435]/60">
               {data?.integrations?.emailConfigured ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-[#34D399]" />
               ) : (
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500 dark:text-[#FBBF24]" />
               )}
               <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-200">
+                <p className="font-semibold text-slate-800 dark:text-[#F1F5F9]">
                   SMTP Email Delivery
                 </p>
-                <p className="text-slate-500">
+                <p className="text-slate-500 dark:text-[#A1AEC0]">
                   {data?.integrations?.emailConfigured
                     ? 'Connected'
                     : 'Not configured (set SMTP_HOST, SMTP_USER, SMTP_PASS to enable email notifications)'}

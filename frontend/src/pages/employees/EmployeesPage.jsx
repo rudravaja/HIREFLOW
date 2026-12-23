@@ -105,7 +105,7 @@ export const EmployeesPage = () => {
       key: 'employeeCode',
       label: 'Employee ID',
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
           {row.employeeCode}
         </span>
       ),
@@ -115,8 +115,8 @@ export const EmployeesPage = () => {
       label: 'Name',
       render: (row) => (
         <div>
-          <p className="font-medium text-slate-900 dark:text-white">{row.fullName}</p>
-          <p className="text-xs text-slate-400">{row.email}</p>
+          <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">{row.fullName}</p>
+          <p className="text-xs text-slate-400 dark:text-[#718096]">{row.email}</p>
         </div>
       ),
     },
@@ -137,9 +137,9 @@ export const EmployeesPage = () => {
             <div className="mb-1 flex justify-between text-[11px] font-medium">
               <span>{progress}%</span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1A2435]">
               <div
-                className="h-full rounded-full bg-indigo-600 transition-all"
+                className="h-full rounded-full bg-indigo-600 transition-all dark:bg-[#818CF8]"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -162,7 +162,7 @@ export const EmployeesPage = () => {
             e.stopPropagation();
             setOnboardingEmpId(row._id);
           }}
-          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70"
+          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/25"
         >
           <ClipboardList className="h-3.5 w-3.5" /> Checklist
         </button>
@@ -356,19 +356,19 @@ export const EmployeesPage = () => {
       >
         {empDetail?.onboarding && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+            <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50 p-3 dark:border-[#273449] dark:bg-[#1A2435]">
               <div>
-                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <p className="text-xs font-semibold text-slate-700 dark:text-[#F1F5F9]">
                   Progress: {empDetail.onboarding.progress}%
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 dark:text-[#A1AEC0]">
                   Complete steps in sequence. Employee becomes Active automatically at 100%.
                 </p>
               </div>
               <StatusBadge status={empDetail.onboarding.status} />
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-slate-100 dark:divide-[#273449]">
               {(() => {
                 const checklist = empDetail.onboarding.checklist;
                 const firstIncompleteIdx = checklist.findIndex((t) => !(t.completed || t.waived));
@@ -398,36 +398,36 @@ export const EmployeesPage = () => {
                       }
                       className={`flex w-full items-center justify-between py-2.5 text-left text-xs transition ${
                         canToggle
-                          ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                          ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-[#1A2435]'
                           : 'cursor-not-allowed opacity-60'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
                         {isDone ? (
-                          <CheckSquare className="h-4 w-4 text-emerald-600" />
+                          <CheckSquare className="h-4 w-4 text-emerald-600 dark:text-[#34D399]" />
                         ) : isLocked ? (
-                          <Lock className="h-4 w-4 text-slate-400" />
+                          <Lock className="h-4 w-4 text-slate-400 dark:text-[#718096]" />
                         ) : (
-                          <Square className="h-4 w-4 text-indigo-500" />
+                          <Square className="h-4 w-4 text-indigo-500 dark:text-[#818CF8]" />
                         )}
                         <span
                           className={
                             isDone
-                              ? 'font-medium text-slate-400 line-through'
+                              ? 'font-medium text-slate-400 line-through dark:text-[#718096]'
                               : idx === firstIncompleteIdx
-                                ? 'font-semibold text-indigo-600 dark:text-indigo-400'
-                                : 'font-medium text-slate-800 dark:text-slate-200'
+                                ? 'font-semibold text-indigo-600 dark:text-[#818CF8]'
+                                : 'font-medium text-slate-800 dark:text-[#F1F5F9]'
                           }
                         >
                           {idx + 1}. {task.label}
                         </span>
                       </div>
                       {task.completedAt ? (
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-slate-400 dark:text-[#718096]">
                           {new Date(task.completedAt).toLocaleDateString()}
                         </span>
                       ) : idx === firstIncompleteIdx ? (
-                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:bg-[#818CF8]/15 dark:text-[#818CF8]">
                           Next
                         </span>
                       ) : null}

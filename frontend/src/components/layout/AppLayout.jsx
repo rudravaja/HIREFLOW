@@ -20,7 +20,7 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-slate-950">
+    <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F19]">
       <Sidebar
         collapsed={collapsed}
         setCollapsed={setCollapsed}
@@ -37,7 +37,7 @@ export const AppLayout = () => {
                 onClick={handleBack}
                 aria-label="Go back"
                 title="Go back"
-                className="no-print mb-3 flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-400 bg-transparent text-slate-600 transition hover:border-indigo-600 hover:text-indigo-600 dark:border-slate-500 dark:text-slate-300 dark:hover:border-indigo-400 dark:hover:text-indigo-400 2xl:absolute 2xl:-left-14 2xl:top-5 2xl:mb-0"
+                className="no-print mb-3 flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-400 bg-transparent text-slate-600 transition hover:border-indigo-600 hover:text-indigo-600 dark:border-[#273449] dark:text-[#A1AEC0] dark:hover:border-[#818CF8] dark:hover:text-[#818CF8] 2xl:absolute 2xl:-left-14 2xl:top-5 2xl:mb-0"
               >
                 <svg
                   viewBox="0 0 24 24"

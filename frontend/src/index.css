@@ -2,6 +2,39 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --hf-bg: #F8FAFC;
+  --hf-sidebar: #FFFFFF;
+  --hf-header: rgba(255, 255, 255, 0.92);
+  --hf-card: #FFFFFF;
+  --hf-surface: #F1F5F9;
+  --hf-modal: #FFFFFF;
+  --hf-text: #0F172A;
+  --hf-text-secondary: #475569;
+  --hf-text-muted: #64748B;
+  --hf-border: #E2E8F0;
+  --hf-accent: #4F46E5;
+}
+
+.dark {
+  color-scheme: dark;
+  --hf-bg: #0B0F19;
+  --hf-sidebar: #0D1320;
+  --hf-header: rgba(16, 24, 39, 0.92);
+  --hf-card: #151D2C;
+  --hf-surface: #1A2435;
+  --hf-modal: #1B2638;
+  --hf-text: #F1F5F9;
+  --hf-text-secondary: #A1AEC0;
+  --hf-text-muted: #718096;
+  --hf-border: #273449;
+  --hf-accent: #818CF8;
+  --hf-success: #34D399;
+  --hf-warning: #FBBF24;
+  --hf-danger: #FB7185;
+  --hf-info: #60A5FA;
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
@@ -27,6 +60,39 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Ensure all dark-mode form controls use enterprise dark surfaces */
+  .dark input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .dark select,
+  .dark textarea {
+    background-color: var(--hf-surface);
+    border-color: var(--hf-border);
+    color: var(--hf-text);
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: var(--hf-text-muted);
+  }
+
+  .dark input:focus:not([type='checkbox']):not([type='radio']),
+  .dark select:focus,
+  .dark textarea:focus {
+    border-color: var(--hf-accent);
+    outline: none;
+  }
+
+  .dark input:disabled,
+  .dark select:disabled,
+  .dark textarea:disabled {
+    background-color: #111827;
+    color: var(--hf-text-muted);
+  }
+
+  .dark select option {
+    background-color: #151D2C;
+    color: #F1F5F9;
+  }
+
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
@@ -38,18 +104,14 @@
     transition: background-color 5000s ease-in-out 0s;
   }
 
-  .dark {
-    color-scheme: dark;
-  }
-
   .dark input:-webkit-autofill,
   .dark input:-webkit-autofill:hover,
   .dark input:-webkit-autofill:focus,
   .dark textarea:-webkit-autofill,
   .dark select:-webkit-autofill {
-    -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
-    -webkit-text-fill-color: #f8fafc !important;
-    caret-color: #f8fafc !important;
+    -webkit-box-shadow: 0 0 0 1000px #1A2435 inset !important;
+    -webkit-text-fill-color: #F1F5F9 !important;
+    caret-color: #F1F5F9 !important;
     transition: background-color 5000s ease-in-out 0s;
   }
 }
@@ -59,11 +121,25 @@ html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
   transition:
-    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    fill 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    stroke 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    fill 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 /* Custom subtle scrollbars */
@@ -77,12 +153,20 @@ html.theme-transitioning *::after {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.6);
+  background: rgba(100, 116, 139, 0.55);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.75);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.9);
 }
 
 @media print {

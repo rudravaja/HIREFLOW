@@ -24,10 +24,10 @@ export const DataTable = ({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
+          <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-[#273449] dark:bg-[#101827] dark:text-[#A1AEC0]">
             <tr>
               {columns.map((col) => (
                 <th key={col.key} className={`px-4 py-3.5 whitespace-nowrap ${col.headerClassName || ''}`}>
@@ -37,7 +37,7 @@ export const DataTable = ({
                       onClick={() =>
                         onSort(col.key, sortBy === col.key && sortOrder === 'asc' ? 'desc' : 'asc')
                       }
-                      className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+                      className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-[#F1F5F9]"
                     >
                       {col.label}
                       <ArrowUpDown className="h-3.5 w-3.5" />
@@ -49,21 +49,21 @@ export const DataTable = ({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-slate-100 dark:divide-[#273449]/70">
             {data.map((row, rowIdx) => (
               <tr
                 key={row._id || rowIdx}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={`transition-colors ${
                   onRowClick
-                    ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
-                    : 'hover:bg-slate-50/40 dark:hover:bg-slate-800/20'
+                    ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-[#1A2435]'
+                    : 'hover:bg-slate-50/40 dark:hover:bg-[#1A2435]/60'
                 }`}
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3.5 text-slate-700 dark:text-slate-300 ${col.cellClassName || ''}`}
+                    className={`px-4 py-3.5 text-slate-700 dark:text-[#F1F5F9] ${col.cellClassName || ''}`}
                   >
                     {col.render ? col.render(row) : row[col.key] ?? '—'}
                   </td>
@@ -75,17 +75,17 @@ export const DataTable = ({
       </div>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-500 dark:border-[#273449] dark:bg-[#101827]/60 dark:text-[#A1AEC0]">
           <span>
-            Showing page <strong className="text-slate-800 dark:text-slate-200">{pagination.page}</strong> of{' '}
-            <strong className="text-slate-800 dark:text-slate-200">{pagination.totalPages}</strong> ({pagination.total} total)
+            Showing page <strong className="text-slate-800 dark:text-[#F1F5F9]">{pagination.page}</strong> of{' '}
+            <strong className="text-slate-800 dark:text-[#F1F5F9]">{pagination.totalPages}</strong> ({pagination.total} total)
           </span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={pagination.page <= 1}
               onClick={() => onPageChange(pagination.page - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#F1F5F9] dark:hover:bg-[#1B2638]"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> Prev
             </button>
@@ -93,7 +93,7 @@ export const DataTable = ({
               type="button"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => onPageChange(pagination.page + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#F1F5F9] dark:hover:bg-[#1B2638]"
             >
               Next <ChevronRight className="h-3.5 w-3.5" />
             </button>

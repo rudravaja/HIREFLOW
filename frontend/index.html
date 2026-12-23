@@ -5,6 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>HireFlow — Recruitment, Internship &amp; Workforce Management</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('hireflow_theme') || 'light';
+          var isDark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,7 +27,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased">
+  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased dark:bg-[#0B0F19] dark:text-[#F1F5F9]">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

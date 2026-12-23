@@ -47,21 +47,21 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-slate-950">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0B0F19]">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-bold text-white shadow-md">
             HF
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
             Sign in to HireFlow
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-slate-500 dark:text-[#A1AEC0]">
             Internal Recruitment, Internship &amp; Workforce Platform
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-2xl dark:shadow-black/40">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -117,29 +117,29 @@ export const LoginPage = () => {
             </button>
           </form>
 
-          <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          <div className="mt-6 border-t border-slate-100 pt-4 dark:border-[#273449]">
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-[#718096]">
               Seeded Demo Accounts (click to fill)
             </p>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemo('admin@hireflow.local', 'Admin@123')}
-                className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:hover:bg-[#1B2638] dark:hover:text-[#F1F5F9]"
               >
                 Admin
               </button>
               <button
                 type="button"
                 onClick={() => fillDemo('recruiter@hireflow.local', 'Recruiter@123')}
-                className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:hover:bg-[#1B2638] dark:hover:text-[#F1F5F9]"
               >
                 Recruiter
               </button>
               <button
                 type="button"
                 onClick={() => fillDemo('interviewer@hireflow.local', 'Interviewer@123')}
-                className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:hover:bg-[#1B2638] dark:hover:text-[#F1F5F9]"
               >
                 Interviewer
               </button>

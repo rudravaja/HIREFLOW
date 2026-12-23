@@ -6,18 +6,18 @@ export const Timeline = ({ items = [] }) => {
   }
 
   return (
-    <ol className="relative space-y-4 border-l border-slate-200 pl-5 dark:border-slate-800">
+    <ol className="relative space-y-4 border-l border-slate-200 pl-5 dark:border-[#273449]">
       {items.map((item, idx) => (
         <li key={item._id || idx} className="relative">
-          <span className="absolute -left-[25px] top-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 ring-4 ring-white dark:bg-indigo-950 dark:text-indigo-400 dark:ring-slate-900">
+          <span className="absolute -left-[25px] top-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 ring-4 ring-white dark:bg-[#818CF8]/20 dark:text-[#818CF8] dark:ring-[#151D2C]">
             <Clock className="h-2.5 w-2.5" />
           </span>
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{item.title}</p>
+          <p className="text-sm font-medium text-slate-800 dark:text-[#F1F5F9]">{item.title}</p>
           {item.description && (
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{item.description}</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#A1AEC0]">{item.description}</p>
           )}
           {item.date && (
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-[11px] text-slate-400 dark:text-[#718096]">
               {new Date(item.date).toLocaleString()}
             </p>
           )}

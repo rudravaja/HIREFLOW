@@ -42,7 +42,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
 
   const content = (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300">
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#273449] dark:bg-[#0D1320] dark:text-[#A1AEC0]">
       {/* Brand Header */}
       <div
         className={`flex h-16 shrink-0 items-center ${
@@ -129,12 +129,12 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
               end={item.to === '/'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
                   collapsed ? 'justify-center px-2' : 'gap-3 px-3'
                 } ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#F1F5F9]'
                 }`
               }
               title={collapsed ? item.label : undefined}
@@ -147,22 +147,22 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       </nav>
 
       {/* Bottom User Card */}
-      <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+      <div className="border-t border-slate-200 p-3 dark:border-[#273449]">
         {!collapsed ? (
           <div
             onClick={() => {
               navigate('/profile');
               setMobileOpen(false);
             }}
-            className="mb-2 cursor-pointer rounded-lg bg-slate-100/80 p-3 transition hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+            className="mb-2 cursor-pointer rounded-lg bg-slate-100/80 p-3 transition hover:bg-slate-100 dark:border dark:border-[#273449]/70 dark:bg-[#151D2C] dark:hover:bg-[#1A2435]"
           >
             <div className="flex items-center gap-2.5">
               <UserAvatar user={user} size="md" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                <p className="truncate text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
                   {user?.name}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
+                <p className="truncate text-xs text-slate-500 dark:text-[#718096]">{user?.email}</p>
               </div>
             </div>
             <div className="mt-2">

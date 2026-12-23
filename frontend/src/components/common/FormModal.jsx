@@ -28,26 +28,26 @@ export const FormModal = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/60"
+            className="fixed inset-0 bg-[#050810]/75"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative z-10 max-h-[90vh] w-full ${maxWidth} will-change-transform overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900`}
+            className={`relative z-10 max-h-[90vh] w-full ${maxWidth} will-change-transform overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-[#273449] dark:bg-[#1B2638] dark:shadow-2xl dark:shadow-black/60`}
           >
-            <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+            <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4 dark:border-[#273449]">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F1F5F9]">{title}</h2>
                 {subtitle && (
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-[#A1AEC0]">{subtitle}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#F1F5F9]"
               >
                 <X className="h-5 w-5" />
               </button>

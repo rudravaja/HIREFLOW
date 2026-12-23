@@ -12,6 +12,7 @@ import {
   Legend,
 } from 'recharts';
 import { api } from '../../services/api';
+import { useChartTheme } from '../../utils/chartTheme';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DashboardCard } from '../../components/common/DashboardCard';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
@@ -21,6 +22,7 @@ export const ReportsPage = () => {
   const [departmentId, setDepartmentId] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const chart = useChartTheme();
 
   const { data: departments = [] } = useQuery({
     queryKey: ['departments-active'],
@@ -158,54 +160,64 @@ export const ReportsPage = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+              <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Department Workforce &amp; Pipeline Breakdown
               </h2>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={report.departmentBreakdown}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                    <XAxis dataKey="code" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="candidates" name="Candidates" fill="#4F46E5" />
-                    <Bar dataKey="activeInterns" name="Active Interns" fill="#16A34A" />
-                    <Bar dataKey="employees" name="Employees" fill="#0EA5E9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
+                    <XAxis dataKey="code" tick={chart.tickStyle} axisLine={{ stroke: chart.gridStroke }} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={chart.tickStyle} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={chart.tooltipContentStyle}
+                      itemStyle={chart.tooltipItemStyle}
+                      labelStyle={chart.tooltipLabelStyle}
+                      cursor={{ fill: chart.cursorFill }}
+                    />
+                    <Legend wrapperStyle={chart.legendStyle} />
+                    <Bar dataKey="candidates" name="Candidates" fill={chart.colors.primary} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="activeInterns" name="Active Interns" fill={chart.colors.success} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="employees" name="Employees" fill={chart.colors.info} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+              <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Candidates by Recruitment Stage
               </h2>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={report.candidatesByStage}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                    <XAxis dataKey="stage" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Bar dataKey="count" name="Candidates" fill="#6366F1" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} vertical={false} />
+                    <XAxis dataKey="stage" tick={chart.tickStyle} axisLine={{ stroke: chart.gridStroke }} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={chart.tickStyle} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={chart.tooltipContentStyle}
+                      itemStyle={chart.tooltipItemStyle}
+                      labelStyle={chart.tooltipLabelStyle}
+                      cursor={{ fill: chart.cursorFill }}
+                    />
+                    <Bar dataKey="count" name="Candidates" fill={chart.colors.primary} radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
-              <BarChart3 className="h-4 w-4 text-indigo-600" />
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-[#273449]">
+              <BarChart3 className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Department Summary Table
               </h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/50">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#101827] dark:text-[#A1AEC0]">
                   <tr>
                     <th className="px-4 py-3">Department</th>
                     <th className="px-4 py-3">Candidates</th>
@@ -214,16 +226,16 @@ export const ReportsPage = () => {
                     <th className="px-4 py-3">Employees</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#273449]/70">
                   {report.departmentBreakdown.map((d) => (
-                    <tr key={d.departmentId}>
-                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                    <tr key={d.departmentId} className="hover:bg-slate-50/60 dark:hover:bg-[#1A2435]">
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-[#F1F5F9]">
                         {d.name} ({d.code})
                       </td>
-                      <td className="px-4 py-3">{d.candidates}</td>
-                      <td className="px-4 py-3">{d.activeInterns}</td>
-                      <td className="px-4 py-3">{d.completedInternships}</td>
-                      <td className="px-4 py-3">{d.employees}</td>
+                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.candidates}</td>
+                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.activeInterns}</td>
+                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.completedInternships}</td>
+                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.employees}</td>
                     </tr>
                   ))}
                 </tbody>

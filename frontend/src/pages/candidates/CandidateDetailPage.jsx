@@ -84,14 +84,14 @@ export const CandidateDetailPage = () => {
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#273449] dark:bg-[#151D2C] dark:text-[#F1F5F9] dark:hover:bg-[#1A2435]"
               >
                 <Edit2 className="h-3.5 w-3.5" /> Edit
               </button>
               <button
                 type="button"
                 onClick={() => navigate(`/interviews?scheduleFor=${candidate._id}`)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/70"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-[#818CF8]/30 dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/25"
               >
                 <CalendarPlus className="h-3.5 w-3.5" /> Schedule Interview
               </button>
@@ -118,7 +118,7 @@ export const CandidateDetailPage = () => {
                 <button
                   type="button"
                   onClick={() => setRejectOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-[#FB7185]/30 dark:bg-[#FB7185]/15 dark:text-[#FB7185] dark:hover:bg-[#FB7185]/25"
                 >
                   <XCircle className="h-3.5 w-3.5" /> Reject
                 </button>
@@ -131,15 +131,15 @@ export const CandidateDetailPage = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left Column: Personal Info & Resume */}
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Candidate Profile
               </h2>
               <StatusBadge status={candidate.stage} />
             </div>
 
-            <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
+            <div className="space-y-3 text-xs text-slate-600 dark:text-[#A1AEC0]">
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-slate-400" />
                 <span>{candidate.email}</span>
@@ -204,16 +204,16 @@ export const CandidateDetailPage = () => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Resume Document
             </h2>
             {resumeHref ? (
               <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-[#273449] dark:bg-[#1A2435]">
                   <div className="flex items-center gap-2 truncate">
-                    <FileText className="h-4 w-4 shrink-0 text-indigo-600" />
-                    <span className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                    <FileText className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+                    <span className="truncate text-xs font-medium text-slate-700 dark:text-[#F1F5F9]">
                       {candidate.resumeOriginalName || 'resume.pdf'}
                     </span>
                   </div>
@@ -235,24 +235,24 @@ export const CandidateDetailPage = () => {
 
         {/* Right Column: Interviews, Feedback, Internships, Employee Conversion & Activity */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Interview History ({data?.interviews?.length || 0})
             </h2>
             {!data?.interviews?.length ? (
-              <p className="text-xs text-slate-400">No interviews scheduled yet.</p>
+              <p className="text-xs text-slate-400 dark:text-[#718096]">No interviews scheduled yet.</p>
             ) : (
               <div className="space-y-3">
                 {data.interviews.map((i) => (
                   <div
                     key={i._id}
-                    className="flex flex-col justify-between gap-2 rounded-lg border border-slate-100 p-3 dark:border-slate-800 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-2 rounded-lg border border-slate-100 p-3 dark:border-[#273449] dark:bg-[#1A2435]/50 sm:flex-row sm:items-center"
                   >
                     <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                      <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
                         {i.roundName}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-[#A1AEC0]">
                         Interviewer: {i.interviewerId?.name} · {new Date(i.scheduledAt).toLocaleString()}
                       </p>
                     </div>
@@ -263,31 +263,31 @@ export const CandidateDetailPage = () => {
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Interview Feedback ({data?.feedbacks?.length || 0})
             </h2>
             {!data?.feedbacks?.length ? (
-              <p className="text-xs text-slate-400">No feedback submitted yet.</p>
+              <p className="text-xs text-slate-400 dark:text-[#718096]">No feedback submitted yet.</p>
             ) : (
               <div className="space-y-3">
                 {data.feedbacks.map((fb) => (
                   <div
                     key={fb._id}
-                    className="rounded-lg border border-slate-100 p-4 dark:border-slate-800"
+                    className="rounded-lg border border-slate-100 p-4 dark:border-[#273449] dark:bg-[#1A2435]/50"
                   >
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      <p className="text-xs font-semibold text-slate-800 dark:text-[#F1F5F9]">
                         By {fb.interviewerId?.name}
                       </p>
                       <StatusBadge status={fb.recommendation} />
                     </div>
-                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                      Overall Rating: <strong>{fb.ratings?.overallPerformance}/5</strong> · Technical:{' '}
+                    <p className="mt-2 text-xs text-slate-600 dark:text-[#A1AEC0]">
+                      Overall Rating: <strong className="dark:text-[#F1F5F9]">{fb.ratings?.overallPerformance}/5</strong> · Technical:{' '}
                       {fb.ratings?.technicalKnowledge}/5 · Communication: {fb.ratings?.communication}/5
                     </p>
                     {fb.notes && (
-                      <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
+                      <p className="mt-2 text-xs italic text-slate-500 dark:text-[#718096]">
                         &ldquo;{fb.notes}&rdquo;
                       </p>
                     )}
@@ -299,8 +299,8 @@ export const CandidateDetailPage = () => {
 
           {user?.role !== 'interviewer' && (
             <>
-              <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Internship &amp; Employee Conversion History
                 </h2>
                 {!data?.internships?.length && !data?.employee ? (
@@ -346,8 +346,8 @@ export const CandidateDetailPage = () => {
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Activity Timeline
                 </h2>
                 <Timeline

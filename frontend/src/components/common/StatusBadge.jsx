@@ -1,40 +1,40 @@
 const STATUS_STYLES = {
   // Stages
-  Applied: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  Screening: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
-  Interview: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-  Offer: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-  Hired: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  Rejected: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+  Applied: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:ring-1 dark:ring-[#273449]',
+  Screening: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  Interview: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  Offer: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  Hired: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  Rejected: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
 
   // Jobs / Interviews
-  open: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  closed: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  archived: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-  scheduled: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-  completed: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  cancelled: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+  open: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  closed: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:ring-1 dark:ring-[#273449]',
+  archived: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  scheduled: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  completed: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  cancelled: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
 
   // Internships & Employees & Onboarding
-  Upcoming: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
-  Active: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  Completed: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-  Terminated: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
-  Onboarding: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-  Pending: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  'In Progress': 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-  Inactive: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  Upcoming: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  Active: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  Completed: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  Terminated: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
+  Onboarding: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  Pending: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:ring-1 dark:ring-[#273449]',
+  'In Progress': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  Inactive: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#718096] dark:ring-1 dark:ring-[#273449]',
 
   // Recommendations
-  'Strong Hire': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  Hire: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
-  Hold: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-  'No Hire': 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+  'Strong Hire': 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  Hire: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  Hold: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  'No Hire': 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
 
   // Roles
-  admin: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-  recruiter: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
-  interviewer: 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
+  admin: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  recruiter: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  interviewer: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
 };
 
 export const StatusBadge = ({ status, className = '' }) => {

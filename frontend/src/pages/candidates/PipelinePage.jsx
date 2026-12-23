@@ -48,23 +48,23 @@ const CandidateCard = ({ candidate, onClick, isOverlay = false }) => {
       {...(isOverlay ? {} : listeners)}
       {...(isOverlay ? {} : attributes)}
       onClick={onClick}
-      className={`cursor-grab rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs transition hover:border-indigo-300 hover:shadow-sm active:cursor-grabbing dark:border-slate-800 dark:bg-slate-900 ${
+      className={`cursor-grab rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs transition hover:border-indigo-300 hover:shadow-sm active:cursor-grabbing dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none dark:hover:border-[#818CF8]/50 dark:hover:bg-[#1A2435] ${
         isDragging ? 'opacity-40' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
           {candidate.fullName}
         </p>
-        <span className="font-mono text-[10px] font-medium text-slate-400">
+        <span className="font-mono text-[10px] font-medium text-slate-400 dark:text-[#718096]">
           {candidate.candidateCode}
         </span>
       </div>
-      <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+      <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-[#818CF8]">
         {candidate.jobId?.title || 'Unassigned Role'}
       </p>
-      <p className="text-[11px] text-slate-500">{candidate.departmentId?.name || ''}</p>
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-slate-800">
+      <p className="text-[11px] text-slate-500 dark:text-[#A1AEC0]">{candidate.departmentId?.name || ''}</p>
+      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-[#273449] dark:text-[#718096]">
         <span className="inline-flex items-center gap-1">
           <User className="h-3 w-3" />
           {candidate.assignedRecruiterId?.name?.split(' ')[0] || 'Unassigned'}
@@ -84,15 +84,15 @@ const StageColumn = ({ stage, candidates, onCardClick }) => {
   return (
     <div
       ref={setNodeRef}
-      className={`flex min-h-[500px] w-72 shrink-0 flex-col rounded-xl border border-slate-200/80 border-t-4 bg-slate-50/70 p-3 transition dark:border-slate-800 dark:bg-slate-900/50 ${
+      className={`flex min-h-[500px] w-72 shrink-0 flex-col rounded-xl border border-slate-200/80 border-t-4 bg-slate-50/70 p-3 transition dark:border-[#273449] dark:bg-[#101827] ${
         STAGE_ACCENTS[stage]
-      } ${isOver ? 'ring-2 ring-indigo-500/40 bg-indigo-50/30 dark:bg-indigo-950/20' : ''}`}
+      } ${isOver ? 'ring-2 ring-indigo-500/40 bg-indigo-50/30 dark:ring-[#818CF8]/50 dark:bg-[#1A2435]' : ''}`}
     >
       <div className="mb-3 flex items-center justify-between px-1">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#A1AEC0]">
           {stage}
         </h3>
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 shadow-2xs dark:bg-slate-800 dark:text-slate-300">
+        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 shadow-2xs dark:bg-[#151D2C] dark:text-[#F1F5F9] dark:ring-1 dark:ring-[#273449]">
           {candidates.length}
         </span>
       </div>

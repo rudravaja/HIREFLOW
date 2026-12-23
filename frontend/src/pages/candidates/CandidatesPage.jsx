@@ -110,7 +110,7 @@ export const CandidatesPage = () => {
       label: 'Candidate ID',
       sortable: true,
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+        <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
           {row.candidateCode}
         </span>
       ),
@@ -121,8 +121,8 @@ export const CandidatesPage = () => {
       sortable: true,
       render: (row) => (
         <div>
-          <p className="font-medium text-slate-900 dark:text-white">{row.fullName}</p>
-          <p className="text-xs text-slate-400">{row.email}</p>
+          <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">{row.fullName}</p>
+          <p className="text-xs text-slate-400 dark:text-[#718096]">{row.email}</p>
         </div>
       ),
     },
@@ -225,7 +225,7 @@ export const CandidatesPage = () => {
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#151D2C] dark:text-[#F1F5F9] dark:hover:bg-[#1A2435]"
               >
                 <Download className="h-4 w-4" /> Export CSV
               </button>

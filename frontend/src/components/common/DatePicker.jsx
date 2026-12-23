@@ -39,6 +39,7 @@ export const DatePicker = ({
   disabled = false,
   allowClear = true,
   compact = false,
+  minDate = '',
 }) => {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('days'); // 'days' | 'months'
@@ -47,6 +48,7 @@ export const DatePicker = ({
   const [coords, setCoords] = useState({ top: 0, left: 0, placement: 'bottom' });
 
   const selectedDate = useMemo(() => parseYMD(value), [value]);
+  const minParsedDate = useMemo(() => parseYMD(minDate), [minDate]);
   const today = useMemo(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -57,12 +59,17 @@ export const DatePicker = ({
 
   useEffect(() => {
     if (open) {
-      const base = selectedDate || today;
+      const base =
+        selectedDate && (!minParsedDate || selectedDate >= minParsedDate)
+          ? selectedDate
+          : minParsedDate && today < minParsedDate
+            ? minParsedDate
+            : today;
       setViewYear(base.getFullYear());
       setViewMonth(base.getMonth());
       setMode('days');
     }
-  }, [open, selectedDate, today]);
+  }, [open, selectedDate, minParsedDate, today]);
 
   const updatePosition = () => {
     if (!triggerRef.current) return;
@@ -126,7 +133,19 @@ export const DatePicker = ({
     return cells;
   }, [viewYear, viewMonth]);
 
+  const isPrevDisabled = useMemo(() => {
+    if (!minParsedDate) return false;
+    if (mode === 'months') {
+      return viewYear <= minParsedDate.getFullYear();
+    }
+    return (
+      viewYear < minParsedDate.getFullYear() ||
+      (viewYear === minParsedDate.getFullYear() && viewMonth <= minParsedDate.getMonth())
+    );
+  }, [minParsedDate, mode, viewYear, viewMonth]);
+
   const prevStep = () => {
+    if (isPrevDisabled) return;
     if (mode === 'months') {
       setViewYear((y) => y - 1);
       return;
@@ -153,6 +172,7 @@ export const DatePicker = ({
   };
 
   const handleSelectDate = (dt) => {
+    if (minDate && toYMD(dt) < minDate) return;
     onChange?.(toYMD(dt));
     setOpen(false);
   };
@@ -227,8 +247,9 @@ export const DatePicker = ({
                   <button
                     type="button"
                     onClick={prevStep}
+                    disabled={isPrevDisabled}
                     aria-label="Previous"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#27272A] dark:hover:text-[#F1F5F9]"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35 dark:text-[#A1A1AA] dark:hover:bg-[#27272A] dark:hover:text-[#F1F5F9]"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -247,18 +268,26 @@ export const DatePicker = ({
                 <div className="grid grid-cols-3 gap-1.5 py-2">
                   {SHORT_MONTHS.map((mName, idx) => {
                     const isCurrent = idx === viewMonth;
+                    const isMonthDisabled =
+                      minParsedDate &&
+                      (viewYear < minParsedDate.getFullYear() ||
+                        (viewYear === minParsedDate.getFullYear() && idx < minParsedDate.getMonth()));
                     return (
                       <button
                         key={mName}
                         type="button"
+                        disabled={isMonthDisabled}
                         onClick={() => {
+                          if (isMonthDisabled) return;
                           setViewMonth(idx);
                           setMode('days');
                         }}
                         className={`rounded-lg py-2 text-xs font-medium transition ${
-                          isCurrent
-                            ? 'bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#09090B]'
-                            : 'text-slate-700 hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#27272A] dark:hover:text-[#F1F5F9]'
+                          isMonthDisabled
+                            ? 'cursor-not-allowed text-slate-300 opacity-45 dark:text-[#52525B]'
+                            : isCurrent
+                              ? 'bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#09090B]'
+                              : 'text-slate-700 hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#27272A] dark:hover:text-[#F1F5F9]'
                         }`}
                       >
                         {mName}
@@ -286,19 +315,23 @@ export const DatePicker = ({
                       const ymd = toYMD(date);
                       const isSelected = ymd === selectedYMD;
                       const isToday = ymd === todayYMD;
+                      const isDayDisabled = Boolean(minDate && ymd < minDate);
                       return (
                         <button
                           key={ymd}
                           type="button"
+                          disabled={isDayDisabled}
                           onClick={() => handleSelectDate(date)}
                           className={`flex h-8 w-full items-center justify-center rounded-lg text-xs tabular-nums transition ${
-                            isSelected
-                              ? 'bg-indigo-600 font-semibold text-white shadow-xs dark:bg-[#818CF8] dark:text-[#09090B]'
-                              : isToday
-                                ? 'border border-indigo-500/60 font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#818CF8]/60 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/15'
-                                : outside
-                                  ? 'text-slate-300 hover:bg-slate-100/70 dark:text-[#52525B] dark:hover:bg-[#27272A]/60'
-                                  : 'text-slate-700 hover:bg-slate-100 dark:text-[#F1F5F9] dark:hover:bg-[#27272A]'
+                            isDayDisabled
+                              ? 'cursor-not-allowed text-slate-300 opacity-45 dark:text-[#3F3F46]'
+                              : isSelected
+                                ? 'bg-indigo-600 font-semibold text-white shadow-xs dark:bg-[#818CF8] dark:text-[#09090B]'
+                                : isToday
+                                  ? 'border border-indigo-500/60 font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#818CF8]/60 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/15'
+                                  : outside
+                                    ? 'text-slate-300 hover:bg-slate-100/70 dark:text-[#52525B] dark:hover:bg-[#27272A]/60'
+                                    : 'text-slate-700 hover:bg-slate-100 dark:text-[#F1F5F9] dark:hover:bg-[#27272A]'
                           }`}
                         >
                           {date.getDate()}
@@ -311,17 +344,22 @@ export const DatePicker = ({
 
               {/* Footer */}
               <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-[#27272A]">
+                {allowClear ? (
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[#A1A1AA] dark:hover:bg-[#27272A] dark:hover:text-[#F1F5F9]"
+                  >
+                    Clear
+                  </button>
+                ) : (
+                  <span />
+                )}
                 <button
                   type="button"
-                  onClick={handleClear}
-                  className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[#A1A1AA] dark:hover:bg-[#27272A] dark:hover:text-[#F1F5F9]"
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
+                  disabled={Boolean(minDate && todayYMD < minDate)}
                   onClick={() => handleSelectDate(today)}
-                  className="rounded-md px-2 py-1 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/15"
+                  className="rounded-md px-2 py-1 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/15"
                 >
                   Today
                 </button>

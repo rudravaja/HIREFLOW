@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, Search, Sun, Moon, Monitor, User, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -53,31 +52,7 @@ export const Header = ({ onOpenMobileMenu }) => {
           aria-label="Toggle theme"
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
-          <AnimatePresence mode="wait" initial={false}>
-            {theme === 'dark' ? (
-              <motion.span
-                key="sun"
-                initial={{ opacity: 0, rotate: -90, scale: 0.6 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: 90, scale: 0.6 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="flex items-center justify-center"
-              >
-                <Sun className="h-5 w-5" />
-              </motion.span>
-            ) : (
-              <motion.span
-                key="moon"
-                initial={{ opacity: 0, rotate: 90, scale: 0.6 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: -90, scale: 0.6 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="flex items-center justify-center"
-              >
-                <Moon className="h-5 w-5" />
-              </motion.span>
-            )}
-          </AnimatePresence>
+          {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </button>
 
         <NotificationDropdown />

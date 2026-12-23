@@ -21,11 +21,16 @@ export const PageHeader = ({ title, subtitle, breadcrumbs = [], actions }) => {
             ))}
           </nav>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
+        <h1
+          data-typo="page-title"
+          className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-[#F1F5F9]"
+        >
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-[#A1AEC0]">{subtitle}</p>
+          <p data-typo="label" className="mt-0.5 text-sm text-slate-500 dark:text-[#A1AEC0]">
+            {subtitle}
+          </p>
         )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}

@@ -21,6 +21,7 @@ export const DashboardCard = ({
 
   return (
     <motion.div
+      data-typo="card"
       whileHover={onClick ? { y: -2 } : undefined}
       onClick={onClick}
       className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none ${
@@ -31,10 +32,15 @@ export const DashboardCard = ({
     >
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-[#A1AEC0]">
+          <p
+            data-typo="label"
+            className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-[#A1AEC0]"
+          >
             {title}
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-[#F1F5F9]">{value}</p>
+          <p data-typo="metric" className="mt-2 text-2xl font-bold text-slate-900 dark:text-[#F1F5F9]">
+            {value}
+          </p>
         </div>
         {Icon && (
           <div className={`rounded-lg p-2.5 ${colorMap[accentColor] || colorMap.indigo}`}>

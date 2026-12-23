@@ -132,7 +132,10 @@ export const DashboardPage = () => {
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+          <h2
+            data-typo="section-title"
+            className="mb-4 text-sm font-semibold text-slate-900 dark:text-white"
+          >
             Upcoming Assigned Interviews
           </h2>
           {!data.upcomingInterviews?.length ? (
@@ -242,7 +245,10 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* A. Recruitment Pipeline */}
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+          <h2
+            data-typo="section-title"
+            className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+          >
             Recruitment Pipeline
           </h2>
           <ScrollChartContainer className="h-64">
@@ -265,7 +271,10 @@ export const DashboardPage = () => {
 
         {/* B. Department-wise Active Interns */}
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+          <h2
+            data-typo="section-title"
+            className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+          >
             Department-wise Active Interns
           </h2>
           {data.departmentActiveInterns?.length ? (
@@ -297,7 +306,10 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* C. Hiring Trends */}
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none lg:col-span-2">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+          <h2
+            data-typo="section-title"
+            className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+          >
             Monthly Hiring Trends (Last 6 Months)
           </h2>
           <ScrollChartContainer className="h-64">
@@ -322,7 +334,10 @@ export const DashboardPage = () => {
 
         {/* D. Internship Overview */}
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
-          <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+          <h2
+            data-typo="section-title"
+            className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+          >
             Internship Overview
           </h2>
           <ScrollChartContainer className="h-64">
@@ -360,7 +375,10 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+            <h2
+              data-typo="section-title"
+              className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+            >
               Upcoming Interviews
             </h2>
             <button
@@ -407,7 +425,10 @@ export const DashboardPage = () => {
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+            <h2
+              data-typo="section-title"
+              className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+            >
               Recent Activities
             </h2>
             <button

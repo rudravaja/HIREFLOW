@@ -18,6 +18,8 @@ export const ThemeProvider = ({ children }) => {
 
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const transitionTimerRef = useRef(null);
+  const typoTimerRef = useRef(null);
+  const activeViewTransitionRef = useRef(null);
   const isExpandingNextRef = useRef(true);
 
   const resolvedTheme = themeMode === 'system' ? systemTheme : themeMode;
@@ -42,11 +44,23 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     return () => {
-      if (transitionTimerRef.current) {
-        clearTimeout(transitionTimerRef.current);
-      }
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+      if (typoTimerRef.current) clearTimeout(typoTimerRef.current);
     };
   }, []);
+
+  const triggerTypographyPop = () => {
+    const root = document.documentElement;
+    root.classList.remove('theme-typo-pop');
+    // Force style recalculation so rapid consecutive switches cleanly re-trigger
+    void root.offsetWidth;
+    root.classList.add('theme-typo-pop');
+
+    if (typoTimerRef.current) clearTimeout(typoTimerRef.current);
+    typoTimerRef.current = setTimeout(() => {
+      root.classList.remove('theme-typo-pop');
+    }, 780);
+  };
 
   const triggerFallbackTransition = () => {
     const root = document.documentElement;
@@ -87,6 +101,20 @@ export const ThemeProvider = ({ children }) => {
     }
 
     const root = document.documentElement;
+
+    // Safely finish any in-flight transition before starting a new one
+    if (activeViewTransitionRef.current) {
+      try {
+        activeViewTransitionRef.current.skipTransition();
+      } catch {
+        // Ignore if already finished
+      }
+      activeViewTransitionRef.current = null;
+    }
+
+    root.classList.remove('theme-transitioning', 'theme-typo-pop');
+    // Disable CSS transitions while View Transition captures the new snapshot
+    root.classList.add('theme-vt-capturing');
     if (!shouldExpand) {
       root.classList.add('theme-contracting');
     } else {
@@ -104,26 +132,36 @@ export const ThemeProvider = ({ children }) => {
       });
     });
 
-    transition.ready.then(() => {
-      const clipPath = shouldExpand
-        ? [`circle(0px at ${cx}px ${cy}px)`, `circle(${endRadius}px at ${cx}px ${cy}px)`]
-        : [`circle(${endRadius}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`];
+    activeViewTransitionRef.current = transition;
 
-      root.animate(
-        { clipPath },
-        {
-          duration: 520,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          fill: 'forwards',
-          pseudoElement: shouldExpand
-            ? '::view-transition-new(root)'
-            : '::view-transition-old(root)',
-        }
-      );
-    });
+    transition.ready
+      .then(() => {
+        const clipPath = shouldExpand
+          ? [`circle(0px at ${cx}px ${cy}px)`, `circle(${endRadius}px at ${cx}px ${cy}px)`]
+          : [`circle(${endRadius}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`];
+
+        root.animate(
+          { clipPath },
+          {
+            duration: 520,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+            pseudoElement: shouldExpand
+              ? '::view-transition-new(root)'
+              : '::view-transition-old(root)',
+          }
+        );
+
+        // Trigger staggered typography pop-in synchronized with the reveal
+        triggerTypographyPop();
+      })
+      .catch(() => {});
 
     transition.finished.finally(() => {
-      root.classList.remove('theme-contracting');
+      if (activeViewTransitionRef.current === transition) {
+        activeViewTransitionRef.current = null;
+      }
+      root.classList.remove('theme-vt-capturing', 'theme-contracting');
     });
   };
 

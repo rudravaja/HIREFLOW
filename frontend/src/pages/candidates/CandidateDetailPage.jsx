@@ -37,6 +37,7 @@ export const CandidateDetailPage = () => {
 
   const [editOpen, setEditOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [resumeLoading, setResumeLoading] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['candidate-detail', id],
@@ -62,11 +63,22 @@ export const CandidateDetailPage = () => {
   const currentIdx = STAGE_ORDER.indexOf(candidate.stage);
   const nextStage = currentIdx >= 0 && currentIdx < STAGE_ORDER.length - 1 ? STAGE_ORDER[currentIdx + 1] : null;
 
-  const resumeHref = candidate.resumeUrl
-    ? candidate.resumeUrl.startsWith('http')
-      ? candidate.resumeUrl
-      : `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api$/, '') : ''}${candidate.resumeUrl}`
-    : '';
+  const handleViewResume = async () => {
+    try {
+      setResumeLoading(true);
+      const res = await api.get(`/candidates/${candidate._id}/resume`, {
+        responseType: 'blob',
+      });
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([res.data], { type: 'application/pdf' })
+      );
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to load resume PDF'));
+    } finally {
+      setResumeLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -237,7 +249,7 @@ export const CandidateDetailPage = () => {
             <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Resume Document
             </h2>
-            {resumeHref ? (
+            {candidate.resumeUrl ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-[#27272A] dark:bg-[#18181B]">
                   <div className="flex items-center gap-2 truncate">
@@ -246,14 +258,15 @@ export const CandidateDetailPage = () => {
                       {candidate.resumeOriginalName || 'resume.pdf'}
                     </span>
                   </div>
-                  <a
-                    href={resumeHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700"
+                  <button
+                    type="button"
+                    onClick={handleViewResume}
+                    disabled={resumeLoading}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
                   >
-                    <Download className="h-3.5 w-3.5" /> View / Download
-                  </a>
+                    <Download className="h-3.5 w-3.5" />
+                    {resumeLoading ? 'Loading...' : 'View / Download'}
+                  </button>
                 </div>
               </div>
             ) : (

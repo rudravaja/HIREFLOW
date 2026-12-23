@@ -7,6 +7,7 @@ import {
   updateCandidateStage,
   archiveOrDeleteCandidate,
   serveResumeFile,
+  getCandidateResume,
   exportCandidatesCsv,
 } from '../controllers/candidateController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
@@ -27,6 +28,7 @@ router.get('/resume-file/:fileName', serveResumeFile);
 
 router.get('/', listCandidates);
 router.get('/:id', getCandidate);
+router.get('/:id/resume', getCandidateResume);
 
 router.post(
   '/',

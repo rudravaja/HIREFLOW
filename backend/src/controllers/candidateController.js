@@ -10,7 +10,12 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
-import { uploadResumeFile, getLocalResumePath, deleteResumeFile } from '../services/storageService.js';
+import {
+  uploadResumeFile,
+  getLocalResumePath,
+  deleteResumeFile,
+  fetchCloudinaryResumeBuffer,
+} from '../services/storageService.js';
 import {
   sendEmail,
   buildCandidateWelcomeEmail,
@@ -452,6 +457,45 @@ export const serveResumeFile = asyncHandler(async (req, res) => {
     'Content-Disposition',
     `inline; filename="${candidate.resumeOriginalName || 'resume.pdf'}"`
   );
+  return fs.createReadStream(filePath).pipe(res);
+});
+
+export const getCandidateResume = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const candidate = await Candidate.findById(id).lean();
+  if (!candidate || !candidate.resumeUrl) {
+    throw new AppError('Resume not found', 404);
+  }
+
+  if (req.user.role === 'interviewer') {
+    const hasAccess = await Interview.exists({
+      candidateId: candidate._id,
+      interviewerId: req.user._id,
+    });
+    if (!hasAccess) {
+      throw new AppError('You do not have permission to view this resume', 403);
+    }
+  }
+
+  const safeFilename = (candidate.resumeOriginalName || 'resume.pdf').replace(/"/g, '');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${safeFilename}"`);
+
+  if (candidate.resumeUrl.startsWith('http')) {
+    const buffer = await fetchCloudinaryResumeBuffer(
+      candidate.resumePublicId,
+      candidate.resumeUrl
+    );
+    if (!buffer) {
+      throw new AppError('Unable to retrieve resume from cloud storage', 502);
+    }
+    return res.send(buffer);
+  }
+
+  const filePath = getLocalResumePath(candidate.resumePublicId);
+  if (!fs.existsSync(filePath)) {
+    throw new AppError('Resume file missing on disk', 404);
+  }
   return fs.createReadStream(filePath).pipe(res);
 });
 

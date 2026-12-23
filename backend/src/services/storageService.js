@@ -54,6 +54,42 @@ export const getLocalResumePath = (fileName) => {
   return path.join(LOCAL_RESUMES_DIR, safeName);
 };
 
+export const fetchCloudinaryResumeBuffer = async (publicId, fallbackUrl) => {
+  const candidates = [];
+  if (isCloudinaryConfigured && publicId) {
+    candidates.push(
+      cloudinary.utils.private_download_url(publicId, '', {
+        resource_type: 'raw',
+        type: 'upload',
+      })
+    );
+    if (publicId.toLowerCase().endsWith('.pdf')) {
+      candidates.push(
+        cloudinary.utils.private_download_url(publicId.replace(/\.pdf$/i, ''), 'pdf', {
+          resource_type: 'raw',
+          type: 'upload',
+        })
+      );
+    }
+  }
+  if (fallbackUrl) {
+    candidates.push(fallbackUrl);
+  }
+
+  for (const url of candidates) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        const arrayBuf = await response.arrayBuffer();
+        return Buffer.from(arrayBuf);
+      }
+    } catch {
+      // Try next candidate URL
+    }
+  }
+  return null;
+};
+
 export const deleteResumeFile = async (publicId) => {
   if (!publicId) return;
   if (isCloudinaryConfigured && publicId.includes('/')) {

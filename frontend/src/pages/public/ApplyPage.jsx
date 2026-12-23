@@ -25,6 +25,7 @@ import {
 import { api, getErrorMessage } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import { Select } from '../../components/common/Select';
+import { ResumeDropzone } from '../../components/common/ResumeDropzone';
 
 const applySchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required'),
@@ -224,23 +225,6 @@ export const ApplyPage = () => {
       toast.error(getErrorMessage(err, err.message || 'Failed to submit application'));
     },
   });
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    setFileError('');
-    if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setFileError('Only PDF files are accepted');
-      setResumeFile(null);
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setFileError('Resume file must be 5 MB or smaller');
-      setResumeFile(null);
-      return;
-    }
-    setResumeFile(file);
-  };
 
   const onSubmit = (values) => {
     if (!isEmailVerified) {
@@ -674,31 +658,14 @@ export const ApplyPage = () => {
                   )}
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Resume Upload (PDF only, max 5 MB) *
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-xs font-medium text-slate-600 transition hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:border-[#818CF8]/60 dark:hover:bg-[#121215]">
-                    {resumeFile ? (
-                      <>
-                        <FileText className="h-4 w-4 text-emerald-600 dark:text-[#34D399]" />
-                        <span className="text-slate-900 dark:text-[#F1F5F9]">{resumeFile.name}</span>
-                      </>
-                    ) : (
-                      <>
-                        <UploadCloud className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
-                        <span>Click to upload your PDF resume</span>
-                      </>
-                    )}
-                    <input
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      onChange={handleFileChange}
-                      className="hidden"
-                    />
-                  </label>
-                  {fileError && <p className="mt-1 text-xs text-rose-500">{fileError}</p>}
-                </div>
+                <ResumeDropzone
+                  file={resumeFile}
+                  onFileSelect={setResumeFile}
+                  error={fileError}
+                  onError={setFileError}
+                  label="Resume Upload (PDF only, max 5 MB)"
+                  required
+                />
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">

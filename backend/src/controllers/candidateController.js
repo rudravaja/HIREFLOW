@@ -11,6 +11,11 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { uploadResumeFile, getLocalResumePath, deleteResumeFile } from '../services/storageService.js';
+import {
+  sendEmail,
+  buildCandidateWelcomeEmail,
+  buildCandidateStatusEmail,
+} from '../services/emailService.js';
 
 const buildCandidateFilter = async (req) => {
   const {
@@ -172,7 +177,7 @@ export const getCandidate = asyncHandler(async (req, res) => {
 });
 
 export const createCandidate = asyncHandler(async (req, res) => {
-  const payload = { ...req.body };
+  const { sendWelcomeEmail, ...payload } = req.body;
 
   const duplicate = await Candidate.findOne({
     email: payload.email,
@@ -222,10 +227,27 @@ export const createCandidate = asyncHandler(async (req, res) => {
     .populate('assignedRecruiterId', 'name email')
     .lean();
 
+  let emailNotification = { sent: false, skipped: true, reason: 'NOT_REQUESTED' };
+  if (sendWelcomeEmail) {
+    const welcome = buildCandidateWelcomeEmail({
+      candidateName: populated.fullName,
+      jobTitle: populated.jobId?.title || 'Open Position',
+      departmentName: populated.departmentId?.name || '',
+    });
+    emailNotification = await sendEmail({
+      to: populated.email,
+      ...welcome,
+      eventType: 'CANDIDATE_WELCOME',
+      entityType: 'Candidate',
+      entityId: populated._id,
+      dedupeKey: `candidate_welcome:${populated._id}`,
+    });
+  }
+
   return sendSuccess(res, {
     statusCode: 201,
     message: 'Candidate added successfully',
-    data: populated,
+    data: { ...populated, emailNotification },
   });
 });
 
@@ -299,6 +321,30 @@ export const updateCandidateStage = asyncHandler(async (req, res) => {
     newValue: { stage },
     metadata: { fullName: existing.fullName, notes },
   });
+
+  let emailNotification = { sent: false, skipped: true, reason: 'NO_EMAIL_FOR_STAGE' };
+  if (stage !== oldStage && ['Screening', 'Offer', 'Hired', 'Rejected'].includes(stage)) {
+    const populatedCand = await Candidate.findById(existing._id)
+      .populate('jobId', 'title')
+      .populate('departmentId', 'name')
+      .lean();
+    const statusEmail = buildCandidateStatusEmail({
+      candidateName: existing.fullName,
+      jobTitle: populatedCand?.jobId?.title || 'Applied Position',
+      departmentName: populatedCand?.departmentId?.name || '',
+      stage,
+    });
+    if (statusEmail) {
+      emailNotification = await sendEmail({
+        to: existing.email,
+        ...statusEmail,
+        eventType: `CANDIDATE_STATUS_${stage.toUpperCase()}`,
+        entityType: 'Candidate',
+        entityId: existing._id,
+        dedupeKey: `candidate_status:${existing._id}:${stage}`,
+      });
+    }
+  }
 
   return sendSuccess(res, {
     message: `Candidate moved to ${stage}`,

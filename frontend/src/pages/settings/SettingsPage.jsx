@@ -113,6 +113,15 @@ export const SettingsPage = () => {
             </div>
           </div>
 
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+            <input
+              type="checkbox"
+              {...register('enableEmailNotifications')}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span>Enable Automated Email Notifications (SMTP)</span>
+          </label>
+
           <div className="pt-2">
             <button
               type="submit"

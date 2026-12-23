@@ -10,6 +10,12 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyRoles } from '../services/notificationService.js';
+import {
+  sendEmail,
+  buildInternshipAssignedEmail,
+  buildInternshipUpdateEmail,
+  buildFullTimeOfferEmail,
+} from '../services/emailService.js';
 
 export const listInternshipPositions = asyncHandler(async (req, res) => {
   const { departmentId, isActive } = req.query;
@@ -204,6 +210,51 @@ export const createInternship = asyncHandler(async (req, res) => {
     .populate('mentorId', 'name email')
     .lean();
 
+  const candEmail = buildInternshipAssignedEmail({
+    recipientName: populated.candidateId?.fullName || candidate.fullName,
+    isCandidate: true,
+    candidateName: populated.candidateId?.fullName || candidate.fullName,
+    departmentName: populated.departmentId?.name || '',
+    roleTitle: populated.positionId?.title || 'Intern',
+    startDate: populated.startDate,
+    endDate: populated.endDate,
+    duration: populated.duration,
+    stipend: populated.stipend,
+    workMode: populated.workMode,
+  });
+
+  await sendEmail({
+    to: populated.candidateId?.email,
+    ...candEmail,
+    eventType: 'INTERNSHIP_ASSIGNED_CANDIDATE',
+    entityType: 'Internship',
+    entityId: populated._id,
+    dedupeKey: `internship_assigned_cand:${populated._id}`,
+  });
+
+  if (populated.mentorId?.email) {
+    const mentorEmail = buildInternshipAssignedEmail({
+      recipientName: populated.mentorId.name,
+      isCandidate: false,
+      candidateName: populated.candidateId?.fullName || candidate.fullName,
+      departmentName: populated.departmentId?.name || '',
+      roleTitle: populated.positionId?.title || 'Intern',
+      startDate: populated.startDate,
+      endDate: populated.endDate,
+      duration: populated.duration,
+      stipend: populated.stipend,
+      workMode: populated.workMode,
+    });
+    await sendEmail({
+      to: populated.mentorId.email,
+      ...mentorEmail,
+      eventType: 'INTERNSHIP_ASSIGNED_SUPERVISOR',
+      entityType: 'Internship',
+      entityId: populated._id,
+      dedupeKey: `internship_assigned_mentor:${populated._id}`,
+    });
+  }
+
   return sendSuccess(res, {
     statusCode: 201,
     message: 'Internship created successfully',
@@ -280,7 +331,11 @@ export const addInternshipReview = asyncHandler(async (req, res) => {
 
 export const handleInternshipCompletion = asyncHandler(async (req, res) => {
   const { action, remarks, newEndDate, terminationReason } = req.body;
-  const internship = await Internship.findById(req.params.id).populate('candidateId', 'fullName');
+  const internship = await Internship.findById(req.params.id)
+    .populate('candidateId', 'fullName email')
+    .populate('departmentId', 'name')
+    .populate('positionId', 'title')
+    .populate('mentorId', 'name email');
   if (!internship) throw new AppError('Internship not found', 404);
 
   const oldStatus = internship.status;
@@ -333,6 +388,48 @@ export const handleInternshipCompletion = asyncHandler(async (req, res) => {
     newValue: { status: internship.status, endDate: internship.endDate },
     metadata: { remarks, terminationReason },
   });
+
+  const endTs = new Date(internship.endDate).getTime();
+  const candUpdateEmail = buildInternshipUpdateEmail({
+    recipientName: internship.candidateId?.fullName || 'Intern',
+    isCandidate: true,
+    candidateName: internship.candidateId?.fullName || 'Intern',
+    departmentName: internship.departmentId?.name || '',
+    roleTitle: internship.positionId?.title || 'Intern',
+    action,
+    endDate: internship.endDate,
+    remarks,
+  });
+  await sendEmail({
+    to: internship.candidateId?.email,
+    ...candUpdateEmail,
+    eventType: `INTERNSHIP_${action.toUpperCase()}_CANDIDATE`,
+    entityType: 'Internship',
+    entityId: internship._id,
+    dedupeKey: `internship_${action}_cand:${internship._id}:${endTs}`,
+  });
+
+  if (internship.mentorId?.email) {
+    const mentorUpdateEmail = buildInternshipUpdateEmail({
+      recipientName: internship.mentorId.name,
+      isCandidate: false,
+      candidateName: internship.candidateId?.fullName || 'Intern',
+      departmentName: internship.departmentId?.name || '',
+      roleTitle: internship.positionId?.title || 'Intern',
+      action,
+      endDate: internship.endDate,
+      remarks,
+      terminationReason,
+    });
+    await sendEmail({
+      to: internship.mentorId.email,
+      ...mentorUpdateEmail,
+      eventType: `INTERNSHIP_${action.toUpperCase()}_SUPERVISOR`,
+      entityType: 'Internship',
+      entityId: internship._id,
+      dedupeKey: `internship_${action}_mentor:${internship._id}:${endTs}`,
+    });
+  }
 
   return sendSuccess(res, {
     message: `Internship ${action === 'complete' ? 'marked completed' : action === 'extend' ? 'extended' : 'terminated'}`,
@@ -459,6 +556,24 @@ export const convertInternToEmployee = asyncHandler(async (req, res) => {
     message: `${candidate.fullName} has been converted to ${designation} (${employeeCode}). Onboarding checklist created.`,
     type: 'onboarding',
     relatedEntity: { entityType: 'Employee', entityId: result.employee._id },
+  });
+
+  const populatedEmp = await result.employee.populate('departmentId', 'name');
+  const offerEmail = buildFullTimeOfferEmail({
+    candidateName: candidate.fullName,
+    designation,
+    departmentName: populatedEmp.departmentId?.name || '',
+    employmentType,
+    salary,
+    joiningDate,
+  });
+  await sendEmail({
+    to: candidate.email,
+    ...offerEmail,
+    eventType: 'FULLTIME_OFFER',
+    entityType: 'Employee',
+    entityId: result.employee._id,
+    dedupeKey: `fulltime_offer:${result.employee._id}`,
   });
 
   return sendSuccess(res, {

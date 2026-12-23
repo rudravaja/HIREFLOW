@@ -26,6 +26,7 @@ const candidateSchema = z.object({
   assignedRecruiterId: z.string().optional(),
   appliedAt: z.string().optional(),
   notes: z.string().optional(),
+  sendWelcomeEmail: z.boolean().optional(),
 });
 
 export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
@@ -123,6 +124,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
           assignedRecruiterId: '',
           appliedAt: new Date().toISOString().split('T')[0],
           notes: '',
+          sendWelcomeEmail: false,
         });
       }
     }
@@ -406,6 +408,17 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
         </div>
+
+        {!candidate && (
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+            <input
+              type="checkbox"
+              {...register('sendWelcomeEmail')}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span>Send Welcome Email to Candidate</span>
+          </label>
+        )}
 
         <div className="flex justify-end gap-2 pt-2">
           <button

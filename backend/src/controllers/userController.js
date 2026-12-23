@@ -4,6 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { deleteAvatarFile } from '../services/storageService.js';
 
 export const listUsers = asyncHandler(async (req, res) => {
   const { role, isActive, search, page = 1, limit = 20 } = req.query;
@@ -145,5 +146,41 @@ export const updateUser = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     message: 'User updated successfully',
     data: updated,
+  });
+});
+
+export const deleteUser = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  if (req.user._id.toString() === id) {
+    throw new AppError('You cannot delete your own Admin account', 400);
+  }
+
+  const existing = await User.findById(id);
+  if (!existing) {
+    throw new AppError('User not found', 404);
+  }
+
+  if (existing.avatarPublicId) {
+    await deleteAvatarFile(existing.avatarPublicId);
+  }
+
+  await User.findByIdAndDelete(id);
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_DELETED',
+    entityType: 'User',
+    entityId: existing._id,
+    oldValue: {
+      name: existing.name,
+      email: existing.email,
+      role: existing.role,
+    },
+  });
+
+  return sendSuccess(res, {
+    message: 'User deleted successfully',
+    data: { _id: id },
   });
 });

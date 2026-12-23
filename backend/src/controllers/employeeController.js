@@ -5,6 +5,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { sendEmail, buildOnboardingCompletedEmail } from '../services/emailService.js';
 
 export const listEmployees = asyncHandler(async (req, res) => {
   const { departmentId, status, employmentType, search, page = 1, limit = 20 } = req.query;
@@ -228,7 +229,13 @@ export const updateOnboardingTask = asyncHandler(async (req, res) => {
   if (allRequiredDone && progress === 100) {
     onboarding.status = 'Completed';
     onboarding.completedAt = new Date();
-    await Employee.findByIdAndUpdate(employeeId, { status: 'Active' });
+    const updatedEmp = await Employee.findByIdAndUpdate(
+      employeeId,
+      { status: 'Active' },
+      { new: true }
+    )
+      .populate('departmentId', 'name')
+      .lean();
 
     await recordActivity({
       actor: req.user,
@@ -237,6 +244,23 @@ export const updateOnboardingTask = asyncHandler(async (req, res) => {
       entityId: employeeId,
       newValue: { progress: 100, status: 'Active' },
     });
+
+    if (updatedEmp?.email) {
+      const welcomeEmail = buildOnboardingCompletedEmail({
+        employeeName: updatedEmp.fullName,
+        employeeCode: updatedEmp.employeeCode,
+        designation: updatedEmp.designation,
+        departmentName: updatedEmp.departmentId?.name || '',
+      });
+      await sendEmail({
+        to: updatedEmp.email,
+        ...welcomeEmail,
+        eventType: 'ONBOARDING_COMPLETED',
+        entityType: 'Employee',
+        entityId: employeeId,
+        dedupeKey: `onboarding_completed:${employeeId}`,
+      });
+    }
   } else if (doneTasks > 0) {
     onboarding.status = 'In Progress';
     onboarding.completedAt = null;

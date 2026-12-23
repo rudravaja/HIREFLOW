@@ -152,8 +152,15 @@ export const InterviewsPage = () => {
       };
       return (await api.post('/interviews', payload)).data;
     },
-    onSuccess: () => {
-      toast.success('Interview scheduled');
+    onSuccess: (res) => {
+      const emailInfo = res?.data?.emailNotification;
+      if (emailInfo?.sent) {
+        toast.success('Interview scheduled & email sent to interviewer');
+      } else {
+        toast.warning(
+          `Interview scheduled (Email not sent: ${emailInfo?.reason || 'SMTP unavailable'})`
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['interviews'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setScheduleOpen(false);

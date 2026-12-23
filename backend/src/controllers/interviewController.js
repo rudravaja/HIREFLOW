@@ -7,7 +7,14 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification } from '../services/notificationService.js';
-import { sendEmail, buildInterviewScheduledEmail } from '../services/emailService.js';
+import {
+  sendEmail,
+  buildInterviewCandidateEmail,
+  buildInterviewInterviewerEmail,
+  buildInterviewRescheduledEmail,
+  buildInterviewCancelledEmail,
+  resolveMeetingUrl,
+} from '../services/emailService.js';
 
 export const listInterviews = asyncHandler(async (req, res) => {
   const { tab = 'all', status, interviewerId, candidateId, page = 1, limit = 20 } = req.query;
@@ -156,6 +163,8 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     }
   }
 
+  const normalizedMeetingLink = resolveMeetingUrl(meetingPlatform, meetingLink);
+
   const interview = await Interview.create({
     candidateId,
     jobId: jobId || candidate.jobId,
@@ -166,7 +175,7 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     scheduledAt: start,
     endAt: end,
     meetingPlatform,
-    meetingLink,
+    meetingLink: normalizedMeetingLink,
     notes,
     createdBy: req.user._id,
   });
@@ -198,35 +207,70 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
   });
 
   const populated = await Interview.findById(interview._id)
-    .populate('candidateId', 'candidateCode fullName email phone')
+    .populate('candidateId', 'candidateCode fullName email phone resumeUrl')
     .populate('jobId', 'title')
     .populate('departmentId', 'name code')
     .populate('interviewerId', 'name email')
     .lean();
 
-  const { html, text } = buildInterviewScheduledEmail({
+  const roundLabel = customRoundName ? `${roundName} (${customRoundName})` : roundName;
+  const jobTitle = populated.jobId?.title || 'Applied Position';
+  const departmentName = populated.departmentId?.name || '';
+
+  const candEmailContent = buildInterviewCandidateEmail({
+    candidateName: populated.candidateId?.fullName || candidate.fullName,
+    jobTitle,
+    departmentName,
+    roundName: roundLabel,
+    scheduledAt: start,
+    endAt: end,
+    interviewerName: interviewer.name,
+    meetingPlatform,
+    meetingLink: normalizedMeetingLink,
+  });
+
+  const intEmailContent = buildInterviewInterviewerEmail({
     interviewerName: interviewer.name,
     candidateName: populated.candidateId?.fullName || candidate.fullName,
-    candidateCode: populated.candidateId?.candidateCode || candidate.candidateCode,
     candidateEmail: populated.candidateId?.email || candidate.email,
     candidatePhone: populated.candidateId?.phone || candidate.phone,
-    jobTitle: populated.jobId?.title || '',
-    departmentName: populated.departmentId?.name || '',
-    roundName: customRoundName ? `${roundName} (${customRoundName})` : roundName,
+    resumeUrl: populated.candidateId?.resumeUrl || candidate.resumeUrl,
+    jobTitle,
+    departmentName,
+    roundName: roundLabel,
     scheduledAt: start,
     endAt: end,
     meetingPlatform,
-    meetingLink,
+    meetingLink: normalizedMeetingLink,
     notes,
     scheduledByName: req.user.name,
   });
 
-  const emailResult = await sendEmail({
-    to: interviewer.email,
-    subject: `HireFlow: ${roundName} Scheduled — ${candidate.fullName}`,
-    html,
-    text,
-  });
+  const [candEmailRes, intEmailRes] = await Promise.all([
+    sendEmail({
+      to: candidate.email,
+      ...candEmailContent,
+      eventType: 'INTERVIEW_SCHEDULED_CANDIDATE',
+      entityType: 'Interview',
+      entityId: interview._id,
+      dedupeKey: `interview_scheduled_candidate:${interview._id}`,
+    }),
+    sendEmail({
+      to: interviewer.email,
+      ...intEmailContent,
+      eventType: 'INTERVIEW_SCHEDULED_INTERVIEWER',
+      entityType: 'Interview',
+      entityId: interview._id,
+      dedupeKey: `interview_scheduled_interviewer:${interview._id}`,
+    }),
+  ]);
+
+  const emailResult = {
+    sent: Boolean(candEmailRes.sent || intEmailRes.sent),
+    candidate: candEmailRes,
+    interviewer: intEmailRes,
+    reason: intEmailRes.reason || candEmailRes.reason,
+  };
 
   return sendSuccess(res, {
     statusCode: 201,
@@ -245,6 +289,12 @@ export const updateInterview = asyncHandler(async (req, res) => {
   const updates = { ...req.body };
   if (updates.scheduledAt) updates.scheduledAt = new Date(updates.scheduledAt);
   if (updates.endAt) updates.endAt = new Date(updates.endAt);
+  if (updates.meetingLink !== undefined || updates.meetingPlatform !== undefined) {
+    updates.meetingLink = resolveMeetingUrl(
+      updates.meetingPlatform || existing.meetingPlatform,
+      updates.meetingLink !== undefined ? updates.meetingLink : existing.meetingLink
+    );
+  }
 
   const updated = await Interview.findByIdAndUpdate(id, updates, { new: true })
     .populate('candidateId', 'candidateCode fullName email')
@@ -261,6 +311,110 @@ export const updateInterview = asyncHandler(async (req, res) => {
     oldValue: { status: existing.status, scheduledAt: existing.scheduledAt },
     newValue: { status: updated.status, scheduledAt: updated.scheduledAt },
   });
+
+  const roundLabel = updated.customRoundName
+    ? `${updated.roundName} (${updated.customRoundName})`
+    : updated.roundName;
+  const jobTitle = updated.jobId?.title || 'Applied Position';
+
+  if (existing.status !== 'cancelled' && updated.status === 'cancelled') {
+    const candCancel = buildInterviewCancelledEmail({
+      recipientName: updated.candidateId?.fullName || 'Candidate',
+      isCandidate: true,
+      candidateName: updated.candidateId?.fullName || 'Candidate',
+      jobTitle,
+      roundName: roundLabel,
+      scheduledAt: updated.scheduledAt,
+      endAt: updated.endAt,
+    });
+    const intCancel = buildInterviewCancelledEmail({
+      recipientName: updated.interviewerId?.name || 'Interviewer',
+      isCandidate: false,
+      candidateName: updated.candidateId?.fullName || 'Candidate',
+      jobTitle,
+      roundName: roundLabel,
+      scheduledAt: updated.scheduledAt,
+      endAt: updated.endAt,
+    });
+
+    await Promise.all([
+      sendEmail({
+        to: updated.candidateId?.email,
+        ...candCancel,
+        eventType: 'INTERVIEW_CANCELLED_CANDIDATE',
+        entityType: 'Interview',
+        entityId: updated._id,
+        dedupeKey: `interview_cancelled_cand:${updated._id}`,
+      }),
+      sendEmail({
+        to: updated.interviewerId?.email,
+        ...intCancel,
+        eventType: 'INTERVIEW_CANCELLED_INTERVIEWER',
+        entityType: 'Interview',
+        entityId: updated._id,
+        dedupeKey: `interview_cancelled_int:${updated._id}`,
+      }),
+    ]);
+  } else {
+    const startChanged =
+      updates.scheduledAt &&
+      new Date(updates.scheduledAt).getTime() !== new Date(existing.scheduledAt).getTime();
+    const endChanged =
+      updates.endAt &&
+      new Date(updates.endAt).getTime() !== new Date(existing.endAt).getTime();
+
+    if ((startChanged || endChanged) && updated.status === 'scheduled') {
+      const ts = new Date(updated.scheduledAt).getTime();
+      const candResched = buildInterviewRescheduledEmail({
+        recipientName: updated.candidateId?.fullName || 'Candidate',
+        isCandidate: true,
+        candidateName: updated.candidateId?.fullName || 'Candidate',
+        jobTitle,
+        roundName: roundLabel,
+        previousStart: existing.scheduledAt,
+        previousEnd: existing.endAt,
+        newStart: updated.scheduledAt,
+        newEnd: updated.endAt,
+        interviewerName: updated.interviewerId?.name || 'Interviewer',
+        meetingPlatform: updated.meetingPlatform,
+        meetingLink: updated.meetingLink,
+      });
+      const intResched = buildInterviewRescheduledEmail({
+        recipientName: updated.interviewerId?.name || 'Interviewer',
+        isCandidate: false,
+        candidateName: updated.candidateId?.fullName || 'Candidate',
+        jobTitle,
+        roundName: roundLabel,
+        previousStart: existing.scheduledAt,
+        previousEnd: existing.endAt,
+        newStart: updated.scheduledAt,
+        newEnd: updated.endAt,
+        interviewerName: updated.interviewerId?.name || 'Interviewer',
+        meetingPlatform: updated.meetingPlatform,
+        meetingLink: updated.meetingLink,
+        notes: updated.notes,
+      });
+
+      await Promise.all([
+        sendEmail({
+          to: updated.candidateId?.email,
+          ...candResched,
+          eventType: 'INTERVIEW_RESCHEDULED_CANDIDATE',
+          entityType: 'Interview',
+          entityId: updated._id,
+          dedupeKey: `interview_rescheduled_cand:${updated._id}:${ts}`,
+        }),
+        sendEmail({
+          to: updated.interviewerId?.email,
+          ...intResched,
+          eventType: 'INTERVIEW_RESCHEDULED_INTERVIEWER',
+          entityType: 'Interview',
+          entityId: updated._id,
+          dedupeKey: `interview_rescheduled_int:${updated._id}:${ts}`,
+        }),
+      ]);
+    }
+  }
 
   return sendSuccess(res, {
     message: 'Interview updated successfully',

@@ -4,13 +4,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, Edit2 } from 'lucide-react';
+import { Plus, Edit2, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
+import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 
 const userSchema = z.object({
   name: z.string().min(2, 'Name is required'),
@@ -26,6 +27,7 @@ export const UsersPage = () => {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [page, setPage] = useState(1);
 
   const isEditingSelf = Boolean(editingUser && String(editingUser._id) === String(user?._id));
@@ -64,9 +66,21 @@ export const UsersPage = () => {
     onSuccess: () => {
       toast.success(editingUser ? 'User updated' : 'User created');
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
       setModalOpen(false);
       setEditingUser(null);
       reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => api.delete(`/users/${id}`),
+    onSuccess: () => {
+      toast.success('User deleted');
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
+      setDeleteTarget(null);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -92,26 +106,42 @@ export const UsersPage = () => {
     {
       key: 'actions',
       label: 'Actions',
-      render: (row) => (
-        <button
-          type="button"
-          onClick={() => {
-            setEditingUser(row);
-            reset({
-              name: row.name,
-              email: row.email,
-              password: '',
-              role: row.role,
-              designation: row.designation || '',
-              isActive: row.isActive,
-            });
-            setModalOpen(true);
-          }}
-          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
-        >
-          <Edit2 className="h-4 w-4" />
-        </button>
-      ),
+      render: (row) => {
+        const isSelf = String(row._id) === String(user?._id);
+        return (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingUser(row);
+                reset({
+                  name: row.name,
+                  email: row.email,
+                  password: '',
+                  role: row.role,
+                  designation: row.designation || '',
+                  isActive: row.isActive,
+                });
+                setModalOpen(true);
+              }}
+              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+              title="Edit User"
+            >
+              <Edit2 className="h-4 w-4" />
+            </button>
+            {!isSelf && (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(row)}
+                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                title="Delete User"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -243,6 +273,16 @@ export const UsersPage = () => {
           </div>
         </form>
       </FormModal>
+
+      <ConfirmationDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteMutation.mutate(deleteTarget._id)}
+        loading={deleteMutation.isPending}
+        title="Delete User Account"
+        message={`Permanently delete ${deleteTarget?.name} (${deleteTarget?.email})? This action will be recorded in Activity Logs.`}
+        confirmText="Delete User"
+      />
     </div>
   );
 };

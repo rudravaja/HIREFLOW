@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
+import { Setting } from '../models/Setting.js';
+import { EmailLog } from '../models/EmailLog.js';
+import { notifyRoles } from './notificationService.js';
 
 export const isEmailConfigured = Boolean(
   env.smtp.host && env.smtp.user && env.smtp.pass
@@ -23,7 +26,111 @@ const getTransporter = () => {
   return transporter;
 };
 
-export const sendEmail = async ({ to, subject, html, text }) => {
+const PLACEHOLDER_DOMAINS = new Set([
+  'hireflow.local',
+  'test.local',
+  'example.com',
+  'example.org',
+  'example.net',
+  'localhost',
+]);
+
+export const isValidRecipientEmail = (email) => {
+  const normalized = String(email ?? '').trim().toLowerCase();
+  if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    return false;
+  }
+  const domain = normalized.split('@')[1];
+  if (
+    !domain ||
+    PLACEHOLDER_DOMAINS.has(domain) ||
+    domain.endsWith('.local') ||
+    domain.endsWith('.test') ||
+    domain.endsWith('.invalid')
+  ) {
+    return false;
+  }
+  if (normalized.startsWith('noreply@') || normalized.startsWith('no-reply@')) {
+    return false;
+  }
+  return true;
+};
+
+const PLATFORM_DEFAULT_URLS = {
+  'Google Meet': 'https://meet.google.com/',
+  Zoom: 'https://zoom.us/join',
+  'Microsoft Teams': 'https://teams.microsoft.com/',
+};
+
+export const resolveMeetingUrl = (meetingPlatform, meetingLink) => {
+  const trimmed = String(meetingLink ?? '').trim();
+  if (trimmed) {
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(trimmed)) return `https://${trimmed}`;
+  }
+  return PLATFORM_DEFAULT_URLS[meetingPlatform] || '';
+};
+
+export const formatDateTimeIST = (dateInput) => {
+  const d = new Date(dateInput);
+  return {
+    date: d.toLocaleDateString('en-IN', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    }),
+    time: d.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Kolkata',
+    }),
+  };
+};
+
+export const formatRangeIST = (startInput, endInput) => {
+  const start = formatDateTimeIST(startInput);
+  const end = formatDateTimeIST(endInput);
+  return {
+    dateStr: start.date,
+    timeStr: `${start.time} – ${end.time} IST`,
+  };
+};
+
+export const sendEmail = async ({
+  to,
+  subject,
+  html,
+  text,
+  eventType = 'SYSTEM',
+  entityType = '',
+  entityId = null,
+  dedupeKey = undefined,
+}) => {
+  const normalizedTo = String(to ?? '').trim().toLowerCase();
+
+  if (!isValidRecipientEmail(normalizedTo)) {
+    return {
+      sent: false,
+      skipped: true,
+      reason: 'INVALID_OR_PLACEHOLDER_EMAIL',
+    };
+  }
+
+  try {
+    const setting = await Setting.findOne({ key: 'global' }).lean();
+    if (setting && setting.enableEmailNotifications === false) {
+      return {
+        sent: false,
+        skipped: true,
+        reason: 'EMAIL_NOTIFICATIONS_DISABLED',
+      };
+    }
+  } catch {
+    // Proceed if settings lookup fails in minimal test environments
+  }
+
   const client = getTransporter();
   if (!client) {
     return {
@@ -32,19 +139,71 @@ export const sendEmail = async ({ to, subject, html, text }) => {
     };
   }
 
+  if (dedupeKey) {
+    try {
+      const existing = await EmailLog.findOne({ dedupeKey, status: 'sent' }).lean();
+      if (existing) {
+        return {
+          sent: false,
+          skipped: true,
+          reason: 'DUPLICATE_PREVENTED',
+        };
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
   try {
     const info = await client.sendMail({
       from: env.smtp.from,
-      to,
+      to: normalizedTo,
       subject,
       html,
       text,
     });
+
+    await EmailLog.findOneAndUpdate(
+      dedupeKey ? { dedupeKey } : { _id: new (await import('mongoose')).default.Types.ObjectId() },
+      {
+        recipient: normalizedTo,
+        subject,
+        eventType,
+        entityType,
+        entityId,
+        ...(dedupeKey && { dedupeKey }),
+        status: 'sent',
+        messageId: info.messageId || '',
+        error: '',
+        sentAt: new Date(),
+      },
+      { upsert: true, new: true }
+    ).catch(() => {});
+
     return {
       sent: true,
       messageId: info.messageId,
     };
   } catch (err) {
+    await EmailLog.create({
+      recipient: normalizedTo,
+      subject,
+      eventType,
+      entityType,
+      entityId,
+      status: 'failed',
+      error: err.message,
+    }).catch(() => {});
+
+    // Notify Admin via in-app notification on critical email delivery failure
+    await notifyRoles({
+      roles: ['admin'],
+      title: 'Email Delivery Failed',
+      message: `Failed to send "${subject}" to ${normalizedTo}: ${err.message}`,
+      type: 'system',
+      relatedEntity: entityId ? { entityType, entityId } : {},
+    });
+
     return {
       sent: false,
       reason: err.message,
@@ -59,12 +218,144 @@ const escapeHtml = (str) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-export const buildInterviewScheduledEmail = ({
+const detailRow = (label, value, valueHtml = null) => `
+  <tr>
+    <td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;width:38%;vertical-align:top;">${escapeHtml(label)}</td>
+    <td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px;font-weight:600;vertical-align:top;">${valueHtml ?? escapeHtml(value || '—')}</td>
+  </tr>
+`;
+
+const wrapEmailLayout = ({ badgeLabel, greeting, introHtml, rowsHtml, ctaUrl, ctaLabel, footerNote, bannerHtml = '' }) => `
+<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.05);">
+            <tr>
+              <td style="background-color:#111827;padding:22px 28px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td>
+                      <span style="display:inline-block;background-color:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px;letter-spacing:0.5px;">HF</span>
+                      <span style="color:#ffffff;font-size:18px;font-weight:700;margin-left:10px;vertical-align:middle;">HireFlow</span>
+                    </td>
+                    <td align="right" style="color:#94a3b8;font-size:12px;">${escapeHtml(badgeLabel)}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#0f172a;">${escapeHtml(greeting)}</p>
+                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">${introHtml}</p>
+                ${bannerHtml}
+                ${
+                  rowsHtml
+                    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;overflow:hidden;background-color:#f8fafc;">${rowsHtml}</table>`
+                    : ''
+                }
+                ${
+                  ctaUrl && ctaLabel
+                    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:24px;">
+                        <tr>
+                          <td align="center">
+                            <a href="${escapeHtml(ctaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#4f46e5;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 26px;border-radius:10px;">
+                              ${escapeHtml(ctaLabel)}
+                            </a>
+                          </td>
+                        </tr>
+                      </table>`
+                    : ''
+                }
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 28px;font-size:12px;color:#64748b;">
+                ${footerNote}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+/* 1. Candidate Welcome Email (Optional on Creation) */
+export const buildCandidateWelcomeEmail = ({ candidateName, jobTitle, departmentName }) => {
+  const html = wrapEmailLayout({
+    badgeLabel: 'Application Received',
+    greeting: `Hello ${candidateName},`,
+    introHtml: `Thank you for your interest in joining our team. Your application for <strong>${escapeHtml(jobTitle)}</strong> has been registered in HireFlow.`,
+    rowsHtml: [
+      detailRow('Candidate Name', candidateName),
+      detailRow('Position', jobTitle),
+      detailRow('Department', departmentName),
+    ].join(''),
+    footerNote: 'Our recruitment team will review your profile and reach out with next steps.',
+  });
+
+  const text = `Hello ${candidateName},\n\nYour application for ${jobTitle} (${departmentName || 'HireFlow'}) has been registered.\nOur recruitment team will review your profile and reach out with next steps.`;
+  return { subject: `Application Received — ${jobTitle} | HireFlow`, html, text };
+};
+
+/* 2A. Interview Scheduled — Candidate Email (NO internal notes) */
+export const buildInterviewCandidateEmail = ({
+  candidateName,
+  jobTitle,
+  departmentName,
+  roundName,
+  scheduledAt,
+  endAt,
+  interviewerName,
+  meetingPlatform,
+  meetingLink,
+}) => {
+  const { dateStr, timeStr } = formatRangeIST(scheduledAt, endAt);
+  const resolvedUrl = resolveMeetingUrl(meetingPlatform, meetingLink);
+
+  const html = wrapEmailLayout({
+    badgeLabel: 'Interview Invitation',
+    greeting: `Hello ${candidateName},`,
+    introHtml: `You are invited to the <strong style="color:#4f46e5;">${escapeHtml(roundName)}</strong> interview for the <strong>${escapeHtml(jobTitle)}</strong> position.`,
+    rowsHtml: [
+      detailRow('Position', jobTitle),
+      detailRow('Department', departmentName),
+      detailRow('Interview Round', roundName),
+      detailRow('Date', dateStr),
+      detailRow('Time', timeStr),
+      detailRow('Interviewer', interviewerName),
+      detailRow('Platform', meetingPlatform),
+      detailRow('Instructions', 'Please join 5 minutes early from a quiet environment with a stable internet connection.'),
+    ].join(''),
+    ctaUrl: resolvedUrl,
+    ctaLabel: `Join ${meetingPlatform || 'Meeting'}`,
+    footerNote: 'If you need to reschedule, please reply to our HR team in advance.',
+  });
+
+  const text = [
+    `Hello ${candidateName},`,
+    ``,
+    `You are invited to the ${roundName} interview for ${jobTitle}:`,
+    `- Date: ${dateStr}`,
+    `- Time: ${timeStr}`,
+    `- Interviewer: ${interviewerName}`,
+    `- Platform: ${meetingPlatform}${resolvedUrl ? ` (${resolvedUrl})` : ''}`,
+    `- Instructions: Please join 5 minutes early with a stable internet connection.`,
+  ].join('\n');
+
+  return { subject: `Interview Invitation: ${roundName} — ${jobTitle}`, html, text };
+};
+
+/* 2B. Interview Scheduled — Interviewer Email (Includes contact, resume & internal notes) */
+export const buildInterviewInterviewerEmail = ({
   interviewerName,
   candidateName,
-  candidateCode,
   candidateEmail,
   candidatePhone,
+  resumeUrl,
   jobTitle,
   departmentName,
   roundName,
@@ -75,128 +366,372 @@ export const buildInterviewScheduledEmail = ({
   notes,
   scheduledByName,
 }) => {
-  const startDate = new Date(scheduledAt);
-  const endDate = new Date(endAt);
-  const dateStr = startDate.toLocaleDateString('en-IN', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'Asia/Kolkata',
+  const { dateStr, timeStr } = formatRangeIST(scheduledAt, endAt);
+  const resolvedUrl = resolveMeetingUrl(meetingPlatform, meetingLink);
+  const fullResumeUrl =
+    resumeUrl && resumeUrl.startsWith('http') ? resumeUrl : '';
+
+  const html = wrapEmailLayout({
+    badgeLabel: 'Interview Assignment',
+    greeting: `Hello ${interviewerName},`,
+    introHtml: `You have been assigned a <strong style="color:#4f46e5;">${escapeHtml(roundName)}</strong> interview. Please review the candidate details below:`,
+    rowsHtml: [
+      detailRow('Candidate', candidateName),
+      detailRow('Candidate Email', candidateEmail),
+      detailRow('Candidate Phone', candidatePhone),
+      detailRow('Position', jobTitle),
+      detailRow('Department', departmentName),
+      detailRow('Interview Round', roundName),
+      detailRow('Date', dateStr),
+      detailRow('Time', timeStr),
+      detailRow('Platform', meetingPlatform),
+      fullResumeUrl
+        ? detailRow(
+            'Resume',
+            null,
+            `<a href="${escapeHtml(fullResumeUrl)}" target="_blank" style="color:#4f46e5;text-decoration:underline;">View Resume PDF</a>`
+          )
+        : '',
+      notes ? detailRow('Internal Notes', notes) : '',
+    ].join(''),
+    ctaUrl: resolvedUrl,
+    ctaLabel: `Join ${meetingPlatform || 'Meeting'}`,
+    footerNote: `Scheduled by <strong>${escapeHtml(scheduledByName || 'HireFlow HR')}</strong> · Please submit your scorecard in HireFlow after the interview.`,
   });
-  const timeStr = `${startDate.toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  })} – ${endDate.toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  })} IST`;
-
-  const detailRow = (label, value) => `
-    <tr>
-      <td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;width:38%;vertical-align:top;">${escapeHtml(label)}</td>
-      <td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px;font-weight:600;vertical-align:top;">${escapeHtml(value || '—')}</td>
-    </tr>
-  `;
-
-  const html = `
-  <!DOCTYPE html>
-  <html>
-    <body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
-        <tr>
-          <td align="center">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.05);">
-              <!-- Header -->
-              <tr>
-                <td style="background-color:#111827;padding:22px 28px;">
-                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                    <tr>
-                      <td>
-                        <span style="display:inline-block;background-color:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px;letter-spacing:0.5px;">HF</span>
-                        <span style="color:#ffffff;font-size:18px;font-weight:700;margin-left:10px;vertical-align:middle;">HireFlow</span>
-                      </td>
-                      <td align="right" style="color:#94a3b8;font-size:12px;">
-                        Interview Assignment
-                      </td>
-                    </tr>
-                  </table>
-                </td>
-              </tr>
-
-              <!-- Body -->
-              <tr>
-                <td style="padding:28px;">
-                  <p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#0f172a;">
-                    Hello ${escapeHtml(interviewerName)},
-                  </p>
-                  <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">
-                    You have been assigned a new <strong style="color:#4f46e5;">${escapeHtml(roundName)}</strong> interview. Here are the complete details:
-                  </p>
-
-                  <!-- Details Card -->
-                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;overflow:hidden;background-color:#f8fafc;">
-                    ${detailRow('Candidate', `${candidateName}${candidateCode ? ` (${candidateCode})` : ''}`)}
-                    ${detailRow('Candidate Email', candidateEmail)}
-                    ${detailRow('Candidate Phone', candidatePhone)}
-                    ${detailRow('Applied Position', jobTitle)}
-                    ${detailRow('Department', departmentName)}
-                    ${detailRow('Interview Round', roundName)}
-                    ${detailRow('Date', dateStr)}
-                    ${detailRow('Time', timeStr)}
-                    ${detailRow('Platform', meetingPlatform)}
-                    ${notes ? detailRow('Notes', notes) : ''}
-                  </table>
-
-                  ${
-                    meetingLink
-                      ? `
-                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:24px;">
-                    <tr>
-                      <td align="center">
-                        <a href="${escapeHtml(meetingLink)}" target="_blank" style="display:inline-block;background-color:#4f46e5;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 26px;border-radius:10px;">
-                          Join ${escapeHtml(meetingPlatform || 'Meeting')}
-                        </a>
-                      </td>
-                    </tr>
-                  </table>`
-                      : ''
-                  }
-                </td>
-              </tr>
-
-              <!-- Footer -->
-              <tr>
-                <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 28px;font-size:12px;color:#64748b;">
-                  Scheduled by <strong>${escapeHtml(scheduledByName || 'HireFlow HR')}</strong> · Please submit your feedback scorecard in HireFlow after the interview.
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-    </body>
-  </html>`;
 
   const text = [
     `Hello ${interviewerName},`,
     ``,
-    `You have been assigned a new ${roundName} interview:`,
-    `- Candidate: ${candidateName}${candidateCode ? ` (${candidateCode})` : ''}`,
-    `- Email: ${candidateEmail || '—'}`,
-    `- Phone: ${candidatePhone || '—'}`,
-    `- Position: ${jobTitle || '—'} (${departmentName || '—'})`,
+    `You have been assigned a ${roundName} interview:`,
+    `- Candidate: ${candidateName} (${candidateEmail}, ${candidatePhone})`,
+    `- Position: ${jobTitle} (${departmentName || '—'})`,
     `- Date: ${dateStr}`,
     `- Time: ${timeStr}`,
-    `- Platform: ${meetingPlatform}${meetingLink ? ` (${meetingLink})` : ''}`,
-    notes ? `- Notes: ${notes}` : '',
-    ``,
-    `Scheduled by: ${scheduledByName || 'HireFlow HR'}`,
+    `- Platform: ${meetingPlatform}${resolvedUrl ? ` (${resolvedUrl})` : ''}`,
+    fullResumeUrl ? `- Resume: ${fullResumeUrl}` : '',
+    notes ? `- Internal Notes: ${notes}` : '',
   ]
     .filter(Boolean)
     .join('\n');
 
-  return { html, text };
+  return { subject: `HireFlow: ${roundName} Assigned — ${candidateName}`, html, text };
+};
+
+/* 3. Interview Rescheduled Email (Candidate & Interviewer) */
+export const buildInterviewRescheduledEmail = ({
+  recipientName,
+  isCandidate,
+  candidateName,
+  jobTitle,
+  roundName,
+  previousStart,
+  previousEnd,
+  newStart,
+  newEnd,
+  interviewerName,
+  meetingPlatform,
+  meetingLink,
+  notes,
+}) => {
+  const prevRange = formatRangeIST(previousStart, previousEnd);
+  const newRange = formatRangeIST(newStart, newEnd);
+  const resolvedUrl = resolveMeetingUrl(meetingPlatform, meetingLink);
+
+  const bannerHtml = `
+    <div style="margin-bottom:18px;padding:12px 14px;border-radius:10px;background-color:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:13px;">
+      <strong>Schedule Updated:</strong> The previous slot (${escapeHtml(prevRange.dateStr)}, ${escapeHtml(prevRange.timeStr)}) is <strong>no longer valid</strong>.
+    </div>`;
+
+  const html = wrapEmailLayout({
+    badgeLabel: 'Interview Rescheduled',
+    greeting: `Hello ${recipientName},`,
+    introHtml: `The <strong>${escapeHtml(roundName)}</strong> interview${isCandidate ? ` for <strong>${escapeHtml(jobTitle)}</strong>` : ` with <strong>${escapeHtml(candidateName)}</strong>`} has been rescheduled.`,
+    bannerHtml,
+    rowsHtml: [
+      detailRow('Previous Schedule', null, `<span style="text-decoration:line-through;color:#94a3b8;">${escapeHtml(prevRange.dateStr)} · ${escapeHtml(prevRange.timeStr)}</span>`),
+      detailRow('New Date', newRange.dateStr),
+      detailRow('New Time', newRange.timeStr),
+      detailRow('Position', jobTitle),
+      detailRow('Interview Round', roundName),
+      isCandidate ? detailRow('Interviewer', interviewerName) : detailRow('Candidate', candidateName),
+      detailRow('Platform', meetingPlatform),
+      !isCandidate && notes ? detailRow('Internal Notes', notes) : '',
+    ].join(''),
+    ctaUrl: resolvedUrl,
+    ctaLabel: `Join ${meetingPlatform || 'Meeting'}`,
+    footerNote: 'Please update your calendar with the new date and time.',
+  });
+
+  const text = `Hello ${recipientName},\n\nThe ${roundName} interview has been rescheduled. The previous schedule (${prevRange.dateStr}, ${prevRange.timeStr}) is no longer valid.\n\nNew Schedule:\n- Date: ${newRange.dateStr}\n- Time: ${newRange.timeStr}\n- Platform: ${meetingPlatform}${resolvedUrl ? ` (${resolvedUrl})` : ''}`;
+  return { subject: `Rescheduled: ${roundName} — ${isCandidate ? jobTitle : candidateName}`, html, text };
+};
+
+/* 4. Interview Cancelled Email (Candidate & Interviewer) */
+export const buildInterviewCancelledEmail = ({
+  recipientName,
+  isCandidate,
+  candidateName,
+  jobTitle,
+  roundName,
+  scheduledAt,
+  endAt,
+}) => {
+  const { dateStr, timeStr } = formatRangeIST(scheduledAt, endAt);
+
+  const html = wrapEmailLayout({
+    badgeLabel: 'Interview Cancelled',
+    greeting: `Hello ${recipientName},`,
+    introHtml: `Please note that the scheduled <strong>${escapeHtml(roundName)}</strong> interview${isCandidate ? ` for <strong>${escapeHtml(jobTitle)}</strong>` : ` with <strong>${escapeHtml(candidateName)}</strong>`} has been cancelled.`,
+    rowsHtml: [
+      detailRow('Position', jobTitle),
+      detailRow('Interview Round', roundName),
+      detailRow('Original Date', dateStr),
+      detailRow('Original Time', timeStr),
+      detailRow('Status', 'Cancelled'),
+    ].join(''),
+    footerNote: isCandidate
+      ? 'Our HR team will contact you if a new slot needs to be arranged.'
+      : 'Your calendar slot has been freed in HireFlow.',
+  });
+
+  const text = `Hello ${recipientName},\n\nThe ${roundName} interview originally scheduled for ${dateStr} (${timeStr}) has been cancelled.`;
+  return { subject: `Cancelled: ${roundName} — ${isCandidate ? jobTitle : candidateName}`, html, text };
+};
+
+/* 5. 24-Hour Interview Reminder */
+export const buildInterviewReminderEmail = ({
+  recipientName,
+  isCandidate,
+  candidateName,
+  interviewerName,
+  jobTitle,
+  roundName,
+  scheduledAt,
+  endAt,
+  meetingPlatform,
+  meetingLink,
+}) => {
+  const { dateStr, timeStr } = formatRangeIST(scheduledAt, endAt);
+  const resolvedUrl = resolveMeetingUrl(meetingPlatform, meetingLink);
+
+  const html = wrapEmailLayout({
+    badgeLabel: '24h Reminder',
+    greeting: `Hello ${recipientName},`,
+    introHtml: `This is a friendly reminder about your upcoming <strong>${escapeHtml(roundName)}</strong> interview tomorrow.`,
+    rowsHtml: [
+      detailRow('Position', jobTitle),
+      detailRow('Interview Round', roundName),
+      isCandidate ? detailRow('Interviewer', interviewerName) : detailRow('Candidate', candidateName),
+      detailRow('Date', dateStr),
+      detailRow('Time', timeStr),
+      detailRow('Platform', meetingPlatform),
+    ].join(''),
+    ctaUrl: resolvedUrl,
+    ctaLabel: `Join ${meetingPlatform || 'Meeting'}`,
+    footerNote: 'Automated 24-hour reminder from HireFlow.',
+  });
+
+  const text = `Reminder: Your ${roundName} interview (${jobTitle}) is scheduled for ${dateStr} at ${timeStr}. Platform: ${meetingPlatform}${resolvedUrl ? ` (${resolvedUrl})` : ''}`;
+  return { subject: `Reminder: ${roundName} Tomorrow — ${isCandidate ? jobTitle : candidateName}`, html, text };
+};
+
+/* 6. Candidate Meaningful Status Update */
+export const buildCandidateStatusEmail = ({ candidateName, jobTitle, departmentName, stage }) => {
+  const copyMap = {
+    Screening: {
+      badge: 'Shortlisted',
+      intro: `Congratulations! Your profile for <strong>${escapeHtml(jobTitle)}</strong> has been shortlisted for the next stage of our evaluation process.`,
+      subject: `Shortlisted for Next Stage — ${jobTitle}`,
+      footer: 'Our recruitment team will reach out shortly with interview details.',
+    },
+    Offer: {
+      badge: 'Offer Released',
+      intro: `Great news! An offer has been released for your application to <strong>${escapeHtml(jobTitle)}</strong>.`,
+      subject: `Offer Released — ${jobTitle} | HireFlow`,
+      footer: 'Our HR team will share the formal offer details and next steps with you.',
+    },
+    Hired: {
+      badge: 'Welcome Aboard',
+      intro: `Congratulations! You have been officially selected and hired for <strong>${escapeHtml(jobTitle)}</strong>.`,
+      subject: `Congratulations! You're Hired — ${jobTitle}`,
+      footer: 'We look forward to welcoming you to the team.',
+    },
+    Rejected: {
+      badge: 'Application Update',
+      intro: `Thank you for taking the time to apply for <strong>${escapeHtml(jobTitle)}</strong>. After careful consideration, we will not be moving forward with your application at this time.`,
+      subject: `Application Update — ${jobTitle}`,
+      footer: 'We appreciate your interest and wish you the very best in your career.',
+    },
+  };
+
+  const cfg = copyMap[stage];
+  if (!cfg) return null;
+
+  const html = wrapEmailLayout({
+    badgeLabel: cfg.badge,
+    greeting: `Hello ${candidateName},`,
+    introHtml: cfg.intro,
+    rowsHtml: [
+      detailRow('Candidate', candidateName),
+      detailRow('Position', jobTitle),
+      detailRow('Department', departmentName),
+      detailRow('Status', cfg.badge),
+    ].join(''),
+    footerNote: cfg.footer,
+  });
+
+  const text = `Hello ${candidateName},\n\nStatus update for ${jobTitle}: ${cfg.badge}.\n${cfg.footer}`;
+  return { subject: cfg.subject, html, text };
+};
+
+/* 7A. Internship Assigned (Candidate & Supervisor) */
+export const buildInternshipAssignedEmail = ({
+  recipientName,
+  isCandidate,
+  candidateName,
+  departmentName,
+  roleTitle,
+  startDate,
+  endDate,
+  duration,
+  stipend,
+  workMode,
+}) => {
+  const startStr = formatDateTimeIST(startDate).date;
+  const endStr = formatDateTimeIST(endDate).date;
+
+  const html = wrapEmailLayout({
+    badgeLabel: isCandidate ? 'Internship Confirmation' : 'Intern Assigned',
+    greeting: `Hello ${recipientName},`,
+    introHtml: isCandidate
+      ? `Congratulations! You have been selected for an internship as <strong>${escapeHtml(roleTitle)}</strong> in the <strong>${escapeHtml(departmentName)}</strong> department.`
+      : `<strong>${escapeHtml(candidateName)}</strong> has been assigned to you as a <strong>${escapeHtml(roleTitle)}</strong> in the <strong>${escapeHtml(departmentName)}</strong> department.`,
+    rowsHtml: [
+      detailRow('Intern Name', candidateName),
+      detailRow('Department', departmentName),
+      detailRow('Internship Role', roleTitle),
+      detailRow('Start Date', startStr),
+      detailRow('End Date', endStr),
+      detailRow('Duration', duration || '—'),
+      stipend ? detailRow('Monthly Stipend', `₹${Number(stipend).toLocaleString('en-IN')}`) : '',
+      detailRow('Work Mode', workMode),
+      isCandidate
+        ? detailRow('Joining Instructions', 'Please report on your start date and connect with your assigned mentor for onboarding.')
+        : '',
+    ].join(''),
+    footerNote: 'Managed via HireFlow Internship Management.',
+  });
+
+  const text = `Hello ${recipientName},\n\nInternship Details:\n- Intern: ${candidateName}\n- Department: ${departmentName}\n- Role: ${roleTitle}\n- Period: ${startStr} to ${endStr} (${duration || '—'})${stipend ? `\n- Stipend: ₹${stipend}` : ''}`;
+  return {
+    subject: isCandidate
+      ? `Internship Selection Confirmed — ${roleTitle}`
+      : `New Intern Assigned: ${candidateName} (${roleTitle})`,
+    html,
+    text,
+  };
+};
+
+/* 7B. Internship Completion / Extension / Termination */
+export const buildInternshipUpdateEmail = ({
+  recipientName,
+  isCandidate,
+  candidateName,
+  departmentName,
+  roleTitle,
+  action,
+  endDate,
+  remarks,
+  terminationReason,
+}) => {
+  const endStr = formatDateTimeIST(endDate).date;
+  const meta = {
+    complete: {
+      badge: 'Internship Completed',
+      subject: `Internship Completed — ${roleTitle}`,
+      intro: isCandidate
+        ? `Congratulations on completing your <strong>${escapeHtml(roleTitle)}</strong> internship in the <strong>${escapeHtml(departmentName)}</strong> department!`
+        : `The internship for <strong>${escapeHtml(candidateName)}</strong> (${escapeHtml(roleTitle)}) has been marked as completed.`,
+    },
+    extend: {
+      badge: 'Internship Extended',
+      subject: `Internship Extended — ${roleTitle}`,
+      intro: isCandidate
+        ? `Your <strong>${escapeHtml(roleTitle)}</strong> internship has been extended until <strong>${escapeHtml(endStr)}</strong>.`
+        : `The internship for <strong>${escapeHtml(candidateName)}</strong> (${escapeHtml(roleTitle)}) has been extended until <strong>${escapeHtml(endStr)}</strong>.`,
+    },
+    terminate: {
+      badge: 'Internship Terminated',
+      subject: `Internship Status Update — ${roleTitle}`,
+      intro: isCandidate
+        ? `Your <strong>${escapeHtml(roleTitle)}</strong> internship in the <strong>${escapeHtml(departmentName)}</strong> department has been concluded.`
+        : `The internship for <strong>${escapeHtml(candidateName)}</strong> (${escapeHtml(roleTitle)}) has been terminated.`,
+    },
+  }[action];
+
+  const html = wrapEmailLayout({
+    badgeLabel: meta.badge,
+    greeting: `Hello ${recipientName},`,
+    introHtml: meta.intro,
+    rowsHtml: [
+      detailRow('Intern Name', candidateName),
+      detailRow('Department', departmentName),
+      detailRow('Role', roleTitle),
+      detailRow(action === 'extend' ? 'New End Date' : 'End Date', endStr),
+      !isCandidate && terminationReason ? detailRow('Reason', terminationReason) : '',
+      remarks ? detailRow('Remarks', remarks) : '',
+    ].join(''),
+    footerNote: 'Thank you for your contributions with HireFlow.',
+  });
+
+  const text = `Hello ${recipientName},\n\n${meta.badge} for ${candidateName} (${roleTitle}, ${departmentName}). End Date: ${endStr}.`;
+  return { subject: meta.subject, html, text };
+};
+
+/* 8A. Intern-to-Employee Full-Time Conversion Offer */
+export const buildFullTimeOfferEmail = ({
+  candidateName,
+  designation,
+  departmentName,
+  employmentType,
+  salary,
+  joiningDate,
+}) => {
+  const joinStr = formatDateTimeIST(joiningDate).date;
+  const html = wrapEmailLayout({
+    badgeLabel: 'Full-Time Offer',
+    greeting: `Congratulations ${candidateName}!`,
+    introHtml: `Following your internship, we are thrilled to convert your role to a <strong>${escapeHtml(employmentType)}</strong> position as <strong>${escapeHtml(designation)}</strong>.`,
+    rowsHtml: [
+      detailRow('Designation', designation),
+      detailRow('Department', departmentName),
+      detailRow('Employment Type', employmentType),
+      salary ? detailRow('Annual Compensation', `₹${Number(salary).toLocaleString('en-IN')}`) : '',
+      detailRow('Joining Date', joinStr),
+      detailRow('Next Steps', 'Our HR team will guide you through your employee onboarding checklist before your joining date.'),
+    ].join(''),
+    footerNote: 'Welcome to the full-time team at HireFlow!',
+  });
+
+  const text = `Congratulations ${candidateName}!\n\nYou have been converted to ${designation} (${departmentName}, ${employmentType}) starting ${joinStr}.${salary ? ` Compensation: ₹${salary}` : ''}`;
+  return { subject: `Full-Time Offer: ${designation} — HireFlow`, html, text };
+};
+
+/* 8B. Onboarding Completed Welcome Email */
+export const buildOnboardingCompletedEmail = ({ employeeName, employeeCode, designation, departmentName }) => {
+  const html = wrapEmailLayout({
+    badgeLabel: 'Onboarding Complete',
+    greeting: `Welcome to the team, ${employeeName}!`,
+    introHtml: `Your onboarding checklist is <strong>100% complete</strong> and your employee status is now <strong>Active</strong>.`,
+    rowsHtml: [
+      detailRow('Employee ID', employeeCode),
+      detailRow('Designation', designation),
+      detailRow('Department', departmentName),
+      detailRow('Status', 'Active'),
+    ].join(''),
+    footerNote: 'Wishing you a successful journey ahead!',
+  });
+
+  const text = `Welcome ${employeeName}! Your onboarding (${employeeCode}, ${designation} - ${departmentName}) is 100% complete and your status is now Active.`;
+  return { subject: `Onboarding Complete — Welcome Aboard, ${employeeName}!`, html, text };
 };

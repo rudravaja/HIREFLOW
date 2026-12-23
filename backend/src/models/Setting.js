@@ -8,7 +8,7 @@ const settingSchema = new mongoose.Schema(
     internshipAlertDaysBeforeEnd: { type: Number, default: 7, min: 1, max: 60 },
     interviewReminderHoursBefore: { type: Number, default: 24, min: 1, max: 168 },
     defaultCurrency: { type: String, default: 'INR' },
-    enableEmailNotifications: { type: Boolean, default: false },
+    enableEmailNotifications: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

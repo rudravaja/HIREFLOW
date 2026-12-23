@@ -34,6 +34,10 @@ export const createCandidateSchema = z.object({
   appliedAt: z.string().optional(),
   notes: z.string().trim().max(2000).optional().default(''),
   stage: z.enum(CANDIDATE_STAGES).optional().default('Applied'),
+  sendWelcomeEmail: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((v) => v === true || v === 'true'),
 });
 
 export const updateCandidateSchema = createCandidateSchema.partial();

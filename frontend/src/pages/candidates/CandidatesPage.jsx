@@ -125,7 +125,17 @@ export const CandidatesPage = () => {
       render: (row) => (
         <div>
           <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">{row.fullName}</p>
-          <p className="text-xs text-slate-400 dark:text-[#71717A]">{row.email}</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-slate-400 dark:text-[#71717A]">{row.email}</span>
+            <StatusBadge
+              status={
+                row.emailVerified
+                  ? 'Verified'
+                  : row.emailVerificationStatus || 'Not Verified'
+              }
+              className="px-2 py-0 text-[11px]"
+            />
+          </div>
         </div>
       ),
     },

@@ -439,6 +439,13 @@ export const DashboardPage = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge
+                    status={
+                      app.emailVerified
+                        ? 'Verified'
+                        : app.emailVerificationStatus || 'Not Verified'
+                    }
+                  />
+                  <StatusBadge
                     status={app.source === 'website' ? 'Applied Online' : 'Manually Added'}
                   />
                   <StatusBadge status={app.stage} />

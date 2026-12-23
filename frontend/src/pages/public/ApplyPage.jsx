@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -17,6 +17,10 @@ import {
   Sun,
   Moon,
   FileText,
+  ShieldCheck,
+  Loader2,
+  MailCheck,
+  AlertCircle,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
@@ -46,6 +50,18 @@ export const ApplyPage = () => {
   const [fileError, setFileError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
 
+  const [emailCheck, setEmailCheck] = useState({
+    checking: false,
+    valid: false,
+    message: '',
+    checkedEmail: '',
+  });
+  const [otpStage, setOtpStage] = useState('idle'); // 'idle' | 'sending' | 'sent' | 'verifying' | 'verified'
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+
   const { data: job, isLoading, isError } = useQuery({
     queryKey: ['public-job', jobId],
     queryFn: async () => (await api.get(`/public/jobs/${jobId}`)).data.data,
@@ -65,6 +81,109 @@ export const ApplyPage = () => {
       availability: 'Immediate',
     },
   });
+
+  const watchEmail = (watch('email') || '').trim().toLowerCase();
+  const isEmailVerified = otpStage === 'verified' && Boolean(watchEmail) && verifiedEmail === watchEmail;
+
+  // Cooldown timer for Resend OTP
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  // Invalidate verification if user changes email after verifying or sending OTP
+  useEffect(() => {
+    if (verifiedEmail && watchEmail !== verifiedEmail) {
+      setVerifiedEmail('');
+      setOtpStage('idle');
+      setOtpCode('');
+      setOtpError('');
+    } else if (otpStage === 'sent' && emailCheck.checkedEmail && watchEmail !== emailCheck.checkedEmail) {
+      setOtpStage('idle');
+      setOtpCode('');
+      setOtpError('');
+    }
+  }, [watchEmail, verifiedEmail, otpStage, emailCheck.checkedEmail]);
+
+  // Real-time debounced email format + DNS MX validation
+  useEffect(() => {
+    if (!watchEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(watchEmail)) {
+      setEmailCheck({ checking: false, valid: false, message: '', checkedEmail: '' });
+      return;
+    }
+    let cancelled = false;
+    setEmailCheck((prev) => ({ ...prev, checking: true, message: '' }));
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.post('/email-verification/validate', { email: watchEmail });
+        if (cancelled) return;
+        const data = res.data.data;
+        setEmailCheck({
+          checking: false,
+          valid: Boolean(data.valid),
+          message: data.message || '',
+          checkedEmail: watchEmail,
+        });
+      } catch (err) {
+        if (cancelled) return;
+        setEmailCheck({
+          checking: false,
+          valid: false,
+          message: getErrorMessage(err, 'Unable to validate email domain'),
+          checkedEmail: watchEmail,
+        });
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [watchEmail]);
+
+  const handleSendOtp = async (isResend = false) => {
+    if (!watchEmail || !emailCheck.valid) return;
+    setOtpError('');
+    setOtpStage('sending');
+    try {
+      const endpoint = isResend ? '/email-verification/resend-otp' : '/email-verification/send-otp';
+      const res = await api.post(endpoint, { email: watchEmail });
+      setOtpStage('sent');
+      setCooldown(res.data?.data?.resendCooldownSeconds || 60);
+      setOtpCode('');
+      toast.success(isResend ? 'New verification code sent' : 'Verification code sent to your email');
+    } catch (err) {
+      setOtpStage(isResend ? 'sent' : 'idle');
+      const msg = getErrorMessage(err, 'Failed to send verification code');
+      setOtpError(msg);
+      toast.error(msg);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpError('Please enter the 6-digit verification code.');
+      return;
+    }
+    setOtpError('');
+    setOtpStage('verifying');
+    try {
+      await api.post('/email-verification/verify-otp', {
+        email: watchEmail,
+        otp: otpCode.trim(),
+      });
+      setOtpStage('verified');
+      setVerifiedEmail(watchEmail);
+      setOtpCode('');
+      toast.success('Email verified successfully!');
+    } catch (err) {
+      setOtpStage('sent');
+      setOtpError(getErrorMessage(err, 'Invalid or expired verification code'));
+    }
+  };
 
   const submitMutation = useMutation({
     mutationFn: async (values) => {
@@ -124,6 +243,10 @@ export const ApplyPage = () => {
   };
 
   const onSubmit = (values) => {
+    if (!isEmailVerified) {
+      toast.error('Please verify your email address with the 6-digit OTP before submitting.');
+      return;
+    }
     if (!resumeFile) {
       setFileError('Please upload your PDF resume (max 5 MB)');
       return;
@@ -342,17 +465,97 @@ export const ApplyPage = () => {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      {...register('email')}
-                      placeholder="you@example.com"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-                    />
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Email Address *
+                      </label>
+                      {isEmailVerified && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:ring-[#34D399]/25">
+                          <MailCheck className="h-3 w-3" /> Email Verified
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="email"
+                        {...register('email')}
+                        placeholder="you@example.com"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                      />
+                      {emailCheck.valid && !isEmailVerified && otpStage !== 'sent' && otpStage !== 'verifying' && (
+                        <button
+                          type="button"
+                          onClick={() => handleSendOtp(false)}
+                          disabled={otpStage === 'sending'}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#09090B] dark:hover:bg-indigo-400"
+                        >
+                          {otpStage === 'sending' ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                          )}
+                          <span>{otpStage === 'sending' ? 'Sending...' : 'Send Code'}</span>
+                        </button>
+                      )}
+                    </div>
                     {errors.email && (
                       <p className="mt-1 text-xs text-rose-500">{errors.email.message}</p>
+                    )}
+                    {!errors.email && emailCheck.checking && (
+                      <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
+                        <Loader2 className="h-3 w-3 animate-spin" /> Checking email domain &amp; MX records...
+                      </p>
+                    )}
+                    {!errors.email && !emailCheck.checking && emailCheck.message && !isEmailVerified && (
+                      <p
+                        className={`mt-1 flex items-center gap-1 text-xs ${
+                          emailCheck.valid
+                            ? 'text-emerald-600 dark:text-[#34D399]'
+                            : 'text-rose-500'
+                        }`}
+                      >
+                        {!emailCheck.valid && <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
+                        <span>{emailCheck.message}</span>
+                      </p>
+                    )}
+
+                    {/* OTP Input Panel */}
+                    {(otpStage === 'sent' || otpStage === 'verifying') && !isEmailVerified && (
+                      <div className="mt-2.5 rounded-lg border border-indigo-200/80 bg-indigo-50/50 p-3 dark:border-[#818CF8]/30 dark:bg-[#818CF8]/10">
+                        <p className="mb-2 text-xs font-medium text-slate-700 dark:text-[#F1F5F9]">
+                          Enter the 6-digit verification code sent to <strong>{watchEmail}</strong>
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="000000"
+                            aria-label="6-digit OTP code"
+                            className="w-32 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-center font-mono text-sm tracking-widest dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleVerifyOtp}
+                            disabled={otpStage === 'verifying' || otpCode.length !== 6}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            {otpStage === 'verifying' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            <span>{otpStage === 'verifying' ? 'Verifying...' : 'Verify OTP'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSendOtp(true)}
+                            disabled={cooldown > 0 || otpStage === 'sending'}
+                            className="text-xs font-medium text-indigo-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#818CF8]"
+                          >
+                            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+                          </button>
+                        </div>
+                        {otpError && <p className="mt-1.5 text-xs text-rose-500">{otpError}</p>}
+                      </div>
                     )}
                   </div>
 
@@ -494,11 +697,18 @@ export const ApplyPage = () => {
                   />
                 </div>
 
-                <div className="flex justify-end pt-2">
+                <div className="flex flex-col items-end gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                  {!isEmailVerified ? (
+                    <p className="text-xs text-amber-600 dark:text-[#FBBF24]">
+                      Verify your email with the 6-digit OTP to enable submission.
+                    </p>
+                  ) : (
+                    <span />
+                  )}
                   <button
                     type="submit"
-                    disabled={submitMutation.isPending}
-                    className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#09090B] dark:hover:bg-indigo-400"
+                    disabled={submitMutation.isPending || !isEmailVerified}
+                    className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#09090B] dark:hover:bg-indigo-400"
                   >
                     {submitMutation.isPending ? 'Submitting Application...' : 'Submit Application'}
                   </button>

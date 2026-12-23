@@ -41,6 +41,14 @@ const STATUS_STYLES = {
     'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:ring-[#34D399]/25',
   'Manually Added':
     'bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-[#27272A]',
+
+  // Email Verification
+  Verified:
+    'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:ring-[#34D399]/25',
+  'Not Verified':
+    'bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-[#27272A]',
+  'Verification Pending':
+    'bg-amber-50 text-amber-700 ring-1 ring-amber-600/15 dark:bg-[#FBBF24]/10 dark:text-[#FBBF24] dark:ring-[#FBBF24]/25',
 };
 
 export const StatusBadge = ({ status, className = '' }) => {

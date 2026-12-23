@@ -157,10 +157,22 @@ export const CandidateDetailPage = () => {
             </div>
 
             <div className="space-y-3 text-xs text-slate-600 dark:text-[#A1A1AA]">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Mail className="h-4 w-4 text-slate-400" />
                 <span>{candidate.email}</span>
+                <StatusBadge
+                  status={
+                    candidate.emailVerified
+                      ? 'Verified'
+                      : candidate.emailVerificationStatus || 'Not Verified'
+                  }
+                />
               </div>
+              {candidate.emailVerified && candidate.emailVerifiedAt && (
+                <p className="pl-6 text-[11px] text-emerald-600 dark:text-[#34D399]">
+                  Verified on {new Date(candidate.emailVerifiedAt).toLocaleString()}
+                </p>
+              )}
               <div className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-slate-400" />
                 <span>{candidate.phone}</span>

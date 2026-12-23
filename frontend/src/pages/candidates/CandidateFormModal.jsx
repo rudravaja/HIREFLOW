@@ -202,7 +202,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <input
               {...register('fullName')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
             {errors.fullName && (
               <p className="mt-1 text-xs text-rose-500">{errors.fullName.message}</p>
@@ -216,7 +216,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <input
               type="email"
               {...register('email')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
             {errors.email && <p className="mt-1 text-xs text-rose-500">{errors.email.message}</p>}
           </div>
@@ -227,7 +227,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <input
               {...register('phone')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
             {errors.phone && <p className="mt-1 text-xs text-rose-500">{errors.phone.message}</p>}
           </div>
@@ -238,7 +238,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <input
               {...register('alternatePhone')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
 
@@ -248,7 +248,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <select
               {...register('jobId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             >
               <option value="">Select open job</option>
               {(jobsRes || []).map((j) => (
@@ -266,7 +266,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <select
               {...register('departmentId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             >
               <option value="">Select department</option>
               {(departments || []).map((d) => (
@@ -286,7 +286,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <select
               {...register('experienceLevel')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             >
               <option value="Fresher">Fresher</option>
               <option value="Junior">Junior</option>
@@ -302,7 +302,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <select
               {...register('assignedRecruiterId')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             >
               <option value="">Auto-assign to me</option>
               {(recruiters || []).map((r) => (
@@ -319,7 +319,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             </label>
             <input
               {...register('location')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
 
@@ -330,7 +330,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <input
               type="date"
               {...register('appliedAt')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
 
@@ -341,7 +341,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <input
               placeholder="https://linkedin.com/in/..."
               {...register('linkedinUrl')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
 
@@ -352,7 +352,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <input
               placeholder="https://..."
               {...register('portfolioUrl')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
         </div>
@@ -365,7 +365,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <input
               placeholder="e.g. B.Tech Computer Science"
               {...register('education')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
           <div>
@@ -375,7 +375,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <input
               placeholder="React, Node.js, MongoDB"
               {...register('skills')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
         </div>
@@ -405,7 +405,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
           <textarea
             rows={2}
             {...register('notes')}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
           />
         </div>
 
@@ -424,7 +424,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
           >
             Cancel
           </button>

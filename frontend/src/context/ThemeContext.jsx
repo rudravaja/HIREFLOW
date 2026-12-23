@@ -18,6 +18,7 @@ export const ThemeProvider = ({ children }) => {
 
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const transitionTimerRef = useRef(null);
+  const isExpandingNextRef = useRef(true);
 
   const resolvedTheme = themeMode === 'system' ? systemTheme : themeMode;
 
@@ -58,7 +59,19 @@ export const ThemeProvider = ({ children }) => {
     }, 340);
   };
 
-  const applyThemeWithReveal = (computeNextMode, event) => {
+  const applyThemeWithAlternatingReveal = (computeNextMode) => {
+    const nextMode = computeNextMode(themeMode);
+    if (nextMode === themeMode) return;
+
+    const nextResolved = nextMode === 'system' ? systemTheme : nextMode;
+    if (nextResolved === resolvedTheme) {
+      setThemeModeState(nextMode);
+      return;
+    }
+
+    const shouldExpand = isExpandingNextRef.current;
+    isExpandingNextRef.current = !shouldExpand;
+
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -69,50 +82,61 @@ export const ThemeProvider = ({ children }) => {
       prefersReducedMotion
     ) {
       triggerFallbackTransition();
-      setThemeModeState(computeNextMode);
+      setThemeModeState(nextMode);
       return;
     }
 
-    const x = event?.clientX ?? window.innerWidth - 96;
-    const y = event?.clientY ?? 32;
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
+    const root = document.documentElement;
+    if (!shouldExpand) {
+      root.classList.add('theme-contracting');
+    } else {
+      root.classList.remove('theme-contracting');
+    }
+
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const endRadius = Math.hypot(cx, cy);
 
     const transition = document.startViewTransition(() => {
+      root.classList.toggle('dark', nextResolved === 'dark');
       flushSync(() => {
-        setThemeModeState(computeNextMode);
+        setThemeModeState(nextMode);
       });
     });
 
     transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
-        },
+      const clipPath = shouldExpand
+        ? [`circle(0px at ${cx}px ${cy}px)`, `circle(${endRadius}px at ${cx}px ${cy}px)`]
+        : [`circle(${endRadius}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`];
+
+      root.animate(
+        { clipPath },
         {
           duration: 520,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          pseudoElement: '::view-transition-new(root)',
+          fill: 'forwards',
+          pseudoElement: shouldExpand
+            ? '::view-transition-new(root)'
+            : '::view-transition-old(root)',
         }
       );
     });
+
+    transition.finished.finally(() => {
+      root.classList.remove('theme-contracting');
+    });
   };
 
-  const setThemeMode = (nextMode, event) => {
+  const setThemeMode = (nextMode) => {
     if (!['light', 'dark', 'system'].includes(nextMode)) return;
-    applyThemeWithReveal(() => nextMode, event);
+    applyThemeWithAlternatingReveal(() => nextMode);
   };
 
-  const toggleTheme = (event) => {
-    applyThemeWithReveal((prev) => {
+  const toggleTheme = () => {
+    applyThemeWithAlternatingReveal((prev) => {
       const effective = prev === 'system' ? systemTheme : prev;
       return effective === 'light' ? 'dark' : 'light';
-    }, event);
+    });
   };
 
   return (

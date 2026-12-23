@@ -34,7 +34,7 @@ export const Header = ({ onOpenMobileMenu }) => {
   };
 
   return (
-    <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between bg-white/92 px-4 backdrop-blur-md dark:bg-[#0E0E11]/95 sm:px-6">
+    <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/40 bg-white/92 px-4 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#0E0E11]/95 sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"

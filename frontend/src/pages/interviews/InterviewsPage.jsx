@@ -154,11 +154,22 @@ export const InterviewsPage = () => {
     },
     onSuccess: (res) => {
       const emailInfo = res?.data?.emailNotification;
-      if (emailInfo?.sent) {
-        toast.success('Interview scheduled & email sent to interviewer');
+      const candSent = emailInfo?.candidate?.sent;
+      const intSent = emailInfo?.interviewer?.sent;
+
+      if (candSent && intSent) {
+        toast.success('Interview scheduled & emails sent to Candidate and Interviewer');
+      } else if (candSent || intSent) {
+        const skippedWho = candSent ? 'Interviewer' : 'Candidate';
+        const skipReason = candSent
+          ? emailInfo?.interviewer?.reason
+          : emailInfo?.candidate?.reason;
+        toast.warning(
+          `Interview scheduled. ${candSent ? 'Candidate' : 'Interviewer'} email sent; ${skippedWho} email skipped (${skipReason || 'unavailable'}).`
+        );
       } else {
         toast.warning(
-          `Interview scheduled (Email not sent: ${emailInfo?.reason || 'SMTP unavailable'})`
+          `Interview scheduled (Emails not sent: ${emailInfo?.reason || 'SMTP unavailable'})`
         );
       }
       queryClient.invalidateQueries({ queryKey: ['interviews'] });

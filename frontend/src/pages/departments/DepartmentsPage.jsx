@@ -341,7 +341,7 @@ export const DepartmentsPage = () => {
                   {deptDetail.internships.map((i) => (
                     <div
                       key={i._id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 dark:border-slate-800"
+                      className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 dark:border-[#27272A]"
                     >
                       <span>
                         <strong>{i.candidateId?.fullName}</strong> · {i.positionId?.title}
@@ -364,7 +364,7 @@ export const DepartmentsPage = () => {
                   {deptDetail.employees.map((e) => (
                     <div
                       key={e._id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 dark:border-slate-800"
+                      className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 dark:border-[#27272A]"
                     >
                       <span>
                         <strong>{e.fullName}</strong> ({e.employeeCode}) · {e.designation}
@@ -387,7 +387,7 @@ export const DepartmentsPage = () => {
                   {deptDetail.candidates.map((c) => (
                     <div
                       key={c._id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 dark:border-slate-800"
+                      className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 dark:border-[#27272A]"
                     >
                       <span>
                         <strong>{c.fullName}</strong> · {c.jobId?.title}

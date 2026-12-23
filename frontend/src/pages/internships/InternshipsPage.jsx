@@ -520,7 +520,7 @@ export const InternshipsPage = () => {
           </button>
         </form>
 
-        <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+        <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto dark:divide-[#27272A]">
           {positions.map((p) => (
             <div key={p._id} className="flex items-center justify-between py-2.5 text-xs">
               <div>

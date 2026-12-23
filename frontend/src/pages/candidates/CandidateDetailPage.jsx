@@ -395,7 +395,7 @@ export const CandidateDetailPage = () => {
                       <div
                         key={intern._id}
                         onClick={() => navigate(`/internships/${intern._id}`)}
-                        className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-100 p-3 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                        className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-100 p-3 hover:bg-slate-50 dark:border-[#27272A] dark:hover:bg-[#18181B]/60"
                       >
                         <div>
                           <p className="text-sm font-medium text-slate-900 dark:text-white">

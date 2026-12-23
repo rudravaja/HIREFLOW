@@ -317,7 +317,7 @@ export const InternshipDetailPage = () => {
                 {intern.progressNotes.map((n, idx) => (
                   <div
                     key={idx}
-                    className="rounded-lg border border-slate-100 p-3 text-xs dark:border-slate-800"
+                    className="rounded-lg border border-slate-100 p-3 text-xs dark:border-[#27272A]"
                   >
                     <p className="text-slate-800 dark:text-slate-200">{n.note}</p>
                     <p className="mt-1 text-[11px] text-slate-400">
@@ -368,7 +368,7 @@ export const InternshipDetailPage = () => {
                 {intern.performanceReviews.map((r, idx) => (
                   <div
                     key={idx}
-                    className="rounded-lg border border-slate-100 p-3 text-xs dark:border-slate-800"
+                    className="rounded-lg border border-slate-100 p-3 text-xs dark:border-[#27272A]"
                   >
                     <div className="flex items-center gap-1 font-semibold text-amber-500">
                       <Star className="h-3.5 w-3.5 fill-amber-400" /> {r.rating} / 5

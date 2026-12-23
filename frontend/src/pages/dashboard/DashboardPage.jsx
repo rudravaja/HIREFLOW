@@ -134,10 +134,10 @@ export const DashboardPage = () => {
           />
         </div>
 
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <h2
             data-typo="section-title"
-            className="mb-4 text-sm font-semibold text-slate-900 dark:text-white"
+            className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
           >
             Upcoming Assigned Interviews
           </h2>
@@ -147,25 +147,25 @@ export const DashboardPage = () => {
               description="Interviews assigned to you will appear here."
             />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
               {data.upcomingInterviews.map((item) => (
                 <div
                   key={item._id}
                   onClick={() => navigate('/interviews')}
-                  className="flex cursor-pointer flex-col justify-between gap-2 py-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center"
+                  className="flex cursor-pointer flex-col justify-between gap-2 py-3 transition hover:bg-slate-50/70 dark:hover:bg-[#18181B]/60 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
                       {item.candidateId?.fullName}{' '}
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-400 dark:text-[#71717A]">
                         ({item.candidateId?.candidateCode})
                       </span>
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                       {item.jobId?.title} · {item.roundName}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500">
+                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-[#A1A1AA]">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5" />
                       {new Date(item.scheduledAt).toLocaleString()}

@@ -310,15 +310,6 @@ export const ApplyPage = () => {
               <strong className="text-slate-900 dark:text-[#F1F5F9]">{confirmation.jobTitle}</strong> ({confirmation.departmentName}) has been submitted.
             </p>
 
-            <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#27272A] dark:bg-[#18181B]">
-              <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-[#A1A1AA]">
-                Application Reference Number
-              </p>
-              <p className="mt-1 font-mono text-xl font-semibold text-indigo-600 dark:text-[#818CF8]">
-                {confirmation.referenceCode}
-              </p>
-            </div>
-
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 to="/careers"
@@ -636,10 +627,19 @@ export const ApplyPage = () => {
                     <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                       {isInternship ? 'Internship Availability' : 'Joining Availability'}
                     </label>
-                    <input
-                      {...register('availability')}
-                      placeholder="e.g. Immediate / 15 days / 1 month"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                    <Select
+                      value={watch('availability') || 'Immediate'}
+                      onChange={(v) =>
+                        setValue('availability', v, { shouldValidate: true, shouldDirty: true })
+                      }
+                      options={[
+                        'Immediate',
+                        'Within 7 Days',
+                        '15 Days',
+                        '1 Month',
+                        '2 Months',
+                        '3 Months',
+                      ]}
                     />
                   </div>
                 </div>

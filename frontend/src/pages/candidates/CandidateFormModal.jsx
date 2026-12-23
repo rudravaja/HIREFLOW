@@ -13,8 +13,15 @@ import { Select } from '../../components/common/Select';
 const candidateSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
   email: z.string().email('Valid email is required'),
-  phone: z.string().min(7, 'Phone number is required'),
-  alternatePhone: z.string().optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
+  alternatePhone: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || /^\d{10}$/.test(v), 'Alternate phone must be exactly 10 digits'),
   gender: z.string().optional(),
   location: z.string().optional(),
   linkedinUrl: z.string().optional(),
@@ -228,8 +235,15 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
               Phone *
             </label>
             <input
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
               {...register('phone')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              onInput={(e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+              }}
+              placeholder="10-digit mobile number"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
             {errors.phone && <p className="mt-1 text-xs text-rose-500">{errors.phone.message}</p>}
           </div>
@@ -239,9 +253,19 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
               Alternate Phone
             </label>
             <input
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
               {...register('alternatePhone')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              onInput={(e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+              }}
+              placeholder="10-digit mobile number"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
+            {errors.alternatePhone && (
+              <p className="mt-1 text-xs text-rose-500">{errors.alternatePhone.message}</p>
+            )}
           </div>
 
           <div>

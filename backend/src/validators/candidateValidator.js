@@ -11,8 +11,16 @@ const optionalUrl = z
 export const createCandidateSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(120),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
-  phone: z.string().trim().min(7, 'Phone number is required').max(20),
-  alternatePhone: z.string().trim().max(20).optional().default(''),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
+  alternatePhone: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine((v) => !v || /^\d{10}$/.test(v), 'Alternate phone must be exactly 10 digits'),
   gender: z.enum(['', 'Male', 'Female', 'Other', 'Prefer not to say']).optional().default(''),
   location: z.string().trim().max(120).optional().default(''),
   linkedinUrl: optionalUrl,
@@ -48,8 +56,7 @@ export const publicApplySchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+\d\s()-]{7,20}$/, 'Enter a valid mobile number (7–20 digits)')
-    .max(20),
+    .regex(/^\d{10}$/, 'Mobile number must be exactly 10 digits'),
   location: z.string().trim().min(2, 'Current location is required').max(120),
   jobId: z.string().min(1, 'Position is required'),
   education: z.string().trim().min(2, 'Highest education is required').max(200),

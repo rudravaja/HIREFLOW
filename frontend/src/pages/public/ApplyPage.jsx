@@ -32,7 +32,7 @@ const applySchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+\d\s()-]{7,20}$/, 'Enter a valid mobile number (7–20 digits)'),
+    .regex(/^\d{10}$/, 'Mobile number must be exactly 10 digits'),
   location: z.string().trim().min(2, 'Current location is required'),
   education: z.string().trim().min(2, 'Highest education is required'),
   college: z.string().trim().max(200).optional(),
@@ -469,9 +469,15 @@ export const ApplyPage = () => {
                       Mobile Number *
                     </label>
                     <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       {...register('phone')}
-                      placeholder="+91 98765 43210"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                      onInput={(e) => {
+                        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      }}
+                      placeholder="9876543210"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
                     />
                     {errors.phone && (
                       <p className="mt-1 text-xs text-rose-500">{errors.phone.message}</p>

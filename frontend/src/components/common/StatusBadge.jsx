@@ -37,8 +37,10 @@ const STATUS_STYLES = {
   interviewer: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
 
   // Application Sources
-  'Applied Online': 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
-  'Manually Added': 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
+  'Applied Online':
+    'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:ring-[#34D399]/25',
+  'Manually Added':
+    'bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-[#27272A]',
 };
 
 export const StatusBadge = ({ status, className = '' }) => {
@@ -46,7 +48,7 @@ export const StatusBadge = ({ status, className = '' }) => {
     STATUS_STYLES[status] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${style} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${style} ${className}`}
     >
       {status}
     </span>

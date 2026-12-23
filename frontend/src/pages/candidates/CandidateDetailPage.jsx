@@ -132,11 +132,16 @@ export const CandidateDetailPage = () => {
         {/* Left Column: Personal Info & Resume */}
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Candidate Profile
               </h2>
-              <StatusBadge status={candidate.stage} />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <StatusBadge
+                  status={candidate.source === 'website' ? 'Applied Online' : 'Manually Added'}
+                />
+                <StatusBadge status={candidate.stage} />
+              </div>
             </div>
 
             <div className="space-y-3 text-xs text-slate-600 dark:text-[#A1A1AA]">
@@ -159,6 +164,30 @@ export const CandidateDetailPage = () => {
                   <p className="text-[11px] font-medium uppercase text-slate-400">Education</p>
                   <p className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
                     {candidate.education}
+                  </p>
+                </div>
+              )}
+              {candidate.college && (
+                <div className="pt-2">
+                  <p className="text-[11px] font-medium uppercase text-slate-400">College / University</p>
+                  <p className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
+                    {candidate.college}
+                  </p>
+                </div>
+              )}
+              {candidate.availability && (
+                <div className="pt-2">
+                  <p className="text-[11px] font-medium uppercase text-slate-400">Availability</p>
+                  <p className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
+                    {candidate.availability}
+                  </p>
+                </div>
+              )}
+              {candidate.coverNote && (
+                <div className="pt-2">
+                  <p className="text-[11px] font-medium uppercase text-slate-400">Cover Letter</p>
+                  <p className="mt-0.5 whitespace-pre-line text-slate-700 dark:text-slate-300">
+                    {candidate.coverNote}
                   </p>
                 </div>
               )}
@@ -231,6 +260,34 @@ export const CandidateDetailPage = () => {
               <p className="text-xs text-slate-400">No resume uploaded for this candidate.</p>
             )}
           </div>
+
+          {data?.otherApplications?.length > 0 && (
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
+              <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                Other Applications ({data.otherApplications.length})
+              </h2>
+              <div className="space-y-2">
+                {data.otherApplications.map((app) => (
+                  <button
+                    key={app._id}
+                    type="button"
+                    onClick={() => navigate(`/candidates/${app._id}`)}
+                    className="flex w-full items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50 p-2.5 text-left text-xs transition hover:border-indigo-300 dark:border-[#27272A] dark:bg-[#18181B] dark:hover:border-[#818CF8]/50"
+                  >
+                    <div>
+                      <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                        {app.jobId?.title || 'Position'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+                        {app.candidateCode} · {app.departmentId?.name}
+                      </p>
+                    </div>
+                    <StatusBadge status={app.stage} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Interviews, Feedback, Internships, Employee Conversion & Activity */}

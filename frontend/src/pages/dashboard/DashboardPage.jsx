@@ -12,6 +12,9 @@ import {
   ClipboardList,
   Clock,
   Activity,
+  Globe,
+  UserPlus,
+  Inbox,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -190,11 +193,32 @@ export const DashboardPage = () => {
       {/* 7 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardCard
-          title="Total Candidates"
+          title="Total Applications"
           value={kpis.totalCandidates.value}
           trend={kpis.totalCandidates.trend}
           icon={Users}
           accentColor="indigo"
+          onClick={() => navigate('/candidates')}
+        />
+        <DashboardCard
+          title="Website Applications"
+          value={kpis.websiteApplications?.value ?? 0}
+          icon={Globe}
+          accentColor="emerald"
+          onClick={() => navigate('/candidates?source=website')}
+        />
+        <DashboardCard
+          title="Manual Candidates"
+          value={kpis.manualCandidates?.value ?? 0}
+          icon={UserPlus}
+          accentColor="sky"
+          onClick={() => navigate('/candidates?source=manual')}
+        />
+        <DashboardCard
+          title="Pending Applications"
+          value={kpis.pendingApplications?.value ?? 0}
+          icon={Inbox}
+          accentColor="amber"
           onClick={() => navigate('/candidates')}
         />
         <DashboardCard
@@ -369,6 +393,60 @@ export const DashboardPage = () => {
             </ResponsiveContainer>
           </ScrollChartContainer>
         </div>
+      </div>
+
+      {/* Recent Applications */}
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
+        <div className="mb-4 flex items-center justify-between">
+          <h2
+            data-typo="section-title"
+            className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
+          >
+            Recent Applications
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate('/candidates')}
+            className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]"
+          >
+            View all applications
+          </button>
+        </div>
+        {!data.recentApplications?.length ? (
+          <EmptyState
+            title="No applications yet"
+            description="New online and manual applications will appear here."
+          />
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
+            {data.recentApplications.map((app) => (
+              <div
+                key={app._id}
+                onClick={() => navigate(`/candidates/${app._id}`)}
+                className="flex cursor-pointer flex-col justify-between gap-2 py-3 transition hover:bg-slate-50/70 dark:hover:bg-[#18181B]/60 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
+                    {app.fullName}{' '}
+                    <span className="font-mono text-xs text-indigo-600 dark:text-[#818CF8]">
+                      ({app.candidateCode})
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
+                    {app.jobId?.title || 'Position'} · {app.departmentId?.name || ''} ·{' '}
+                    {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    status={app.source === 'website' ? 'Applied Online' : 'Manually Added'}
+                  />
+                  <StatusBadge status={app.stage} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Bottom Row: Upcoming Interviews & Recent Activities */}

@@ -19,6 +19,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { FormModal } from '../../components/common/FormModal';
+import { DatePicker } from '../../components/common/DatePicker';
 
 const convertSchema = z.object({
   departmentId: z.string().min(1, 'Department is required'),
@@ -403,11 +404,10 @@ export const InternshipDetailPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 New End Date *
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={newEndDate}
-                onChange={(e) => setNewEndDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                onChange={setNewEndDate}
+                placeholder="Select new end date"
               />
             </div>
           )}
@@ -517,10 +517,12 @@ export const InternshipDetailPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Joining Date *
               </label>
-              <input
-                type="date"
-                {...convertForm.register('joiningDate')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              <DatePicker
+                value={convertForm.watch('joiningDate') || ''}
+                onChange={(v) =>
+                  convertForm.setValue('joiningDate', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select joining date"
               />
             </div>
             <div>

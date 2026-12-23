@@ -24,6 +24,7 @@ import { SearchBar } from '../../components/common/SearchBar';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
+import { DatePicker } from '../../components/common/DatePicker';
 
 const internshipSchema = z.object({
   candidateId: z.string().min(1, 'Candidate is required'),
@@ -382,10 +383,12 @@ export const InternshipsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Start Date *
               </label>
-              <input
-                type="date"
-                {...internForm.register('startDate')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              <DatePicker
+                value={internForm.watch('startDate') || ''}
+                onChange={(v) =>
+                  internForm.setValue('startDate', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select start date"
               />
             </div>
 
@@ -393,10 +396,12 @@ export const InternshipsPage = () => {
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 End Date *
               </label>
-              <input
-                type="date"
-                {...internForm.register('endDate')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              <DatePicker
+                value={internForm.watch('endDate') || ''}
+                onChange={(v) =>
+                  internForm.setValue('endDate', v, { shouldValidate: true, shouldDirty: true })
+                }
+                placeholder="Select end date"
               />
             </div>
 

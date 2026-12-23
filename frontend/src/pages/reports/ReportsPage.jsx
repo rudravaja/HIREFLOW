@@ -16,6 +16,7 @@ import { useChartTheme } from '../../utils/chartTheme';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DashboardCard } from '../../components/common/DashboardCard';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
+import { DatePicker } from '../../components/common/DatePicker';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 
 export const ReportsPage = () => {
@@ -102,23 +103,13 @@ export const ReportsPage = () => {
           allLabel="All Departments"
           options={departments.map((d) => ({ value: d._id, label: d.name }))}
         />
-        <div>
+        <div className="w-44">
           <label className="mb-1 block text-xs font-medium text-slate-500">From</label>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
-          />
+          <DatePicker value={dateFrom} onChange={setDateFrom} placeholder="From date" />
         </div>
-        <div>
+        <div className="w-44">
           <label className="mb-1 block text-xs font-medium text-slate-500">To</label>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
-          />
+          <DatePicker value={dateTo} onChange={setDateTo} placeholder="To date" />
         </div>
       </div>
 

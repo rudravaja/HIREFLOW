@@ -10,6 +10,7 @@ import { DataTable } from '../../components/common/DataTable';
 import { SearchBar } from '../../components/common/SearchBar';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { DatePicker } from '../../components/common/DatePicker';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { CandidateFormModal } from './CandidateFormModal';
 
@@ -284,26 +285,30 @@ export const CandidatesPage = () => {
           options={STAGES.map((s) => ({ value: s, label: s }))}
         />
         <div className="flex items-center gap-2">
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => {
-              setDateFrom(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
-            title="Applied from"
-          />
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => {
-              setDateTo(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
-            title="Applied to"
-          />
+          <div className="w-36">
+            <DatePicker
+              compact
+              value={dateFrom}
+              onChange={(val) => {
+                setDateFrom(val);
+                setPage(1);
+              }}
+              placeholder="From date"
+              title="Applied from"
+            />
+          </div>
+          <div className="w-36">
+            <DatePicker
+              compact
+              value={dateTo}
+              onChange={(val) => {
+                setDateTo(val);
+                setPage(1);
+              }}
+              placeholder="To date"
+              title="Applied to"
+            />
+          </div>
         </div>
       </div>
 

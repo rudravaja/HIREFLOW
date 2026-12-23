@@ -1,6 +1,6 @@
 const STATUS_STYLES = {
   // Stages
-  Applied: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:ring-1 dark:ring-[#273449]',
+  Applied: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
   Screening: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
   Interview: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   Offer: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
@@ -9,7 +9,7 @@ const STATUS_STYLES = {
 
   // Jobs / Interviews
   open: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
-  closed: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:ring-1 dark:ring-[#273449]',
+  closed: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
   archived: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
   scheduled: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   completed: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
@@ -21,9 +21,9 @@ const STATUS_STYLES = {
   Completed: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   Terminated: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
   Onboarding: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
-  Pending: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:ring-1 dark:ring-[#273449]',
+  Pending: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
   'In Progress': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
-  Inactive: 'bg-slate-100 text-slate-700 dark:bg-[#1A2435] dark:text-[#718096] dark:ring-1 dark:ring-[#273449]',
+  Inactive: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#71717A] dark:ring-1 dark:ring-[#27272A]',
 
   // Recommendations
   'Strong Hire': 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',

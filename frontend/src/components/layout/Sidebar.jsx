@@ -42,7 +42,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
 
   const content = (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#273449] dark:bg-[#0D1320] dark:text-[#A1AEC0]">
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#27272A] dark:bg-[#0C0C0F] dark:text-[#A1A1AA]">
       {/* Brand Header */}
       <div
         className={`flex h-16 shrink-0 items-center ${
@@ -134,7 +134,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
                 } ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#F1F5F9]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
                 }`
               }
               title={collapsed ? item.label : undefined}
@@ -147,14 +147,14 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       </nav>
 
       {/* Bottom User Card */}
-      <div className="border-t border-slate-200 p-3 dark:border-[#273449]">
+      <div className="border-t border-slate-200 p-3 dark:border-[#27272A]">
         {!collapsed ? (
           <div
             onClick={() => {
               navigate('/profile');
               setMobileOpen(false);
             }}
-            className="mb-2 cursor-pointer rounded-lg bg-slate-100/80 p-3 transition hover:bg-slate-100 dark:border dark:border-[#273449]/70 dark:bg-[#151D2C] dark:hover:bg-[#1A2435]"
+            className="mb-2 cursor-pointer rounded-lg bg-slate-100/80 p-3 transition hover:bg-slate-100 dark:border dark:border-[#27272A]/70 dark:bg-[#121215] dark:hover:bg-[#18181B]"
           >
             <div className="flex items-center gap-2.5">
               <UserAvatar user={user} size="md" />
@@ -162,7 +162,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
                 <p className="truncate text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
                   {user?.name}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-[#718096]">{user?.email}</p>
+                <p className="truncate text-xs text-slate-500 dark:text-[#71717A]">{user?.email}</p>
               </div>
             </div>
             <div className="mt-2">

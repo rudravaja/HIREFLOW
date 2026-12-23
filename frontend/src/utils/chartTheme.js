@@ -6,12 +6,12 @@ export const useChartTheme = () => {
 
   return {
     isDark,
-    gridStroke: isDark ? '#273449' : '#E2E8F0',
-    tickStyle: { fontSize: 12, fill: isDark ? '#A1AEC0' : '#64748B' },
+    gridStroke: isDark ? '#27272A' : '#E2E8F0',
+    tickStyle: { fontSize: 12, fill: isDark ? '#A1A1AA' : '#64748B' },
     tooltipContentStyle: isDark
       ? {
-          backgroundColor: '#1B2638',
-          border: '1px solid #273449',
+          backgroundColor: '#1A1A1F',
+          border: '1px solid #27272A',
           borderRadius: '10px',
           color: '#F1F5F9',
           fontSize: '12px',
@@ -25,9 +25,9 @@ export const useChartTheme = () => {
           fontSize: '12px',
         },
     tooltipItemStyle: { color: isDark ? '#F1F5F9' : '#0F172A' },
-    tooltipLabelStyle: { color: isDark ? '#A1AEC0' : '#475569', fontWeight: 600, marginBottom: '2px' },
+    tooltipLabelStyle: { color: isDark ? '#A1A1AA' : '#475569', fontWeight: 600, marginBottom: '2px' },
     cursorFill: isDark ? 'rgba(129, 140, 248, 0.08)' : 'rgba(79, 70, 229, 0.06)',
-    legendStyle: { fontSize: '12px', color: isDark ? '#A1AEC0' : '#475569' },
+    legendStyle: { fontSize: '12px', color: isDark ? '#A1A1AA' : '#475569' },
     colors: {
       primary: isDark ? '#818CF8' : '#4F46E5',
       success: isDark ? '#34D399' : '#16A34A',

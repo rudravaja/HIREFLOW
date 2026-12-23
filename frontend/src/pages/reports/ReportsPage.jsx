@@ -160,7 +160,7 @@ export const ReportsPage = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
               <h2
                 data-typo="section-title"
                 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
@@ -188,7 +188,7 @@ export const ReportsPage = () => {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
               <h2
                 data-typo="section-title"
                 className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
@@ -214,8 +214,8 @@ export const ReportsPage = () => {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
-            <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-[#273449]">
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
+            <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-[#27272A]">
               <BarChart3 className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
               <h3
                 data-typo="section-title"
@@ -226,7 +226,7 @@ export const ReportsPage = () => {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#101827] dark:text-[#A1AEC0]">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#0E0E11] dark:text-[#A1A1AA]">
                   <tr>
                     <th className="px-4 py-3">Department</th>
                     <th className="px-4 py-3">Candidates</th>
@@ -235,16 +235,16 @@ export const ReportsPage = () => {
                     <th className="px-4 py-3">Employees</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#273449]/70">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#27272A]/70">
                   {report.departmentBreakdown.map((d) => (
-                    <tr key={d.departmentId} className="hover:bg-slate-50/60 dark:hover:bg-[#1A2435]">
+                    <tr key={d.departmentId} className="hover:bg-slate-50/60 dark:hover:bg-[#18181B]">
                       <td className="px-4 py-3 font-medium text-slate-900 dark:text-[#F1F5F9]">
                         {d.name} ({d.code})
                       </td>
-                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.candidates}</td>
-                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.activeInterns}</td>
-                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.completedInternships}</td>
-                      <td className="px-4 py-3 dark:text-[#A1AEC0]">{d.employees}</td>
+                      <td className="px-4 py-3 dark:text-[#A1A1AA]">{d.candidates}</td>
+                      <td className="px-4 py-3 dark:text-[#A1A1AA]">{d.activeInterns}</td>
+                      <td className="px-4 py-3 dark:text-[#A1A1AA]">{d.completedInternships}</td>
+                      <td className="px-4 py-3 dark:text-[#A1A1AA]">{d.employees}</td>
                     </tr>
                   ))}
                 </tbody>

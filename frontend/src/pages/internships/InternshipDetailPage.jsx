@@ -158,7 +158,7 @@ export const InternshipDetailPage = () => {
                   <button
                     type="button"
                     onClick={() => setActionModal('extend')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#151D2C] dark:text-[#F1F5F9] dark:hover:bg-[#1A2435]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" /> Extend
                   </button>
@@ -221,7 +221,7 @@ export const InternshipDetailPage = () => {
             <p className="text-sm font-semibold text-emerald-900 dark:text-[#34D399]">
               Converted to Employee ({employee.employeeCode})
             </p>
-            <p className="text-xs text-emerald-700 dark:text-[#A1AEC0]">
+            <p className="text-xs text-emerald-700 dark:text-[#A1A1AA]">
               {employee.designation} · {employee.departmentId?.name} · Status: {employee.status}
             </p>
           </div>
@@ -237,7 +237,7 @@ export const InternshipDetailPage = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left: Overview */}
-        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Internship Details
@@ -246,36 +246,36 @@ export const InternshipDetailPage = () => {
           </div>
           <dl className="space-y-2.5 text-xs">
             <div className="flex justify-between">
-              <dt className="text-slate-400 dark:text-[#718096]">Department</dt>
+              <dt className="text-slate-400 dark:text-[#71717A]">Department</dt>
               <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.departmentId?.name}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400 dark:text-[#718096]">Position</dt>
+              <dt className="text-slate-400 dark:text-[#71717A]">Position</dt>
               <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.positionId?.title}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400 dark:text-[#718096]">Mentor</dt>
+              <dt className="text-slate-400 dark:text-[#71717A]">Mentor</dt>
               <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.mentorId?.name || 'Unassigned'}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400 dark:text-[#718096]">Work Mode</dt>
+              <dt className="text-slate-400 dark:text-[#71717A]">Work Mode</dt>
               <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">{intern.workMode}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400 dark:text-[#718096]">Start Date</dt>
+              <dt className="text-slate-400 dark:text-[#71717A]">Start Date</dt>
               <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
                 {new Date(intern.startDate).toLocaleDateString()}
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-400 dark:text-[#718096]">End Date</dt>
+              <dt className="text-slate-400 dark:text-[#71717A]">End Date</dt>
               <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
                 {new Date(intern.endDate).toLocaleDateString()}
               </dd>
             </div>
             {intern.stipend !== null && (
               <div className="flex justify-between">
-                <dt className="text-slate-400 dark:text-[#718096]">Stipend</dt>
+                <dt className="text-slate-400 dark:text-[#71717A]">Stipend</dt>
                 <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
                   {intern.stipend.toLocaleString()} / mo
                 </dd>
@@ -286,7 +286,7 @@ export const InternshipDetailPage = () => {
 
         {/* Right: Progress Notes & Performance Reviews */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
             <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Progress Notes
             </h2>
@@ -327,7 +327,7 @@ export const InternshipDetailPage = () => {
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
             <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Performance Reviews
             </h2>

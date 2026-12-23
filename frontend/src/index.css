@@ -18,16 +18,16 @@
 
 .dark {
   color-scheme: dark;
-  --hf-bg: #0B0F19;
-  --hf-sidebar: #0D1320;
-  --hf-header: rgba(16, 24, 39, 0.92);
-  --hf-card: #151D2C;
-  --hf-surface: #1A2435;
-  --hf-modal: #1B2638;
+  --hf-bg: #09090B;
+  --hf-sidebar: #0C0C0F;
+  --hf-header: rgba(14, 14, 17, 0.92);
+  --hf-card: #121215;
+  --hf-surface: #18181B;
+  --hf-modal: #1A1A1F;
   --hf-text: #F1F5F9;
-  --hf-text-secondary: #A1AEC0;
-  --hf-text-muted: #718096;
-  --hf-border: #273449;
+  --hf-text-secondary: #A1A1AA;
+  --hf-text-muted: #71717A;
+  --hf-border: #27272A;
   --hf-accent: #818CF8;
   --hf-success: #34D399;
   --hf-warning: #FBBF24;
@@ -89,7 +89,7 @@
   }
 
   .dark select option {
-    background-color: #151D2C;
+    background-color: #121215;
     color: #F1F5F9;
   }
 
@@ -109,7 +109,7 @@
   .dark input:-webkit-autofill:focus,
   .dark textarea:-webkit-autofill,
   .dark select:-webkit-autofill {
-    -webkit-box-shadow: 0 0 0 1000px #1A2435 inset !important;
+    -webkit-box-shadow: 0 0 0 1000px #18181B inset !important;
     -webkit-text-fill-color: #F1F5F9 !important;
     caret-color: #F1F5F9 !important;
     transition: background-color 5000s ease-in-out 0s;

@@ -33,7 +33,7 @@ export const ActivityLogsPage = () => {
       key: 'action',
       label: 'Action',
       render: (row) => (
-        <code className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-indigo-600 dark:bg-[#1A2435] dark:text-[#818CF8]">
+        <code className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-indigo-600 dark:bg-[#18181B] dark:text-[#818CF8]">
           {row.action}
         </code>
       ),
@@ -45,7 +45,7 @@ export const ActivityLogsPage = () => {
       render: (row) => {
         const detail = row.newValue || row.oldValue;
         return (
-          <span className="block max-w-xs truncate text-xs text-slate-500 dark:text-[#A1AEC0]">
+          <span className="block max-w-xs truncate text-xs text-slate-500 dark:text-[#A1A1AA]">
             {detail ? JSON.stringify(detail) : '—'}
           </span>
         );

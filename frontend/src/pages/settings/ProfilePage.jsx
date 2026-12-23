@@ -93,7 +93,7 @@ export const ProfilePage = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={profileForm.handleSubmit((v) => updateProfileMutation.mutate(v))}
-          className="space-y-5 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none"
+          className="space-y-5 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
@@ -161,7 +161,7 @@ export const ProfilePage = () => {
 
         <form
           onSubmit={passwordForm.handleSubmit((v) => changePasswordMutation.mutate(v))}
-          className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none"
+          className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none"
         >
           <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
             Change Password

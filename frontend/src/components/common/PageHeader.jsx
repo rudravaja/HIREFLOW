@@ -6,7 +6,7 @@ export const PageHeader = ({ title, subtitle, breadcrumbs = [], actions }) => {
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         {breadcrumbs.length > 0 && (
-          <nav className="mb-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#718096]">
+          <nav className="mb-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#71717A]">
             {breadcrumbs.map((crumb, idx) => (
               <span key={idx} className="flex items-center gap-1.5">
                 {idx > 0 && <ChevronRight className="h-3.5 w-3.5" />}
@@ -15,7 +15,7 @@ export const PageHeader = ({ title, subtitle, breadcrumbs = [], actions }) => {
                     {crumb.label}
                   </Link>
                 ) : (
-                  <span className="font-medium text-slate-700 dark:text-[#A1AEC0]">{crumb.label}</span>
+                  <span className="font-medium text-slate-700 dark:text-[#A1A1AA]">{crumb.label}</span>
                 )}
               </span>
             ))}
@@ -28,7 +28,7 @@ export const PageHeader = ({ title, subtitle, breadcrumbs = [], actions }) => {
           {title}
         </h1>
         {subtitle && (
-          <p data-typo="label" className="mt-0.5 text-sm text-slate-500 dark:text-[#A1AEC0]">
+          <p data-typo="label" className="mt-0.5 text-sm text-slate-500 dark:text-[#A1A1AA]">
             {subtitle}
           </p>
         )}

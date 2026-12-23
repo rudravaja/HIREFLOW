@@ -46,7 +46,7 @@ export const NotificationDropdown = () => {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#F1F5F9]"
+        className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
         aria-label="Notifications"
       >
         <Bell className="h-5 w-5" />
@@ -64,9 +64,9 @@ export const NotificationDropdown = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.14 }}
-            className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#273449] dark:bg-[#1B2638] dark:shadow-2xl dark:shadow-black/50 sm:w-96"
+            className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#27272A] dark:bg-[#1A1A1F] dark:shadow-2xl dark:shadow-black/50 sm:w-96"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-[#273449]">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-[#27272A]">
               <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Notifications
               </span>
@@ -81,9 +81,9 @@ export const NotificationDropdown = () => {
               )}
             </div>
 
-            <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-[#273449]">
+            <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-[#27272A]">
               {notifications.length === 0 ? (
-                <div className="px-4 py-8 text-center text-xs text-slate-400 dark:text-[#718096]">
+                <div className="px-4 py-8 text-center text-xs text-slate-400 dark:text-[#71717A]">
                   You&apos;re all caught up! No notifications.
                 </div>
               ) : (
@@ -93,7 +93,7 @@ export const NotificationDropdown = () => {
                     onClick={() => {
                       if (!n.isRead) markReadMutation.mutate(n._id);
                     }}
-                    className={`cursor-pointer px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-[#1A2435] ${
+                    className={`cursor-pointer px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-[#18181B] ${
                       !n.isRead ? 'bg-indigo-50/50 dark:bg-[#818CF8]/10' : ''
                     }`}
                   >
@@ -105,8 +105,8 @@ export const NotificationDropdown = () => {
                         <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-indigo-600 dark:bg-[#818CF8]" />
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-[#A1AEC0]">{n.message}</p>
-                    <p className="mt-1 text-[10px] text-slate-400 dark:text-[#718096]">
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-[#A1A1AA]">{n.message}</p>
+                    <p className="mt-1 text-[10px] text-slate-400 dark:text-[#71717A]">
                       {new Date(n.createdAt).toLocaleString()}
                     </p>
                   </div>

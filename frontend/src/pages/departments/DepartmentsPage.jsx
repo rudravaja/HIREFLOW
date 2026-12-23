@@ -129,7 +129,7 @@ export const DepartmentsPage = () => {
           {departments.map((dept) => (
             <div
               key={dept._id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-indigo-300 dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none dark:hover:border-[#818CF8]/50"
+              className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-indigo-300 dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none dark:hover:border-[#818CF8]/50"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -143,37 +143,37 @@ export const DepartmentsPage = () => {
                   </div>
                   <StatusBadge status={dept.isActive ? 'Active' : 'Inactive'} />
                 </div>
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-[#A1AEC0]">
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-[#A1A1AA]">
                   {dept.description || 'No description provided'}
                 </p>
                 {dept.departmentHeadId && (
-                  <p className="mt-2 text-xs text-slate-600 dark:text-[#A1AEC0]">
+                  <p className="mt-2 text-xs text-slate-600 dark:text-[#A1A1AA]">
                     Head: <strong className="dark:text-[#F1F5F9]">{dept.departmentHeadId.name}</strong>
                   </p>
                 )}
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-3 dark:border-[#273449]">
+              <div className="mt-4 border-t border-slate-100 pt-3 dark:border-[#27272A]">
                 <div className="grid grid-cols-4 gap-2 text-center text-xs">
                   <div>
                     <p className="font-bold text-slate-900 dark:text-[#F1F5F9]">
                       {dept.stats?.candidates || 0}
                     </p>
-                    <p className="text-[10px] text-slate-400 dark:text-[#718096]">Candidates</p>
+                    <p className="text-[10px] text-slate-400 dark:text-[#71717A]">Candidates</p>
                   </div>
                   <div>
                     <p className="font-bold text-emerald-600 dark:text-[#34D399]">{dept.stats?.activeInterns || 0}</p>
-                    <p className="text-[10px] text-slate-400 dark:text-[#718096]">Interns</p>
+                    <p className="text-[10px] text-slate-400 dark:text-[#71717A]">Interns</p>
                   </div>
                   <div>
                     <p className="font-bold text-indigo-600 dark:text-[#818CF8]">{dept.stats?.employees || 0}</p>
-                    <p className="text-[10px] text-slate-400 dark:text-[#718096]">Employees</p>
+                    <p className="text-[10px] text-slate-400 dark:text-[#71717A]">Employees</p>
                   </div>
                   <div>
-                    <p className="font-bold text-slate-700 dark:text-[#A1AEC0]">
+                    <p className="font-bold text-slate-700 dark:text-[#A1A1AA]">
                       {dept.stats?.openJobs || 0}
                     </p>
-                    <p className="text-[10px] text-slate-400 dark:text-[#718096]">Open Jobs</p>
+                    <p className="text-[10px] text-slate-400 dark:text-[#71717A]">Open Jobs</p>
                   </div>
                 </div>
 
@@ -181,7 +181,7 @@ export const DepartmentsPage = () => {
                   <button
                     type="button"
                     onClick={() => setDetailDeptId(dept._id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#F1F5F9] dark:hover:bg-[#1B2638]"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:hover:bg-[#1A1A1F]"
                   >
                     <Eye className="h-3.5 w-3.5" /> Details
                   </button>
@@ -208,7 +208,7 @@ export const DepartmentsPage = () => {
                         <button
                           type="button"
                           onClick={() => setDeactivateTarget(dept)}
-                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#FB7185]"
+                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FB7185]"
                           title="Deactivate / Delete"
                         >
                           <PowerOff className="h-3.5 w-3.5" />

@@ -157,7 +157,7 @@ export const JobsPage = () => {
       render: (row) => (
         <div>
           <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">{row.title}</p>
-          <p className="text-xs text-slate-400 dark:text-[#718096]">
+          <p className="text-xs text-slate-400 dark:text-[#71717A]">
             {row.location} · {row.experienceLevel}
           </p>
         </div>
@@ -184,7 +184,7 @@ export const JobsPage = () => {
         <button
           type="button"
           onClick={() => setApplicantsModal(row)}
-          className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-[#1A2435] dark:text-[#A1AEC0] dark:hover:bg-[#818CF8]/15 dark:hover:text-[#818CF8]"
+          className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:bg-[#818CF8]/15 dark:hover:text-[#818CF8]"
         >
           <Users className="h-3.5 w-3.5" /> {row.applicantCount || 0}
         </button>
@@ -461,14 +461,14 @@ export const JobsPage = () => {
             No candidates have applied to this job yet.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#273449]">
+          <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
             {jobDetail.candidates.map((c) => (
               <div key={c._id} className="flex items-center justify-between py-3">
                 <div>
                   <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
-                    {c.fullName} <span className="text-xs text-slate-400 dark:text-[#718096]">({c.candidateCode})</span>
+                    {c.fullName} <span className="text-xs text-slate-400 dark:text-[#71717A]">({c.candidateCode})</span>
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-[#A1AEC0]">{c.email}</p>
+                  <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">{c.email}</p>
                 </div>
                 <StatusBadge status={c.stage} />
               </div>

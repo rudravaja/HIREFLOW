@@ -365,7 +365,7 @@ export const InterviewsPage = () => {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2 dark:border-[#273449]">
+      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2 dark:border-[#27272A]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -377,7 +377,7 @@ export const InterviewsPage = () => {
             className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
               tab === t.id
                 ? 'bg-indigo-600 text-white dark:bg-[#818CF8]/20 dark:text-[#818CF8] dark:ring-1 dark:ring-[#818CF8]/30'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-[#A1AEC0] dark:hover:bg-[#1A2435] dark:hover:text-[#F1F5F9]'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
             }`}
           >
             {t.label}
@@ -655,14 +655,14 @@ export const InterviewsPage = () => {
         title={`Feedback — ${viewFeedbackTarget?.candidateId?.fullName || ''}`}
       >
         {viewFeedbackTarget?.feedback && (
-          <div className="space-y-3 text-sm text-slate-700 dark:text-[#A1AEC0]">
+          <div className="space-y-3 text-sm text-slate-700 dark:text-[#A1A1AA]">
             <div className="flex items-center justify-between">
-              <span className="text-slate-600 dark:text-[#A1AEC0]">
+              <span className="text-slate-600 dark:text-[#A1A1AA]">
                 Interviewer: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.interviewerId?.name}</strong>
               </span>
               <StatusBadge status={viewFeedbackTarget.feedback.recommendation} />
             </div>
-            <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50 p-3.5 text-xs text-slate-700 dark:border-[#273449] dark:bg-[#1A2435] dark:text-[#A1AEC0]">
+            <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50 p-3.5 text-xs text-slate-700 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA]">
               <div>Technical: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.technicalKnowledge}/5</strong></div>
               <div>Communication: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.communication}/5</strong></div>
               <div>Problem Solving: <strong className="text-slate-900 dark:text-[#F1F5F9]">{viewFeedbackTarget.feedback.ratings?.problemSolving}/5</strong></div>

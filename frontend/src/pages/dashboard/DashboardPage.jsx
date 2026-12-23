@@ -244,7 +244,7 @@ export const DashboardPage = () => {
       {/* Charts Row 1 */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* A. Recruitment Pipeline */}
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <h2
             data-typo="section-title"
             className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
@@ -270,7 +270,7 @@ export const DashboardPage = () => {
         </div>
 
         {/* B. Department-wise Active Interns */}
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <h2
             data-typo="section-title"
             className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
@@ -305,7 +305,7 @@ export const DashboardPage = () => {
       {/* Charts Row 2 */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* C. Hiring Trends */}
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none lg:col-span-2">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none lg:col-span-2">
           <h2
             data-typo="section-title"
             className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
@@ -333,7 +333,7 @@ export const DashboardPage = () => {
         </div>
 
         {/* D. Internship Overview */}
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <h2
             data-typo="section-title"
             className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"
@@ -373,7 +373,7 @@ export const DashboardPage = () => {
 
       {/* Bottom Row: Upcoming Interviews & Recent Activities */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <div className="mb-4 flex items-center justify-between">
             <h2
               data-typo="section-title"
@@ -395,14 +395,14 @@ export const DashboardPage = () => {
               description="Schedule an interview from a candidate profile or the Interviews page."
             />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-[#273449]">
+            <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
               {data.upcomingInterviews.map((int) => (
                 <div key={int._id} className="flex items-center justify-between py-3">
                   <div>
                     <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
                       {int.candidateId?.fullName}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-[#A1AEC0]">
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                       {int.roundName} · Interviewer: {int.interviewerId?.name}
                     </p>
                   </div>
@@ -410,7 +410,7 @@ export const DashboardPage = () => {
                     <p className="text-xs font-medium text-slate-700 dark:text-[#F1F5F9]">
                       {new Date(int.scheduledAt).toLocaleDateString()}
                     </p>
-                    <p className="text-[11px] text-slate-400 dark:text-[#718096]">
+                    <p className="text-[11px] text-slate-400 dark:text-[#71717A]">
                       {new Date(int.scheduledAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -423,7 +423,7 @@ export const DashboardPage = () => {
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#273449] dark:bg-[#151D2C] dark:shadow-none">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <div className="mb-4 flex items-center justify-between">
             <h2
               data-typo="section-title"
@@ -453,14 +453,14 @@ export const DashboardPage = () => {
                     <span className="font-semibold text-slate-800 dark:text-[#F1F5F9]">
                       {act.actorName}
                     </span>{' '}
-                    <span className="text-slate-500 dark:text-[#A1AEC0]">
+                    <span className="text-slate-500 dark:text-[#A1A1AA]">
                       performed{' '}
-                      <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-[#1A2435] dark:text-[#818CF8]">
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-[#18181B] dark:text-[#818CF8]">
                         {act.action}
                       </code>
                     </span>
                   </div>
-                  <span className="shrink-0 text-[11px] text-slate-400 dark:text-[#718096]">
+                  <span className="shrink-0 text-[11px] text-slate-400 dark:text-[#71717A]">
                     {new Date(act.createdAt).toLocaleDateString()}
                   </span>
                 </div>

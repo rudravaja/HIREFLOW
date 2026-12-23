@@ -116,7 +116,7 @@ export const EmployeesPage = () => {
       render: (row) => (
         <div>
           <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">{row.fullName}</p>
-          <p className="text-xs text-slate-400 dark:text-[#718096]">{row.email}</p>
+          <p className="text-xs text-slate-400 dark:text-[#71717A]">{row.email}</p>
         </div>
       ),
     },
@@ -137,7 +137,7 @@ export const EmployeesPage = () => {
             <div className="mb-1 flex justify-between text-[11px] font-medium">
               <span>{progress}%</span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1A2435]">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#18181B]">
               <div
                 className="h-full rounded-full bg-indigo-600 transition-all dark:bg-[#818CF8]"
                 style={{ width: `${progress}%` }}
@@ -356,19 +356,19 @@ export const EmployeesPage = () => {
       >
         {empDetail?.onboarding && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50 p-3 dark:border-[#273449] dark:bg-[#1A2435]">
+            <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50 p-3 dark:border-[#27272A] dark:bg-[#18181B]">
               <div>
                 <p className="text-xs font-semibold text-slate-700 dark:text-[#F1F5F9]">
                   Progress: {empDetail.onboarding.progress}%
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-[#A1AEC0]">
+                <p className="text-[11px] text-slate-400 dark:text-[#A1A1AA]">
                   Complete steps in sequence. Employee becomes Active automatically at 100%.
                 </p>
               </div>
               <StatusBadge status={empDetail.onboarding.status} />
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-[#273449]">
+            <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
               {(() => {
                 const checklist = empDetail.onboarding.checklist;
                 const firstIncompleteIdx = checklist.findIndex((t) => !(t.completed || t.waived));
@@ -398,7 +398,7 @@ export const EmployeesPage = () => {
                       }
                       className={`flex w-full items-center justify-between py-2.5 text-left text-xs transition ${
                         canToggle
-                          ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-[#1A2435]'
+                          ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-[#18181B]'
                           : 'cursor-not-allowed opacity-60'
                       }`}
                     >
@@ -406,14 +406,14 @@ export const EmployeesPage = () => {
                         {isDone ? (
                           <CheckSquare className="h-4 w-4 text-emerald-600 dark:text-[#34D399]" />
                         ) : isLocked ? (
-                          <Lock className="h-4 w-4 text-slate-400 dark:text-[#718096]" />
+                          <Lock className="h-4 w-4 text-slate-400 dark:text-[#71717A]" />
                         ) : (
                           <Square className="h-4 w-4 text-indigo-500 dark:text-[#818CF8]" />
                         )}
                         <span
                           className={
                             isDone
-                              ? 'font-medium text-slate-400 line-through dark:text-[#718096]'
+                              ? 'font-medium text-slate-400 line-through dark:text-[#71717A]'
                               : idx === firstIncompleteIdx
                                 ? 'font-semibold text-indigo-600 dark:text-[#818CF8]'
                                 : 'font-medium text-slate-800 dark:text-[#F1F5F9]'
@@ -423,7 +423,7 @@ export const EmployeesPage = () => {
                         </span>
                       </div>
                       {task.completedAt ? (
-                        <span className="text-[10px] text-slate-400 dark:text-[#718096]">
+                        <span className="text-[10px] text-slate-400 dark:text-[#71717A]">
                           {new Date(task.completedAt).toLocaleDateString()}
                         </span>
                       ) : idx === firstIncompleteIdx ? (

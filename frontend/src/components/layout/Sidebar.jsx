@@ -21,25 +21,53 @@ import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
 import { UserAvatar } from '../common/UserAvatar';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
-  { to: '/candidates', label: 'Candidates', icon: Users, roles: ['admin', 'recruiter', 'interviewer'] },
-  { to: '/pipeline', label: 'Pipeline', icon: Kanban, roles: ['admin', 'recruiter'] },
-  { to: '/jobs', label: 'Jobs', icon: Briefcase, roles: ['admin', 'recruiter', 'interviewer'] },
-  { to: '/interviews', label: 'Interviews', icon: CalendarClock, roles: ['admin', 'recruiter', 'interviewer'] },
-  { to: '/departments', label: 'Departments', icon: Building2, roles: ['admin', 'recruiter'] },
-  { to: '/internships', label: 'Internships', icon: GraduationCap, roles: ['admin', 'recruiter'] },
-  { to: '/employees', label: 'Employees', icon: UserCheck, roles: ['admin'] },
-  { to: '/reports', label: 'Reports & Analytics', icon: BarChart3, roles: ['admin', 'recruiter'] },
-  { to: '/activity-logs', label: 'Activity Logs', icon: History, roles: ['admin', 'recruiter'] },
-  { to: '/users', label: 'User Management', icon: ShieldCheck, roles: ['admin'] },
-  { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
+const NAV_SECTIONS = [
+  {
+    title: 'Overview',
+    items: [
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
+    ],
+  },
+  {
+    title: 'Recruitment',
+    items: [
+      { to: '/candidates', label: 'Candidates', icon: Users, roles: ['admin', 'recruiter', 'interviewer'] },
+      { to: '/pipeline', label: 'Pipeline', icon: Kanban, roles: ['admin', 'recruiter'] },
+      { to: '/jobs', label: 'Jobs', icon: Briefcase, roles: ['admin', 'recruiter', 'interviewer'] },
+      { to: '/interviews', label: 'Interviews', icon: CalendarClock, roles: ['admin', 'recruiter', 'interviewer'] },
+    ],
+  },
+  {
+    title: 'Workforce',
+    items: [
+      { to: '/departments', label: 'Departments', icon: Building2, roles: ['admin', 'recruiter'] },
+      { to: '/internships', label: 'Internships', icon: GraduationCap, roles: ['admin', 'recruiter'] },
+      { to: '/employees', label: 'Employees', icon: UserCheck, roles: ['admin'] },
+    ],
+  },
+  {
+    title: 'Analytics & Logs',
+    items: [
+      { to: '/reports', label: 'Reports & Analytics', icon: BarChart3, roles: ['admin', 'recruiter'] },
+      { to: '/activity-logs', label: 'Activity Logs', icon: History, roles: ['admin', 'recruiter'] },
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      { to: '/users', label: 'User Management', icon: ShieldCheck, roles: ['admin'] },
+      { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
+    ],
+  },
 ];
 
 export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
+  const visibleSections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.roles.includes(user?.role)),
+  })).filter((section) => section.items.length > 0);
 
   const content = (
     <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#27272A] dark:bg-[#0C0C0F] dark:text-[#A1A1AA]">
@@ -119,31 +147,46 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {visibleItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
-                  collapsed ? 'justify-center px-2' : 'gap-3 px-3'
-                } ${
-                  isActive
-                    ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
-                }`
-              }
-              title={collapsed ? item.label : undefined}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </NavLink>
-          );
-        })}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {visibleSections.map((section, sectionIdx) => (
+          <div key={section.title}>
+            {!collapsed ? (
+              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#71717A]">
+                {section.title}
+              </p>
+            ) : (
+              sectionIdx > 0 && (
+                <div className="mx-2 mb-2 border-t border-slate-200/80 dark:border-[#27272A]/80" />
+              )
+            )}
+            <div className="space-y-1">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                        collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                      } ${
+                        isActive
+                          ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
+                      }`
+                    }
+                    title={collapsed ? item.label : undefined}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* Bottom User Card */}

@@ -151,7 +151,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
         {visibleSections.map((section, sectionIdx) => (
           <div key={section.title}>
             {!collapsed ? (
-              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#71717A]">
+              <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1A1AA]">
                 {section.title}
               </p>
             ) : (

@@ -60,6 +60,7 @@ export const ApplyPage = () => {
   const [verifiedEmail, setVerifiedEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpError, setOtpError] = useState('');
+  const [otpLocked, setOtpLocked] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
   const { data: job, isLoading, isError } = useQuery({
@@ -101,10 +102,12 @@ export const ApplyPage = () => {
       setOtpStage('idle');
       setOtpCode('');
       setOtpError('');
+      setOtpLocked(false);
     } else if (otpStage === 'sent' && emailCheck.checkedEmail && watchEmail !== emailCheck.checkedEmail) {
       setOtpStage('idle');
       setOtpCode('');
       setOtpError('');
+      setOtpLocked(false);
     }
   }, [watchEmail, verifiedEmail, otpStage, emailCheck.checkedEmail]);
 
@@ -147,6 +150,7 @@ export const ApplyPage = () => {
   const handleSendOtp = async (isResend = false) => {
     if (!watchEmail || !emailCheck.valid) return;
     setOtpError('');
+    setOtpLocked(false);
     setOtpStage('sending');
     try {
       const endpoint = isResend ? '/email-verification/resend-otp' : '/email-verification/send-otp';
@@ -181,7 +185,12 @@ export const ApplyPage = () => {
       toast.success('Email verified successfully!');
     } catch (err) {
       setOtpStage('sent');
-      setOtpError(getErrorMessage(err, 'Invalid or expired verification code'));
+      const msg = getErrorMessage(err, 'Invalid or expired verification code');
+      setOtpError(msg);
+      if (err?.response?.status === 429 || /maximum incorrect attempts/i.test(msg)) {
+        setOtpLocked(true);
+        setCooldown(0);
+      }
     }
   };
 
@@ -530,28 +539,39 @@ export const ApplyPage = () => {
                             type="text"
                             inputMode="numeric"
                             maxLength={6}
+                            disabled={otpLocked}
                             value={otpCode}
                             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                             placeholder="000000"
                             aria-label="6-digit OTP code"
-                            className="w-32 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-center font-mono text-sm tracking-widest dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                            className="w-32 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-center font-mono text-sm tracking-widest disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                           />
-                          <button
-                            type="button"
-                            onClick={handleVerifyOtp}
-                            disabled={otpStage === 'verifying' || otpCode.length !== 6}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            {otpStage === 'verifying' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                            <span>{otpStage === 'verifying' ? 'Verifying...' : 'Verify OTP'}</span>
-                          </button>
+                          {!otpLocked && (
+                            <button
+                              type="button"
+                              onClick={handleVerifyOtp}
+                              disabled={otpStage === 'verifying' || otpCode.length !== 6}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              {otpStage === 'verifying' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                              <span>{otpStage === 'verifying' ? 'Verifying...' : 'Verify OTP'}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleSendOtp(true)}
-                            disabled={cooldown > 0 || otpStage === 'sending'}
-                            className="text-xs font-medium text-indigo-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#818CF8]"
+                            disabled={(!otpLocked && cooldown > 0) || otpStage === 'sending'}
+                            className={
+                              otpLocked
+                                ? 'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#09090B]'
+                                : 'text-xs font-medium text-indigo-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#818CF8]'
+                            }
                           >
-                            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+                            {otpLocked
+                              ? 'Resend New OTP'
+                              : cooldown > 0
+                                ? `Resend in ${cooldown}s`
+                                : 'Resend OTP'}
                           </button>
                         </div>
                         {otpError && <p className="mt-1.5 text-xs text-rose-500">{otpError}</p>}

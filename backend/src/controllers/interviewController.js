@@ -7,6 +7,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification } from '../services/notificationService.js';
+import { getSignedResumeUrl } from '../services/storageService.js';
+import { env } from '../config/env.js';
 import {
   sendEmail,
   buildInterviewCandidateEmail,
@@ -249,12 +251,19 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     meetingLink: normalizedMeetingLink,
   });
 
+  const rawResumeUrl = populated.candidateId?.resumeUrl || candidate.resumeUrl;
+  const safeResumeUrl = rawResumeUrl
+    ? rawResumeUrl.startsWith('http')
+      ? getSignedResumeUrl(candidate.resumePublicId, rawResumeUrl)
+      : `${env.clientUrl}/candidates/${candidate._id}`
+    : '';
+
   const intEmailContent = buildInterviewInterviewerEmail({
     interviewerName: interviewer.name,
     candidateName: populated.candidateId?.fullName || candidate.fullName,
     candidateEmail: populated.candidateId?.email || candidate.email,
     candidatePhone: populated.candidateId?.phone || candidate.phone,
-    resumeUrl: populated.candidateId?.resumeUrl || candidate.resumeUrl,
+    resumeUrl: safeResumeUrl,
     jobTitle,
     departmentName,
     roundName: roundLabel,

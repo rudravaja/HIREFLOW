@@ -54,6 +54,17 @@ export const getLocalResumePath = (fileName) => {
   return path.join(LOCAL_RESUMES_DIR, safeName);
 };
 
+export const getSignedResumeUrl = (publicId, fallbackUrl, expiresInSeconds = 7 * 24 * 60 * 60) => {
+  if (isCloudinaryConfigured && publicId) {
+    return cloudinary.utils.private_download_url(publicId, '', {
+      resource_type: 'raw',
+      type: 'upload',
+      expires_at: Math.floor(Date.now() / 1000) + expiresInSeconds,
+    });
+  }
+  return fallbackUrl || '';
+};
+
 export const fetchCloudinaryResumeBuffer = async (publicId, fallbackUrl) => {
   const candidates = [];
   if (isCloudinaryConfigured && publicId) {

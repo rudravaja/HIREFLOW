@@ -198,11 +198,7 @@ export const sendOtpForEmail = async (rawEmail, { validationDeps } = {}) => {
   const now = new Date();
   const existing = await EmailVerification.findOne({ email });
 
-  if (
-    existing?.resendAvailableAt &&
-    existing.resendAvailableAt > now &&
-    existing.attempts < MAX_OTP_ATTEMPTS
-  ) {
+  if (existing?.resendAvailableAt && existing.resendAvailableAt > now) {
     const waitSec = Math.ceil((existing.resendAvailableAt.getTime() - now.getTime()) / 1000);
     throw new AppError(`Please wait ${waitSec}s before requesting another verification code.`, 429);
   }
@@ -291,8 +287,6 @@ export const verifyOtpForEmail = async (rawEmail, rawOtp) => {
     await record.save();
     const remaining = Math.max(0, MAX_OTP_ATTEMPTS - record.attempts);
     if (remaining === 0) {
-      record.resendAvailableAt = null;
-      await record.save();
       throw new AppError(
         'Maximum incorrect attempts reached. Please request a new verification code.',
         429

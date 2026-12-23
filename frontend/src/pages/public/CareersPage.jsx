@@ -175,10 +175,19 @@ export const CareersPage = () => {
               return (
                 <motion.div
                   key={job._id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, delay: idx * 0.03 }}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-indigo-300 hover:shadow-md dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-[#818CF8]/50"
+                  initial={{ opacity: 0, y: 24, scale: 0.95, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                  whileHover={{
+                    y: -5,
+                    transition: { type: 'spring', stiffness: 320, damping: 24 },
+                  }}
+                  transition={{
+                    duration: 0.52,
+                    delay: Math.min(idx * 0.07, 0.42),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  style={{ willChange: 'transform, opacity, filter' }}
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-[border-color,box-shadow] duration-300 hover:border-indigo-300 hover:shadow-xl dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-[#818CF8]/50 dark:hover:shadow-black/50"
                 >
                   <div>
                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -246,7 +255,7 @@ export const CareersPage = () => {
                       className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#09090B] dark:hover:bg-indigo-400"
                     >
                       <span>Apply Now</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-1" />
                     </Link>
                   </div>
                 </motion.div>

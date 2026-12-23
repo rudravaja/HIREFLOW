@@ -39,6 +39,7 @@ export const JobsPage = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
   const [applicantsModal, setApplicantsModal] = useState(null);
+  const [applicantsOpen, setApplicantsOpen] = useState(false);
 
   const { data: deptData } = useQuery({
     queryKey: ['departments-active'],
@@ -57,10 +58,11 @@ export const JobsPage = () => {
     },
   });
 
-  const { data: jobDetail, isLoading: isDetailLoading } = useQuery({
+  const { data: jobDetail, isLoading: isDetailLoading, isFetching: isDetailFetching } = useQuery({
     queryKey: ['job-detail', applicantsModal?._id],
     queryFn: async () => (await api.get(`/jobs/${applicantsModal._id}`)).data.data,
-    enabled: Boolean(applicantsModal?._id),
+    enabled: Boolean(applicantsOpen && applicantsModal?._id),
+    staleTime: 0,
   });
 
   const {
@@ -186,7 +188,17 @@ export const JobsPage = () => {
       render: (row) => (
         <button
           type="button"
-          onClick={() => setApplicantsModal(row)}
+          onMouseEnter={() => {
+            queryClient.prefetchQuery({
+              queryKey: ['job-detail', row._id],
+              queryFn: async () => (await api.get(`/jobs/${row._id}`)).data.data,
+              staleTime: 0,
+            });
+          }}
+          onClick={() => {
+            setApplicantsModal(row);
+            setApplicantsOpen(true);
+          }}
           className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:bg-[#818CF8]/15 dark:hover:text-[#818CF8]"
         >
           <Users className="h-3.5 w-3.5" /> {row.applicantCount || 0}
@@ -435,38 +447,40 @@ export const JobsPage = () => {
       </FormModal>
 
       <FormModal
-        open={Boolean(applicantsModal)}
-        onClose={() => setApplicantsModal(null)}
+        open={applicantsOpen}
+        onClose={() => setApplicantsOpen(false)}
         title={`Applicants — ${applicantsModal?.title || ''}`}
       >
-        {isDetailLoading ? (
-          <div className="space-y-3 py-2">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800"
-              />
-            ))}
-          </div>
-        ) : !jobDetail?.candidates?.length ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            No candidates have applied to this job yet.
-          </p>
-        ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
-            {jobDetail.candidates.map((c) => (
-              <div key={c._id} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
-                    {c.fullName} <span className="text-xs text-slate-400 dark:text-[#71717A]">({c.candidateCode})</span>
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">{c.email}</p>
+        <div className="min-h-[140px]">
+          {isDetailLoading || (isDetailFetching && !jobDetail) ? (
+            <div className="space-y-3 py-2">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#18181B]"
+                />
+              ))}
+            </div>
+          ) : !jobDetail?.candidates?.length ? (
+            <p className="py-10 text-center text-sm text-slate-500">
+              No candidates have applied to this job yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-[#27272A]">
+              {jobDetail.candidates.map((c) => (
+                <div key={c._id} className="flex items-center justify-between py-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
+                      {c.fullName} <span className="text-xs text-slate-400 dark:text-[#71717A]">({c.candidateCode})</span>
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">{c.email}</p>
+                  </div>
+                  <StatusBadge status={c.stage} />
                 </div>
-                <StatusBadge status={c.stage} />
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </FormModal>
     </div>
   );

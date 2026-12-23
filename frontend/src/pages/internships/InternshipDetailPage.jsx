@@ -19,7 +19,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { FormModal } from '../../components/common/FormModal';
-import { DatePicker } from '../../components/common/DatePicker';
+import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 
 const convertSchema = z.object({
   departmentId: z.string().min(1, 'Department is required'),
@@ -407,6 +407,7 @@ export const InternshipDetailPage = () => {
               <DatePicker
                 value={newEndDate}
                 onChange={setNewEndDate}
+                minDate={getTodayYMD()}
                 placeholder="Select new end date"
               />
             </div>
@@ -522,6 +523,7 @@ export const InternshipDetailPage = () => {
                 onChange={(v) =>
                   convertForm.setValue('joiningDate', v, { shouldValidate: true, shouldDirty: true })
                 }
+                minDate={getTodayYMD()}
                 placeholder="Select joining date"
               />
             </div>

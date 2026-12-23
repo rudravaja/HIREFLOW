@@ -14,6 +14,8 @@ const pad = (n) => String(n).padStart(2, '0');
 
 const toYMD = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
+export const getTodayYMD = () => toYMD(new Date());
+
 const parseYMD = (str) => {
   if (!str || typeof str !== 'string') return null;
   const parts = str.split('-').map(Number);

@@ -24,7 +24,7 @@ import { SearchBar } from '../../components/common/SearchBar';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
-import { DatePicker } from '../../components/common/DatePicker';
+import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 
 const internshipSchema = z.object({
   candidateId: z.string().min(1, 'Candidate is required'),
@@ -388,6 +388,7 @@ export const InternshipsPage = () => {
                 onChange={(v) =>
                   internForm.setValue('startDate', v, { shouldValidate: true, shouldDirty: true })
                 }
+                minDate={getTodayYMD()}
                 placeholder="Select start date"
               />
             </div>
@@ -401,6 +402,7 @@ export const InternshipsPage = () => {
                 onChange={(v) =>
                   internForm.setValue('endDate', v, { shouldValidate: true, shouldDirty: true })
                 }
+                minDate={internForm.watch('startDate') || getTodayYMD()}
                 placeholder="Select end date"
               />
             </div>

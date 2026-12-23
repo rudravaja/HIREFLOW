@@ -14,7 +14,7 @@ import { SearchBar } from '../../components/common/SearchBar';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
-import { DatePicker } from '../../components/common/DatePicker';
+import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 
 const employeeSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -313,6 +313,7 @@ export const EmployeesPage = () => {
                 onChange={(v) =>
                   empForm.setValue('joiningDate', v, { shouldValidate: true, shouldDirty: true })
                 }
+                minDate={getTodayYMD()}
                 placeholder="Select joining date"
               />
             </div>

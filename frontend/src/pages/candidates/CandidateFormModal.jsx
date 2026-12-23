@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { UploadCloud } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { FormModal } from '../../components/common/FormModal';
-import { DatePicker } from '../../components/common/DatePicker';
+import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 
 const candidateSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -331,6 +331,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
             <DatePicker
               value={watch('appliedAt') || ''}
               onChange={(v) => setValue('appliedAt', v, { shouldValidate: true, shouldDirty: true })}
+              minDate={getTodayYMD()}
               placeholder="Select application date"
             />
           </div>

@@ -1,0 +1,191 @@
+import mongoose from 'mongoose';
+import { Job } from '../models/Job.js';
+import { Department } from '../models/Department.js';
+import { Candidate } from '../models/Candidate.js';
+import { User } from '../models/User.js';
+import { getNextCode } from '../models/Counter.js';
+import { AppError } from '../utils/AppError.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+import { uploadResumeFile } from '../services/storageService.js';
+import { recordActivity } from '../services/activityLogService.js';
+import { createNotification } from '../services/notificationService.js';
+
+export const listPublicDepartments = asyncHandler(async (req, res) => {
+  const departments = await Department.find({ isActive: true })
+    .select('name code description')
+    .sort({ name: 1 })
+    .lean();
+
+  return sendSuccess(res, { data: departments });
+});
+
+export const listPublicJobs = asyncHandler(async (req, res) => {
+  const { type = 'all', departmentId, search } = req.query;
+
+  const filter = { status: 'open' };
+  if (departmentId && mongoose.Types.ObjectId.isValid(departmentId)) {
+    filter.departmentId = departmentId;
+  }
+  if (type === 'internship') {
+    filter.employmentType = 'Internship';
+  } else if (type === 'job') {
+    filter.employmentType = { $ne: 'Internship' };
+  }
+  if (search) {
+    filter.$or = [
+      { title: { $regex: search, $options: 'i' } },
+      { location: { $regex: search, $options: 'i' } },
+      { description: { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const jobs = await Job.find(filter)
+    .populate('departmentId', 'name code isActive')
+    .select('-createdBy')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const activeJobs = jobs.filter((j) => j.departmentId && j.departmentId.isActive !== false);
+
+  return sendSuccess(res, { data: activeJobs });
+});
+
+export const getPublicJob = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Opportunity not found', 404);
+  }
+
+  const job = await Job.findOne({ _id: id, status: 'open' })
+    .populate('departmentId', 'name code isActive')
+    .select('-createdBy')
+    .lean();
+
+  if (!job || !job.departmentId || job.departmentId.isActive === false) {
+    throw new AppError('This opportunity is no longer accepting applications', 404);
+  }
+
+  return sendSuccess(res, { data: job });
+});
+
+export const submitPublicApplication = asyncHandler(async (req, res) => {
+  const {
+    website,
+    fullName,
+    email,
+    phone,
+    location,
+    jobId,
+    education,
+    college,
+    skills,
+    experienceLevel,
+    availability,
+    coverNote,
+  } = req.body;
+
+  // Honeypot anti-spam check
+  if (website && String(website).trim().length > 0) {
+    throw new AppError('Invalid submission detected', 400);
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(jobId)) {
+    throw new AppError('Selected job or internship is invalid', 400);
+  }
+
+  const job = await Job.findOne({ _id: jobId, status: 'open' }).populate(
+    'departmentId',
+    'name code isActive'
+  );
+  if (!job || !job.departmentId || job.departmentId.isActive === false) {
+    throw new AppError('This position is no longer open for applications', 404);
+  }
+
+  if (!req.file) {
+    throw new AppError('Please upload your resume in PDF format (max 5 MB)', 400);
+  }
+
+  const duplicate = await Candidate.findOne({ email, jobId: job._id });
+  if (duplicate) {
+    throw new AppError(
+      'You have already submitted an application for this position.',
+      409
+    );
+  }
+
+  const resumeInfo = await uploadResumeFile(req.file);
+  const candidateCode = await getNextCode('CAN', 'candidate_code');
+  const applicationType = job.employmentType === 'Internship' ? 'Internship' : 'Job';
+
+  // Server strictly enforces source = 'website' and initial stage = 'Applied'
+  const candidate = await Candidate.create({
+    candidateCode,
+    fullName,
+    email,
+    phone,
+    location,
+    jobId: job._id,
+    departmentId: job.departmentId._id,
+    education,
+    college,
+    skills,
+    experienceLevel: applicationType === 'Internship' ? 'Fresher' : experienceLevel,
+    availability,
+    coverNote,
+    source: 'website',
+    applicationType,
+    stage: 'Applied',
+    appliedAt: new Date(),
+    resumeUrl: resumeInfo.url,
+    resumePublicId: resumeInfo.publicId,
+    resumeOriginalName: resumeInfo.originalName,
+  });
+
+  await recordActivity({
+    actor: { _id: candidate._id, name: `${candidate.fullName} (Online Applicant)` },
+    action: 'PUBLIC_APPLICATION_SUBMITTED',
+    entityType: 'Candidate',
+    entityId: candidate._id,
+    newValue: {
+      candidateCode: candidate.candidateCode,
+      fullName: candidate.fullName,
+      jobTitle: job.title,
+      source: 'website',
+      applicationType,
+    },
+  });
+
+  // Notify active Admins & Recruiters in-app
+  const staff = await User.find({
+    role: { $in: ['admin', 'recruiter'] },
+    isActive: true,
+  })
+    .select('_id')
+    .lean();
+
+  if (staff.length > 0) {
+    await createNotification({
+      recipientIds: staff.map((u) => u._id),
+      title: 'New Online Application',
+      message: `${candidate.fullName} applied online for ${job.title} (${candidate.candidateCode})`,
+      type: 'info',
+      entityType: 'Candidate',
+      entityId: candidate._id,
+    });
+  }
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'Application submitted successfully',
+    data: {
+      referenceCode: candidate.candidateCode,
+      fullName: candidate.fullName,
+      email: candidate.email,
+      jobTitle: job.title,
+      departmentName: job.departmentId.name,
+      applicationType,
+      appliedAt: candidate.appliedAt,
+    },
+  });
+});

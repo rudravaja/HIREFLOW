@@ -109,6 +109,28 @@ const candidateSchema = new mongoose.Schema(
       default: 'Applied',
       index: true,
     },
+    source: {
+      type: String,
+      enum: ['website', 'manual'],
+      default: 'manual',
+      index: true,
+    },
+    applicationType: {
+      type: String,
+      enum: ['Job', 'Internship'],
+      default: 'Job',
+      index: true,
+    },
+    college: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    availability: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     assignedRecruiterId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -137,5 +159,6 @@ const candidateSchema = new mongoose.Schema(
 // Prevent duplicate applications for the same job using normalized email + jobId
 candidateSchema.index({ email: 1, jobId: 1 }, { unique: true });
 candidateSchema.index({ stage: 1, departmentId: 1, isArchived: 1 });
+candidateSchema.index({ source: 1, isArchived: 1, appliedAt: -1 });
 
 export const Candidate = mongoose.model('Candidate', candidateSchema);

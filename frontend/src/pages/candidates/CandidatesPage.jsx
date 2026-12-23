@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Download, Edit2, Trash2, Archive, Eye } from 'lucide-react';
+import { Plus, Download, Edit2, Trash2, Archive, Eye, Globe } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -29,6 +29,7 @@ export const CandidatesPage = () => {
   const [departmentId, setDepartmentId] = useState('');
   const [jobId, setJobId] = useState('');
   const [stage, setStage] = useState('');
+  const [source, setSource] = useState(searchParams.get('source') || '');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
@@ -58,7 +59,7 @@ export const CandidatesPage = () => {
   const { data: candidatesRes, isLoading } = useQuery({
     queryKey: [
       'candidates',
-      { search, departmentId, jobId, stage, dateFrom, dateTo, page, sortBy, sortOrder },
+      { search, departmentId, jobId, stage, source, dateFrom, dateTo, page, sortBy, sortOrder },
     ],
     queryFn: async () => {
       const params = new URLSearchParams({ page, limit: 15, sortBy, sortOrder });
@@ -66,6 +67,7 @@ export const CandidatesPage = () => {
       if (departmentId) params.set('departmentId', departmentId);
       if (jobId) params.set('jobId', jobId);
       if (stage) params.set('stage', stage);
+      if (source) params.set('source', source);
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
       return (await api.get(`/candidates?${params.toString()}`)).data;
@@ -152,6 +154,13 @@ export const CandidatesPage = () => {
       render: (row) => <StatusBadge status={row.stage} />,
     },
     {
+      key: 'source',
+      label: 'Source',
+      render: (row) => (
+        <StatusBadge status={row.source === 'website' ? 'Applied Online' : 'Manually Added'} />
+      ),
+    },
+    {
       key: 'assignedRecruiterId',
       label: 'Recruiter',
       render: (row) => row.assignedRecruiterId?.name || '—',
@@ -223,6 +232,14 @@ export const CandidatesPage = () => {
         actions={
           canManage && (
             <>
+              <a
+                href="/careers"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
+              >
+                <Globe className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Careers Portal
+              </a>
               <button
                 type="button"
                 onClick={handleExportCsv}
@@ -283,6 +300,18 @@ export const CandidatesPage = () => {
           }}
           allLabel="All Stages"
           options={STAGES.map((s) => ({ value: s, label: s }))}
+        />
+        <FilterDropdown
+          value={source}
+          onChange={(v) => {
+            setSource(v);
+            setPage(1);
+          }}
+          allLabel="All Applications"
+          options={[
+            { value: 'website', label: 'Applied Online' },
+            { value: 'manual', label: 'Manually Added' },
+          ]}
         />
         <div className="flex items-center gap-2">
           <div className="w-36">

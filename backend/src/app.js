@@ -23,6 +23,7 @@ import reportRoutes from './routes/reportRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import activityLogRoutes from './routes/activityLogRoutes.js';
 import settingRoutes from './routes/settingRoutes.js';
+import publicRoutes from './routes/publicRoutes.js';
 
 const app = express();
 
@@ -61,7 +62,19 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const publicApplyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many applications submitted from this IP. Please try again later.',
+  },
+});
+
 app.use('/api/auth/login', authLimiter);
+app.use('/api/public/apply', publicApplyLimiter);
 app.use('/api', apiLimiter);
 
 app.get('/api/health', (req, res) => {
@@ -88,6 +101,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/activity-logs', activityLogRoutes);
 app.use('/api/settings', settingRoutes);
+app.use('/api/public', publicRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

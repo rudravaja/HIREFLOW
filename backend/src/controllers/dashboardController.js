@@ -74,6 +74,9 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
 
   const [
     totalCandidates,
+    websiteApplications,
+    manualCandidates,
+    pendingApplications,
     candCurr30,
     candPrev30,
     activeJobs,
@@ -87,9 +90,13 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
     deptInternAgg,
     internshipStatusAgg,
     upcomingInterviews,
+    recentApplications,
     recentActivities,
   ] = await Promise.all([
     Candidate.countDocuments({ isArchived: false }),
+    Candidate.countDocuments({ isArchived: false, source: 'website' }),
+    Candidate.countDocuments({ isArchived: false, source: { $ne: 'website' } }),
+    Candidate.countDocuments({ isArchived: false, stage: 'Applied' }),
     Candidate.countDocuments({ isArchived: false, createdAt: { $gte: thirtyDaysAgo } }),
     Candidate.countDocuments({
       isArchived: false,
@@ -116,6 +123,12 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
       .populate('jobId', 'title')
       .populate('interviewerId', 'name')
       .sort({ scheduledAt: 1 })
+      .limit(6)
+      .lean(),
+    Candidate.find({ isArchived: false })
+      .populate('jobId', 'title employmentType')
+      .populate('departmentId', 'name code')
+      .sort({ appliedAt: -1, createdAt: -1 })
       .limit(6)
       .lean(),
     ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean(),
@@ -196,6 +209,9 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
       role: req.user.role,
       kpis: {
         totalCandidates: { value: totalCandidates, trend: calcTrend(candCurr30, candPrev30) },
+        websiteApplications: { value: websiteApplications, trend: null },
+        manualCandidates: { value: manualCandidates, trend: null },
+        pendingApplications: { value: pendingApplications, trend: null },
         activeJobOpenings: { value: activeJobs, trend: null },
         upcomingInterviews: { value: upcomingInterviewsCount, trend: null },
         activeInterns: { value: activeInterns, trend: null },
@@ -208,6 +224,7 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
       hiringTrends,
       internshipOverview,
       upcomingInterviews,
+      recentApplications,
       recentActivities,
     },
   });

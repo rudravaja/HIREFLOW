@@ -29,6 +29,8 @@ export const createCandidateSchema = z.object({
       return val.split(',').map((s) => s.trim()).filter(Boolean);
     }),
   education: z.string().trim().max(200).optional().default(''),
+  college: z.string().trim().max(200).optional().default(''),
+  availability: z.string().trim().max(120).optional().default(''),
   coverNote: z.string().trim().max(2000).optional().default(''),
   assignedRecruiterId: z.string().optional().nullable(),
   appliedAt: z.string().optional(),
@@ -38,6 +40,32 @@ export const createCandidateSchema = z.object({
     .union([z.boolean(), z.string()])
     .optional()
     .transform((v) => v === true || v === 'true'),
+});
+
+export const publicApplySchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(120),
+  email: z.string().trim().email('Valid email address is required').transform((v) => v.toLowerCase()),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+\d\s()-]{7,20}$/, 'Enter a valid mobile number (7–20 digits)')
+    .max(20),
+  location: z.string().trim().min(2, 'Current location is required').max(120),
+  jobId: z.string().min(1, 'Position is required'),
+  education: z.string().trim().min(2, 'Highest education is required').max(200),
+  college: z.string().trim().max(200).optional().default(''),
+  skills: z
+    .union([z.array(z.string().trim()), z.string()])
+    .optional()
+    .transform((val) => {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.filter(Boolean);
+      return val.split(',').map((s) => s.trim()).filter(Boolean);
+    }),
+  experienceLevel: z.enum(['Fresher', 'Junior', 'Mid-Level', 'Senior', 'Lead']).optional().default('Fresher'),
+  availability: z.string().trim().max(120).optional().default(''),
+  coverNote: z.string().trim().max(2000).optional().default(''),
+  website: z.string().optional().default(''), // Honeypot anti-spam field
 });
 
 export const updateCandidateSchema = createCandidateSchema.partial();

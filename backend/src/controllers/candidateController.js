@@ -23,6 +23,7 @@ const buildCandidateFilter = async (req) => {
     departmentId,
     jobId,
     stage,
+    source,
     dateFrom,
     dateTo,
     includeArchived,
@@ -43,6 +44,11 @@ const buildCandidateFilter = async (req) => {
   if (departmentId) filter.departmentId = departmentId;
   if (jobId) filter.jobId = jobId;
   if (stage) filter.stage = stage;
+  if (source === 'website') {
+    filter.source = 'website';
+  } else if (source === 'manual') {
+    filter.source = { $ne: 'website' };
+  }
 
   if (dateFrom || dateTo) {
     filter.appliedAt = {};
@@ -129,7 +135,7 @@ export const getCandidate = asyncHandler(async (req, res) => {
     interviewFilter.interviewerId = req.user._id;
   }
 
-  const [interviews, feedbacks, internships, employee, activities] = await Promise.all([
+  const [interviews, feedbacks, internships, employee, activities, otherApplications] = await Promise.all([
     Interview.find(interviewFilter)
       .populate('interviewerId', 'name email')
       .populate('jobId', 'title')
@@ -162,6 +168,18 @@ export const getCandidate = asyncHandler(async (req, res) => {
           .sort({ createdAt: -1 })
           .limit(30)
           .lean(),
+    req.user.role === 'interviewer'
+      ? Promise.resolve([])
+      : Candidate.find({
+          email: candidate.email,
+          _id: { $ne: id },
+          isArchived: false,
+        })
+          .populate('jobId', 'title employmentType')
+          .populate('departmentId', 'name code')
+          .select('candidateCode jobId departmentId stage source appliedAt')
+          .sort({ appliedAt: -1 })
+          .lean(),
   ]);
 
   return sendSuccess(res, {
@@ -172,6 +190,7 @@ export const getCandidate = asyncHandler(async (req, res) => {
       internships,
       employee,
       activities,
+      otherApplications,
     },
   });
 });
@@ -199,6 +218,7 @@ export const createCandidate = asyncHandler(async (req, res) => {
 
   const candidate = await Candidate.create({
     ...payload,
+    source: 'manual',
     candidateCode,
     assignedRecruiterId: payload.assignedRecruiterId || req.user._id,
     appliedAt: payload.appliedAt ? new Date(payload.appliedAt) : new Date(),
@@ -259,6 +279,7 @@ export const updateCandidate = asyncHandler(async (req, res) => {
   }
 
   const updates = { ...req.body };
+  delete updates.source; // Preserve original application source
   if (updates.assignedRecruiterId === '') updates.assignedRecruiterId = null;
 
   if (req.file) {

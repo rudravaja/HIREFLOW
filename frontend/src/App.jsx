@@ -7,6 +7,8 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 
 import { LoginPage } from './pages/auth/LoginPage';
+import { CareersPage } from './pages/public/CareersPage';
+import { ApplyPage } from './pages/public/ApplyPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { CandidatesPage } from './pages/candidates/CandidatesPage';
 import { CandidateDetailPage } from './pages/candidates/CandidateDetailPage';
@@ -41,6 +43,8 @@ export function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/careers" element={<CareersPage />} />
+              <Route path="/apply/:jobId" element={<ApplyPage />} />
 
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>

@@ -42,11 +42,14 @@ export const ActivityLogsPage = () => {
     {
       key: 'newValue',
       label: 'Details',
-      render: (row) => (
-        <span className="max-w-xs truncate block text-xs text-slate-500">
-          {row.newValue ? JSON.stringify(row.newValue) : '—'}
-        </span>
-      ),
+      render: (row) => {
+        const detail = row.newValue || row.oldValue;
+        return (
+          <span className="block max-w-xs truncate text-xs text-slate-500">
+            {detail ? JSON.stringify(detail) : '—'}
+          </span>
+        );
+      },
     },
   ];
 

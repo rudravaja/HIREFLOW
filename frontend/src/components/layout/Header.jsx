@@ -79,9 +79,8 @@ export const Header = ({ onOpenMobileMenu }) => {
             <UserAvatar user={user} size="sm" />
             <span className="hidden max-w-[120px] truncate md:inline">{user?.name}</span>
             <ChevronDown
-              className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 dark:text-[#71717A] ${
-                profileOpen ? 'rotate-180' : ''
-              }`}
+              className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 dark:text-[#71717A] ${profileOpen ? 'rotate-180' : ''
+                }`}
             />
           </button>
 

@@ -93,6 +93,16 @@ export const checkInterviewerConflict = asyncHandler(async (req, res) => {
   const start = new Date(scheduledAt);
   const end = new Date(endAt);
 
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new AppError('Invalid interview date or time', 400);
+  }
+  if (start <= new Date()) {
+    throw new AppError('Please select a future date and time for the meeting.', 400);
+  }
+  if (end <= start) {
+    throw new AppError('End time must be after start time', 400);
+  }
+
   const filter = {
     interviewerId,
     status: 'scheduled',
@@ -143,6 +153,16 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
 
   const start = new Date(scheduledAt);
   const end = new Date(endAt);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new AppError('Invalid interview date or time', 400);
+  }
+  if (start <= new Date()) {
+    throw new AppError('Please select a future date and time for the meeting.', 400);
+  }
+  if (end <= start) {
+    throw new AppError('End time must be after start time', 400);
+  }
 
   if (!ignoreConflict) {
     const conflicts = await Interview.find({
@@ -289,6 +309,18 @@ export const updateInterview = asyncHandler(async (req, res) => {
   const updates = { ...req.body };
   if (updates.scheduledAt) updates.scheduledAt = new Date(updates.scheduledAt);
   if (updates.endAt) updates.endAt = new Date(updates.endAt);
+
+  const isReschedulingTime =
+    updates.scheduledAt &&
+    updates.scheduledAt.getTime() !== new Date(existing.scheduledAt).getTime();
+  if (
+    isReschedulingTime &&
+    updates.status !== 'completed' &&
+    updates.status !== 'cancelled' &&
+    updates.scheduledAt <= new Date()
+  ) {
+    throw new AppError('Please select a future date and time for the meeting.', 400);
+  }
   if (updates.meetingLink !== undefined || updates.meetingPlatform !== undefined) {
     updates.meetingLink = resolveMeetingUrl(
       updates.meetingPlatform || existing.meetingPlatform,

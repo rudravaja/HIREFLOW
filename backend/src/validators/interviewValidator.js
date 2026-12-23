@@ -21,6 +21,16 @@ export const createInterviewSchema = z
     notes: z.string().trim().max(2000).optional().default(''),
     ignoreConflict: z.boolean().optional().default(false),
   })
+  .refine(
+    (data) => {
+      const start = new Date(data.scheduledAt);
+      return !Number.isNaN(start.getTime()) && start > new Date();
+    },
+    {
+      message: 'Please select a future date and time for the meeting.',
+      path: ['scheduledAt'],
+    }
+  )
   .refine((data) => new Date(data.endAt) > new Date(data.scheduledAt), {
     message: 'End time must be after start time',
     path: ['endAt'],

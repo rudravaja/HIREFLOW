@@ -14,6 +14,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { DatePicker } from '../../components/common/DatePicker';
+import { TimePicker } from '../../components/common/TimePicker';
 
 const TABS = [
   { id: 'all', label: 'All Interviews' },
@@ -22,6 +23,23 @@ const TABS = [
   { id: 'completed', label: 'Completed' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const getLocalYMD = (d = new Date()) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+const getDefaultScheduleValues = () => {
+  const now = new Date();
+  const startDt = new Date(now.getTime() + 15 * 60 * 1000);
+  const endDt = new Date(startDt.getTime() + 45 * 60 * 1000);
+  const startYMD = getLocalYMD(startDt);
+  const endYMD = getLocalYMD(endDt);
+  return {
+    date: startYMD,
+    startTime: `${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}`,
+    endTime: endYMD === startYMD ? `${pad2(endDt.getHours())}:${pad2(endDt.getMinutes())}` : '23:59',
+  };
+};
 
 const scheduleSchema = z
   .object({
@@ -42,9 +60,31 @@ const scheduleSchema = z
     meetingLink: z.string().optional(),
     notes: z.string().optional(),
   })
-  .refine((d) => d.endTime > d.startTime, {
-    message: 'End time must be after start time',
-    path: ['endTime'],
+  .superRefine((d, ctx) => {
+    const todayYMD = getLocalYMD();
+    if (d.date && d.date < todayYMD) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Please select a future date and time for the meeting.',
+        path: ['date'],
+      });
+    } else if (d.date && d.startTime) {
+      const startDt = new Date(`${d.date}T${d.startTime}`);
+      if (Number.isNaN(startDt.getTime()) || startDt <= new Date()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Please select a future date and time for the meeting.',
+          path: ['startTime'],
+        });
+      }
+    }
+    if (d.startTime && d.endTime && d.endTime <= d.startTime) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'End time must be after start time',
+        path: ['endTime'],
+      });
+    }
   });
 
 const feedbackSchema = z.object({
@@ -92,11 +132,23 @@ export const InterviewsPage = () => {
     enabled: canSchedule && scheduleOpen,
   });
 
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (!scheduleOpen) return;
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 15000);
+    return () => clearInterval(timer);
+  }, [scheduleOpen]);
+
+  const initialSchedule = getDefaultScheduleValues();
+
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    trigger,
     reset,
     formState: { errors },
   } = useForm({
@@ -105,9 +157,9 @@ export const InterviewsPage = () => {
       candidateId: searchParams.get('scheduleFor') || '',
       roundName: 'Technical Round',
       meetingPlatform: 'Google Meet',
-      date: new Date().toISOString().split('T')[0],
-      startTime: '11:00',
-      endTime: '11:45',
+      date: initialSchedule.date,
+      startTime: initialSchedule.startTime,
+      endTime: initialSchedule.endTime,
     },
   });
 
@@ -116,9 +168,33 @@ export const InterviewsPage = () => {
   const watchStart = watch('startTime');
   const watchEnd = watch('endTime');
 
+  const todayYMD = getLocalYMD(now);
+  const isTodaySelected = watchDate === todayYMD;
+  const isPastDate = Boolean(watchDate && watchDate < todayYMD);
+  const minStartTime = (() => {
+    if (!isTodaySelected) return undefined;
+    const nextMin = new Date(now.getTime() + 60 * 1000);
+    if (getLocalYMD(nextMin) !== todayYMD) return '23:59';
+    return `${pad2(nextMin.getHours())}:${pad2(nextMin.getMinutes())}`;
+  })();
+  const isPastTime = Boolean(
+    watchDate &&
+      watchStart &&
+      !isPastDate &&
+      new Date(`${watchDate}T${watchStart}`) <= now
+  );
+
   useEffect(() => {
     const checkConflict = async () => {
-      if (!watchInterviewer || !watchDate || !watchStart || !watchEnd || watchEnd <= watchStart) {
+      if (
+        !watchInterviewer ||
+        !watchDate ||
+        !watchStart ||
+        !watchEnd ||
+        watchEnd <= watchStart ||
+        isPastDate ||
+        isPastTime
+      ) {
         setConflictWarning(null);
         return;
       }
@@ -178,7 +254,15 @@ export const InterviewsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['interviews'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setScheduleOpen(false);
-      reset();
+      reset({
+        candidateId: '',
+        interviewerId: '',
+        roundName: 'Technical Round',
+        meetingPlatform: 'Google Meet',
+        meetingLink: '',
+        notes: '',
+        ...getDefaultScheduleValues(),
+      });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -481,30 +565,57 @@ export const InterviewsPage = () => {
               </label>
               <DatePicker
                 value={watch('date') || ''}
-                onChange={(v) => setValue('date', v, { shouldValidate: true, shouldDirty: true })}
+                onChange={(v) => {
+                  setValue('date', v, { shouldValidate: true, shouldDirty: true });
+                  trigger(['date', 'startTime', 'endTime']);
+                }}
+                minDate={todayYMD}
+                allowClear={false}
                 placeholder="Select interview date"
               />
+              {errors.date && (
+                <p className="mt-1 text-xs text-rose-500">{errors.date.message}</p>
+              )}
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Start Time *
               </label>
-              <input
-                type="time"
-                {...register('startTime')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              <TimePicker
+                value={watch('startTime') || ''}
+                minTime={minStartTime}
+                onChange={(v) => {
+                  setValue('startTime', v, { shouldValidate: true, shouldDirty: true });
+                  if (watchEnd && v >= watchEnd) {
+                    const [h, m] = v.split(':').map(Number);
+                    const nextEnd = new Date(2000, 0, 1, h, m + 45);
+                    const nextEndStr =
+                      nextEnd.getDate() === 1
+                        ? `${pad2(nextEnd.getHours())}:${pad2(nextEnd.getMinutes())}`
+                        : '23:45';
+                    setValue('endTime', nextEndStr, { shouldValidate: true, shouldDirty: true });
+                  }
+                }}
+                placeholder="Select start time"
               />
+              {(errors.startTime || isPastTime) && (
+                <p className="mt-1 text-xs text-rose-500">
+                  {errors.startTime?.message || 'Please select a future date and time for the meeting.'}
+                </p>
+              )}
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 End Time *
               </label>
-              <input
-                type="time"
-                {...register('endTime')}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              <TimePicker
+                value={watch('endTime') || ''}
+                minTime={watchStart || minStartTime}
+                strictMin={Boolean(watchStart)}
+                onChange={(v) => setValue('endTime', v, { shouldValidate: true, shouldDirty: true })}
+                placeholder="Select end time"
               />
               {errors.endTime && (
                 <p className="mt-1 text-xs text-rose-500">{errors.endTime.message}</p>

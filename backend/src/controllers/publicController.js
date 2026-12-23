@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Job } from '../models/Job.js';
 import { Department } from '../models/Department.js';
 import { Candidate } from '../models/Candidate.js';
+import { EmailVerification } from '../models/EmailVerification.js';
 import { User } from '../models/User.js';
 import { getNextCode } from '../models/Counter.js';
 import { AppError } from '../utils/AppError.js';
@@ -106,6 +107,14 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     throw new AppError('Please upload your resume in PDF format (max 5 MB)', 400);
   }
 
+  const verification = await EmailVerification.findOne({ email }).lean();
+  if (!verification || verification.status !== 'verified') {
+    throw new AppError(
+      'Please verify your email address with the 6-digit OTP before submitting your application.',
+      403
+    );
+  }
+
   const duplicate = await Candidate.findOne({ email, jobId: job._id });
   if (duplicate) {
     throw new AppError(
@@ -136,6 +145,9 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     source: 'website',
     applicationType,
     stage: 'Applied',
+    emailVerified: true,
+    emailVerifiedAt: verification.verifiedAt || new Date(),
+    emailVerificationStatus: 'Verified',
     appliedAt: new Date(),
     resumeUrl: resumeInfo.url,
     resumePublicId: resumeInfo.publicId,

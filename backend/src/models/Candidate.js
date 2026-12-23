@@ -131,6 +131,20 @@ const candidateSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    emailVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+    emailVerificationStatus: {
+      type: String,
+      enum: ['Verified', 'Not Verified', 'Verification Pending'],
+      default: 'Not Verified',
+    },
     assignedRecruiterId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

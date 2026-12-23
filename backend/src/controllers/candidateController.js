@@ -285,6 +285,14 @@ export const updateCandidate = asyncHandler(async (req, res) => {
 
   const updates = { ...req.body };
   delete updates.source; // Preserve original application source
+  delete updates.emailVerified;
+  delete updates.emailVerifiedAt;
+  delete updates.emailVerificationStatus;
+  if (updates.email && updates.email !== existing.email) {
+    updates.emailVerified = false;
+    updates.emailVerifiedAt = null;
+    updates.emailVerificationStatus = 'Not Verified';
+  }
   if (updates.assignedRecruiterId === '') updates.assignedRecruiterId = null;
 
   if (req.file) {

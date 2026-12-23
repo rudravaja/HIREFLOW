@@ -24,4 +24,8 @@ export const env = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.SMTP_FROM || 'HireFlow <noreply@hireflow.local>',
   },
+  emailVerification: {
+    provider: (process.env.EMAIL_VERIFY_PROVIDER || '').toLowerCase(), // 'zerobounce' | 'abstract' | ''
+    apiKey: process.env.EMAIL_VERIFY_API_KEY || '',
+  },
 };

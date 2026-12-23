@@ -35,8 +35,8 @@ export const Select = ({
     [normalizedOptions, value]
   );
 
-  const updatePosition = () => {
-    if (!triggerRef.current) return;
+  const computePosition = () => {
+    if (!triggerRef.current) return { top: 0, left: 0, width: 200, placement: 'bottom' };
     const rect = triggerRef.current.getBoundingClientRect();
     const popH = Math.min(260, Math.max(88, normalizedOptions.length * 38 + 16));
     const popW = Math.max(rect.width, 180);
@@ -44,16 +44,20 @@ export const Select = ({
     const placement = spaceBelow < popH && rect.top > popH ? 'top' : 'bottom';
     const top = placement === 'bottom' ? rect.bottom + 6 : Math.max(8, rect.top - popH - 6);
     const left = Math.min(Math.max(8, rect.left), window.innerWidth - popW - 8);
-    setCoords({ top, left, width: popW, placement });
+    return { top, left, width: popW, placement };
+  };
+
+  const openMenu = () => {
+    setCoords(computePosition());
+    const selIdx = normalizedOptions.findIndex((o) => o.value === String(value ?? ''));
+    setHighlightedIdx(selIdx >= 0 ? selIdx : 0);
+    setOpen(true);
   };
 
   useEffect(() => {
     if (!open) return;
-    updatePosition();
-    const selIdx = normalizedOptions.findIndex((o) => o.value === String(value ?? ''));
-    setHighlightedIdx(selIdx >= 0 ? selIdx : 0);
 
-    const handleReposition = () => updatePosition();
+    const handleReposition = () => setCoords(computePosition());
     const handleClickOutside = (e) => {
       if (
         triggerRef.current &&
@@ -91,7 +95,7 @@ export const Select = ({
     if (!open) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
         e.preventDefault();
-        setOpen(true);
+        openMenu();
       }
       return;
     }
@@ -121,7 +125,11 @@ export const Select = ({
         ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => {
+          if (disabled) return;
+          if (open) setOpen(false);
+          else openMenu();
+        }}
         onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -153,11 +161,16 @@ export const Select = ({
             <motion.div
               ref={popoverRef}
               role="listbox"
-              initial={{ opacity: 0, y: coords.placement === 'bottom' ? -4 : 4, scale: 0.98 }}
+              initial={{ opacity: 0, y: coords.placement === 'bottom' ? -6 : 6, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: coords.placement === 'bottom' ? -4 : 4, scale: 0.98 }}
-              transition={{ duration: 0.14, ease: 'easeOut' }}
-              style={{ top: coords.top, left: coords.left, width: coords.width }}
+              exit={{ opacity: 0, y: coords.placement === 'bottom' ? -4 : 4, scale: 0.97 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                top: coords.top,
+                left: coords.left,
+                width: coords.width,
+                transformOrigin: coords.placement === 'bottom' ? 'top center' : 'bottom center',
+              }}
               className="fixed z-[110] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#27272A] dark:bg-[#1A1A1F] dark:shadow-2xl dark:shadow-black/70"
             >
               <div ref={listRef} className="max-h-60 space-y-0.5 overflow-y-auto pr-0.5">

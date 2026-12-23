@@ -73,8 +73,8 @@ export const DatePicker = ({
     }
   }, [open, selectedDate, minParsedDate, today]);
 
-  const updatePosition = () => {
-    if (!triggerRef.current) return;
+  const computePosition = () => {
+    if (!triggerRef.current) return { top: 0, left: 0, placement: 'bottom' };
     const rect = triggerRef.current.getBoundingClientRect();
     const popW = 288;
     const popH = 336;
@@ -82,13 +82,12 @@ export const DatePicker = ({
     const placement = spaceBelow < popH && rect.top > popH ? 'top' : 'bottom';
     const top = placement === 'bottom' ? rect.bottom + 6 : rect.top - popH - 6;
     const left = Math.min(Math.max(8, rect.left), window.innerWidth - popW - 8);
-    setCoords({ top, left, placement });
+    return { top, left, placement };
   };
 
   useEffect(() => {
     if (!open) return;
-    updatePosition();
-    const handleReposition = () => updatePosition();
+    const handleReposition = () => setCoords(computePosition());
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
@@ -196,7 +195,15 @@ export const DatePicker = ({
         type="button"
         disabled={disabled}
         title={title}
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => {
+          if (disabled) return;
+          if (open) {
+            setOpen(false);
+          } else {
+            setCoords(computePosition());
+            setOpen(true);
+          }
+        }}
         className={`flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white text-left transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:focus:border-[#818CF8] ${
           compact ? 'px-2.5 py-2 text-xs' : 'px-3 py-2 text-sm'
         } ${open ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-[#818CF8]' : ''} ${className}`}
@@ -229,11 +236,16 @@ export const DatePicker = ({
           {open && (
             <motion.div
               ref={popoverRef}
-              initial={{ opacity: 0, y: coords.placement === 'bottom' ? -4 : 4, scale: 0.98 }}
+              initial={{ opacity: 0, y: coords.placement === 'bottom' ? -6 : 6, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: coords.placement === 'bottom' ? -4 : 4, scale: 0.98 }}
-              transition={{ duration: 0.14, ease: 'easeOut' }}
-              style={{ top: coords.top, left: coords.left, width: 288 }}
+              exit={{ opacity: 0, y: coords.placement === 'bottom' ? -4 : 4, scale: 0.97 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                top: coords.top,
+                left: coords.left,
+                width: 288,
+                transformOrigin: coords.placement === 'bottom' ? 'top center' : 'bottom center',
+              }}
               className="fixed z-[100] select-none overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-[#27272A] dark:bg-[#1A1A1F] dark:shadow-2xl dark:shadow-black/70"
             >
               {/* Header */}

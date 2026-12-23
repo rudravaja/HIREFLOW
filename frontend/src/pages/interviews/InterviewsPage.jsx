@@ -86,7 +86,8 @@ export const InterviewsPage = () => {
 
   const { data: interviewers = [] } = useQuery({
     queryKey: ['assignable-interviewers'],
-    queryFn: async () => (await api.get('/users/assignable?role=interviewer,admin')).data.data,
+    queryFn: async () =>
+      (await api.get('/users/assignable?role=interviewer,recruiter,admin')).data.data,
     enabled: canSchedule && scheduleOpen,
   });
 

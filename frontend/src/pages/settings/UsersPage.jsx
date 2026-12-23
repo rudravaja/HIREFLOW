@@ -68,6 +68,8 @@ export const UsersPage = () => {
       toast.success(editingUser ? 'User updated' : 'User created');
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-interviewers'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-recruiters'] });
       setModalOpen(false);
       setEditingUser(null);
       reset();
@@ -81,6 +83,8 @@ export const UsersPage = () => {
       toast.success('User deleted');
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-interviewers'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-recruiters'] });
       setDeleteTarget(null);
     },
     onError: (err) => toast.error(getErrorMessage(err)),

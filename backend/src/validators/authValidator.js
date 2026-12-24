@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const loginSchema = z.object({
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
   password: z.string().min(6, 'Password must be at least 6 characters'),
+  portal: z.enum(['main', 'intern_portal']).optional(),
   portalRole: z.enum(['guide', 'mentor', 'intern']).optional(),
 });
 

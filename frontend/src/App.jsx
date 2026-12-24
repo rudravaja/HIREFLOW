@@ -76,7 +76,7 @@ export function App() {
               {/* Protected Intern Management Portals */}
               <Route element={<InternshipPortalLayout />}>
                 {/* Guide Portal */}
-                <Route element={<InternPortalProtectedRoute allowedRoles={['guide', 'admin', 'recruiter']} />}>
+                <Route element={<InternPortalProtectedRoute allowedRoles={['guide']} />}>
                   <Route path="/intern-management/guide/dashboard" element={<AdminInternshipWorkspacePage defaultSection="overview" />} />
                   <Route path="/intern-management/guide/interns" element={<AdminInternshipWorkspacePage defaultSection="interns" />} />
                   <Route path="/intern-management/guide/interns/:internshipId" element={<InternFullProfilePage />} />

@@ -9,7 +9,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 export const InternshipActivityPage = () => {
   const { data: logsRes, isLoading: logsLoading } = useQuery({
     queryKey: ['internship-activity-logs'],
-    queryFn: async () => (await api.get('/activity-logs?limit=50')).data.data,
+    queryFn: async () => (await api.get('/intern-portal/activity')).data.data,
     refetchInterval: 15000,
   });
 
@@ -21,9 +21,7 @@ export const InternshipActivityPage = () => {
 
   if (logsLoading || notifLoading) return <LoadingSkeleton rows={6} />;
 
-  const logs = (logsRes || []).filter((l) =>
-    ['Internship', 'InternTask', 'DailyWorkLog', 'TaskSubmission'].includes(l.entityType)
-  );
+  const logs = logsRes || [];
   const notifications = notifRes?.notifications || notifRes || [];
 
   return (

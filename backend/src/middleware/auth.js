@@ -4,10 +4,11 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-export const generateTokens = (user) => {
+export const generateTokens = (user, portal = 'main') => {
   const payload = {
     sub: user._id.toString(),
     role: user.role,
+    portal,
   };
 
   const accessToken = jwt.sign(payload, env.jwtAccessSecret, {
@@ -81,9 +82,20 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new AppError('Your account has been deactivated. Contact Admin.', 403);
   }
 
-  req.user = user;
+  req.user = { ...user, portal: decoded.portal || 'main' };
   next();
 });
+
+export const requirePortal = (expectedPortal) => (req, res, next) => {
+  if (!req.user) {
+    return next(new AppError('Authentication required', 401));
+  }
+  const tokenPortal = req.user.portal || 'main';
+  if (tokenPortal !== expectedPortal) {
+    return next(new AppError('This session is not authorized for this portal. Please sign in through the correct portal.', 403));
+  }
+  return next();
+};
 
 export const authorize = (...allowedRoles) => (req, res, next) => {
   if (!req.user) {

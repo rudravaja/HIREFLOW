@@ -15,7 +15,7 @@ export const ProtectedRoute = ({ allowedRoles }) => {
     );
   }
 
-  if (!user) {
+  if (!user || (user.portal && user.portal !== 'main')) {
     return <Navigate to="/admin/login" replace />;
   }
 

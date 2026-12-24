@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../middleware/auth.js';
+import { authenticate, authorize, requirePortal } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { uploadAttachments } from '../middleware/upload.js';
-import { assignMentorSchema } from '../validators/internshipValidator.js';
+import { assignMentorSchema, createInternshipSchema } from '../validators/internshipValidator.js';
+import { createInternship } from '../controllers/internshipController.js';
 import {
   createTaskSchema,
   updateTaskSchema,
@@ -40,45 +41,52 @@ import {
   createEvaluation,
   exportInternshipReportCsv,
   serveAttachmentFile,
+  getPortalFormOptions,
+  getPortalActivity,
 } from '../controllers/internPortalController.js';
 
 const router = Router();
-router.use(authenticate);
+router.use(authenticate, requirePortal('intern_portal'));
 
 // Dashboards
-router.get('/admin/overview', authorize('admin', 'recruiter', 'guide'), getAdminOverview);
-router.get('/admin/interns/:internshipId', authorize('admin', 'recruiter', 'guide', 'mentor'), getInternFullProfile);
-router.get('/mentor/dashboard', authorize('mentor', 'admin', 'guide'), getMentorDashboard);
+router.get('/admin/overview', authorize('guide'), getAdminOverview);
+router.get('/admin/interns/:internshipId', authorize('guide', 'mentor'), getInternFullProfile);
+router.get('/mentor/dashboard', authorize('mentor'), getMentorDashboard);
 router.get('/intern/dashboard', authorize('intern'), getInternDashboard);
 
+// Guide Intern Creation & Activity
+router.get('/form-options', authorize('guide'), getPortalFormOptions);
+router.post('/interns', authorize('guide'), validate(createInternshipSchema), createInternship);
+router.get('/activity', authorize('guide'), getPortalActivity);
+
 // Mentor Management & Assignment
-router.get('/mentors', authorize('admin', 'recruiter', 'guide'), listMentors);
-router.patch('/internships/:internshipId/assign-mentor', authorize('admin', 'guide'), validate(assignMentorSchema), assignMentor);
+router.get('/mentors', authorize('guide'), listMentors);
+router.patch('/internships/:internshipId/assign-mentor', authorize('guide'), validate(assignMentorSchema), assignMentor);
 
 // Tasks, Progress & Comments
-router.get('/tasks', authorize('admin', 'guide', 'mentor', 'intern'), listTasks);
-router.get('/tasks/:id', authorize('admin', 'guide', 'mentor', 'intern'), getTaskDetail);
-router.post('/tasks', authorize('mentor', 'admin'), uploadAttachments.array('attachments', 5), validate(createTaskSchema), createTask);
-router.patch('/tasks/:id', authorize('mentor', 'admin'), validate(updateTaskSchema), updateTask);
+router.get('/tasks', authorize('guide', 'mentor', 'intern'), listTasks);
+router.get('/tasks/:id', authorize('guide', 'mentor', 'intern'), getTaskDetail);
+router.post('/tasks', authorize('mentor', 'guide'), uploadAttachments.array('attachments', 5), validate(createTaskSchema), createTask);
+router.patch('/tasks/:id', authorize('mentor', 'guide'), validate(updateTaskSchema), updateTask);
 router.patch('/tasks/:id/intern-status', authorize('intern'), validate(internTaskStatusSchema), internUpdateTaskStatus);
-router.post('/tasks/:id/comments', authorize('admin', 'guide', 'mentor', 'intern'), validate(taskCommentSchema), addTaskComment);
+router.post('/tasks/:id/comments', authorize('guide', 'mentor', 'intern'), validate(taskCommentSchema), addTaskComment);
 router.post('/tasks/:id/progress', authorize('intern'), uploadAttachments.array('attachments', 5), validate(progressUpdateSchema), addTaskProgressUpdate);
 
 // Submissions & Reviews
-router.get('/submissions', authorize('admin', 'guide', 'mentor', 'intern'), listSubmissions);
+router.get('/submissions', authorize('guide', 'mentor', 'intern'), listSubmissions);
 router.post('/tasks/:id/submit', authorize('intern'), uploadAttachments.array('attachments', 5), validate(submissionSchema), submitTaskWork);
-router.post('/submissions/:submissionId/review', authorize('mentor', 'admin'), validate(reviewSubmissionSchema), reviewTaskSubmission);
+router.post('/submissions/:submissionId/review', authorize('mentor', 'guide'), validate(reviewSubmissionSchema), reviewTaskSubmission);
 
 // Daily Work Logs
-router.get('/daily-logs', authorize('admin', 'guide', 'mentor', 'intern'), listDailyLogs);
+router.get('/daily-logs', authorize('guide', 'mentor', 'intern'), listDailyLogs);
 router.post('/daily-logs', authorize('intern'), uploadAttachments.array('attachments', 5), validate(dailyLogSchema), createDailyLog);
 router.patch('/daily-logs/:id', authorize('intern'), uploadAttachments.array('attachments', 5), updateDailyLog);
-router.post('/daily-logs/:id/review', authorize('mentor', 'admin'), validate(reviewDailyLogSchema), reviewDailyLog);
+router.post('/daily-logs/:id/review', authorize('mentor', 'guide'), validate(reviewDailyLogSchema), reviewDailyLog);
 
 // Evaluations & CSV Exports
-router.get('/evaluations', authorize('admin', 'guide', 'mentor', 'intern'), listEvaluations);
-router.post('/evaluations', authorize('mentor', 'admin'), validate(evaluationSchema), createEvaluation);
-router.get('/export/csv', authorize('admin', 'recruiter', 'guide'), exportInternshipReportCsv);
-router.get('/attachments/:fileName', authorize('admin', 'recruiter', 'guide', 'mentor', 'intern'), serveAttachmentFile);
+router.get('/evaluations', authorize('guide', 'mentor', 'intern'), listEvaluations);
+router.post('/evaluations', authorize('mentor', 'guide'), validate(evaluationSchema), createEvaluation);
+router.get('/export/csv', authorize('guide'), exportInternshipReportCsv);
+router.get('/attachments/:fileName', authorize('guide', 'mentor', 'intern'), serveAttachmentFile);
 
 export default router;

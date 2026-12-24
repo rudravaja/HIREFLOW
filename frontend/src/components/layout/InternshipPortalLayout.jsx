@@ -132,7 +132,7 @@ export const InternshipPortalLayout = () => {
       ? 'Intern Workspace'
       : 'Guide & Internship Portal';
 
-  const canReturnToMainAdmin = ['admin', 'recruiter'].includes(user?.role);
+  const canReturnToMainAdmin = false;
 
   const sidebarContent = (
     <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#27272A] dark:bg-[#0C0C0F] dark:text-[#A1A1AA]">

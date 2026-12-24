@@ -230,7 +230,7 @@ export const DailyWorkLogsPage = () => {
               type="button"
               disabled={saveMutation.isPending}
               onClick={() => saveMutation.mutate('Draft')}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               Save as Draft
             </button>
@@ -297,7 +297,7 @@ export const DailyWorkLogsPage = () => {
                     <button
                       type="button"
                       onClick={() => openEdit(log)}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200"
+                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                     >
                       Edit
                     </button>

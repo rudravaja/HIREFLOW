@@ -43,6 +43,11 @@ const loginOtpSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    portal: {
+      type: String,
+      enum: ['main', 'intern_portal'],
+      default: 'main',
+    },
     expiresAt: {
       type: Date,
       default: () => new Date(Date.now() + 15 * 60 * 1000),

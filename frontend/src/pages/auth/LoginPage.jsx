@@ -34,7 +34,7 @@ export const LoginPage = () => {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const res = await login(values);
+      const res = await login({ ...values, portal: 'main' });
       if (res?.requiresOtp) {
         sessionStorage.setItem('hf_login_otp', JSON.stringify(res));
         toast.success(`Verification code sent to ${res.maskedEmail}`);

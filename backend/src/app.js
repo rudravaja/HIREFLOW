@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { authenticate, authorize, requirePortal } from './middleware/auth.js';
 
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -87,22 +88,24 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+const mainPortalOnly = [authenticate, requirePortal('main'), authorize('admin', 'recruiter', 'interviewer')];
+
 app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/departments', departmentRoutes);
-app.use('/api/jobs', jobRoutes);
-app.use('/api/candidates', candidateRoutes);
-app.use('/api/interviews', interviewRoutes);
-app.use('/api/feedback', feedbackRoutes);
-app.use('/api/internships', internshipRoutes);
-app.use('/api/internship-positions', internshipPositionRoutes);
-app.use('/api/employees', employeeRoutes);
-app.use('/api/onboardings', onboardingRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/reports', reportRoutes);
+app.use('/api/users', ...mainPortalOnly, userRoutes);
+app.use('/api/departments', ...mainPortalOnly, departmentRoutes);
+app.use('/api/jobs', ...mainPortalOnly, jobRoutes);
+app.use('/api/candidates', ...mainPortalOnly, candidateRoutes);
+app.use('/api/interviews', ...mainPortalOnly, interviewRoutes);
+app.use('/api/feedback', ...mainPortalOnly, feedbackRoutes);
+app.use('/api/internships', ...mainPortalOnly, internshipRoutes);
+app.use('/api/internship-positions', ...mainPortalOnly, internshipPositionRoutes);
+app.use('/api/employees', ...mainPortalOnly, employeeRoutes);
+app.use('/api/onboardings', ...mainPortalOnly, onboardingRoutes);
+app.use('/api/dashboard', ...mainPortalOnly, dashboardRoutes);
+app.use('/api/reports', ...mainPortalOnly, reportRoutes);
 app.use('/api/notifications', notificationRoutes);
-app.use('/api/activity-logs', activityLogRoutes);
-app.use('/api/settings', settingRoutes);
+app.use('/api/activity-logs', ...mainPortalOnly, activityLogRoutes);
+app.use('/api/settings', ...mainPortalOnly, settingRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/email-verification', emailVerificationRoutes);
 app.use('/api/intern-portal', internPortalRoutes);

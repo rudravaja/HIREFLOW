@@ -101,26 +101,18 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
     status: 'Active',
   });
 
-  const { data: candidates = [] } = useQuery({
-    queryKey: ['portal-candidates-list'],
-    queryFn: async () => (await api.get('/candidates?limit=200')).data.data,
+  const { data: formOpts } = useQuery({
+    queryKey: ['portal-form-options'],
+    queryFn: async () => (await api.get('/intern-portal/form-options')).data.data,
     enabled: addInternOpen,
   });
 
-  const { data: departments = [] } = useQuery({
-    queryKey: ['portal-departments-active'],
-    queryFn: async () => (await api.get('/departments?isActive=true')).data.data,
-    enabled: addInternOpen,
-  });
-
-  const { data: positions = [] } = useQuery({
-    queryKey: ['portal-internship-positions'],
-    queryFn: async () => (await api.get('/internship-positions?isActive=true')).data.data,
-    enabled: addInternOpen,
-  });
+  const candidates = formOpts?.candidates || [];
+  const departments = formOpts?.departments || [];
+  const positions = formOpts?.positions || [];
 
   const createInternMutation = useMutation({
-    mutationFn: (payload) => api.post('/internships', payload),
+    mutationFn: (payload) => api.post('/intern-portal/interns', payload),
     onSuccess: (res) => {
       toast.success('Intern added & account linked');
       setAddInternOpen(false);
@@ -399,7 +391,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
               type="button"
               disabled={exporting === 'interns'}
               onClick={() => handleExportCsv('interns')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <Download className="h-3.5 w-3.5" /> Interns CSV
             </button>
@@ -407,7 +399,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
               type="button"
               disabled={exporting === 'tasks'}
               onClick={() => handleExportCsv('tasks')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <Download className="h-3.5 w-3.5" /> Tasks CSV
             </button>
@@ -415,7 +407,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
               type="button"
               disabled={exporting === 'daily_logs'}
               onClick={() => handleExportCsv('daily_logs')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <Download className="h-3.5 w-3.5" /> Daily Logs CSV
             </button>

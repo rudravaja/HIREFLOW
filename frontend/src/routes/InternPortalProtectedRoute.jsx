@@ -15,16 +15,14 @@ export const InternPortalProtectedRoute = ({ allowedRoles }) => {
     );
   }
 
-  if (!user) {
+  if (!user || user.portal !== 'intern_portal') {
     return <Navigate to="/intern-management" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     if (user.role === 'mentor') return <Navigate to="/intern-management/mentor/dashboard" replace />;
     if (user.role === 'intern') return <Navigate to="/intern-management/intern/dashboard" replace />;
-    if (['guide', 'admin', 'recruiter'].includes(user.role)) {
-      return <Navigate to="/intern-management/guide/dashboard" replace />;
-    }
+    if (user.role === 'guide') return <Navigate to="/intern-management/guide/dashboard" replace />;
     return <Navigate to="/intern-management" replace />;
   }
 

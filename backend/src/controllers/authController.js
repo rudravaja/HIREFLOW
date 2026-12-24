@@ -46,11 +46,12 @@ const maskEmail = (email) => {
   return `${local[0]}${'*'.repeat(Math.min(4, local.length - 2))}${local[local.length - 1]}@${domain}`;
 };
 
-const buildSafeUser = (user) => ({
+const buildSafeUser = (user, portal = 'main') => ({
   _id: user._id,
   name: user.name,
   email: user.email,
   role: user.role,
+  portal,
   departmentId: user.departmentId,
   designation: user.designation,
   avatarUrl: user.avatarUrl || '',
@@ -58,7 +59,14 @@ const buildSafeUser = (user) => ({
   lastLoginAt: user.lastLoginAt,
 });
 
-const issueLoginOtpForUser = async (user) => {
+const MAIN_PORTAL_ROLES = ['admin', 'recruiter', 'interviewer'];
+const INTERN_PORTAL_ROLE_MAP = {
+  guide: ['guide'],
+  mentor: ['mentor'],
+  intern: ['intern'],
+};
+
+const issueLoginOtpForUser = async (user, portal = 'main') => {
   if (!isValidRecipientEmail(user.email)) {
     throw new AppError(
       'Your account email cannot receive verification codes. Please ask an Admin to update your email to a valid address.',
@@ -92,6 +100,7 @@ const issueLoginOtpForUser = async (user) => {
       resendAvailableAt: new Date(now.getTime() + LOGIN_OTP_COOLDOWN_MS),
       attempts: 0,
       consumed: false,
+      portal,
       expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
     }),
   ]);
@@ -119,7 +128,7 @@ const issueLoginOtpForUser = async (user) => {
 };
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password, portalRole } = req.body;
+  const { email, password, portal, portalRole } = req.body;
 
   const user = await User.findOne({ email }).select('+passwordHash').lean();
   if (!user) {
@@ -135,22 +144,26 @@ export const login = asyncHandler(async (req, res) => {
     throw new AppError('Invalid email or password', 401);
   }
 
-  if (portalRole) {
-    const allowedMap = {
-      guide: ['guide', 'admin', 'recruiter'],
-      mentor: ['mentor'],
-      intern: ['intern'],
-    };
-    const allowed = allowedMap[portalRole] || [];
+  const targetPortal = portalRole ? 'intern_portal' : portal || 'main';
+
+  if (targetPortal === 'main') {
+    if (!MAIN_PORTAL_ROLES.includes(user.role)) {
+      throw new AppError(
+        'This account does not have access to the Main Admin Portal. Please use the correct login page.',
+        403
+      );
+    }
+  } else if (targetPortal === 'intern_portal') {
+    const allowed = portalRole ? INTERN_PORTAL_ROLE_MAP[portalRole] || [] : [];
     if (!allowed.includes(user.role)) {
       throw new AppError(
-        `This account (${user.role}) is not authorized for ${portalRole.charAt(0).toUpperCase() + portalRole.slice(1)} Login. Please select the matching role.`,
+        'This account does not have access to the selected Intern Management login. Please use the correct login page.',
         403
       );
     }
   }
 
-  const otpChallenge = await issueLoginOtpForUser(user);
+  const otpChallenge = await issueLoginOtpForUser(user, targetPortal);
 
   return sendSuccess(res, {
     message: 'Verification code sent to your registered email',
@@ -209,10 +222,18 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
   record.consumed = true;
   await record.save();
 
+  const sessionPortal = record.portal || 'main';
+  if (sessionPortal === 'main' && !MAIN_PORTAL_ROLES.includes(user.role)) {
+    throw new AppError('This account does not have access to the Main Admin Portal.', 403);
+  }
+  if (sessionPortal === 'intern_portal' && !['guide', 'mentor', 'intern'].includes(user.role)) {
+    throw new AppError('This account does not have access to the Intern Management Portal.', 403);
+  }
+
   user.lastLoginAt = new Date();
   await user.save();
 
-  const tokens = generateTokens(user);
+  const tokens = generateTokens(user, sessionPortal);
   setAuthCookies(res, tokens);
 
   await recordActivity({
@@ -220,12 +241,12 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
     action: 'LOGIN_OTP_VERIFIED',
     entityType: 'User',
     entityId: user._id,
-    newValue: { role: user.role },
+    newValue: { role: user.role, portal: sessionPortal },
   });
 
   return sendSuccess(res, {
     message: 'Logged in successfully',
-    data: { user: buildSafeUser(user) },
+    data: { user: buildSafeUser(user, sessionPortal) },
   });
 });
 
@@ -251,7 +272,7 @@ export const resendLoginOtp = asyncHandler(async (req, res) => {
     throw new AppError('User account is unavailable or deactivated', 403);
   }
 
-  const nextChallenge = await issueLoginOtpForUser(user);
+  const nextChallenge = await issueLoginOtpForUser(user, existing.portal || 'main');
 
   return sendSuccess(res, {
     message: 'A new verification code has been sent to your email',
@@ -279,12 +300,13 @@ export const refresh = asyncHandler(async (req, res) => {
     throw new AppError('User account unavailable', 401);
   }
 
-  const tokens = generateTokens(user);
+  const sessionPortal = decoded.portal || 'main';
+  const tokens = generateTokens(user, sessionPortal);
   setAuthCookies(res, tokens);
 
   return sendSuccess(res, {
     message: 'Token refreshed',
-    data: { user },
+    data: { user: buildSafeUser(user, sessionPortal) },
   });
 });
 

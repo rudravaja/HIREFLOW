@@ -63,6 +63,7 @@
 
   input, select, textarea, button {
     font-family: inherit;
+    text-rendering: auto;
   }
 
   code, pre, .font-mono {

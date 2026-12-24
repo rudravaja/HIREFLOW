@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Briefcase,
@@ -29,21 +29,34 @@ export const CareersPage = () => {
   const [type, setType] = useState('all');
   const [departmentId, setDepartmentId] = useState('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['public-departments'],
     queryFn: async () => (await api.get('/public/departments')).data.data,
   });
 
-  const { data: jobs = [], isLoading } = useQuery({
-    queryKey: ['public-jobs', { type, departmentId, search }],
-    queryFn: async () => {
+  const {
+    data: jobs = [],
+    isLoading,
+    isFetching,
+  } = useQuery({
+    queryKey: ['public-jobs', { type, departmentId, search: debouncedSearch }],
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (type !== 'all') params.set('type', type);
       if (departmentId) params.set('departmentId', departmentId);
-      if (search.trim()) params.set('search', search.trim());
-      return (await api.get(`/public/jobs?${params.toString()}`)).data.data;
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      return (await api.get(`/public/jobs?${params.toString()}`, { signal })).data.data;
     },
+    placeholderData: keepPreviousData,
   });
 
   return (
@@ -130,8 +143,11 @@ export const CareersPage = () => {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="Search role, skill, location..."
-                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm leading-normal text-slate-800 placeholder-slate-400 transition-colors duration-150 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 
@@ -158,7 +174,7 @@ export const CareersPage = () => {
               />
             ))}
           </div>
-        ) : jobs.length === 0 ? (
+        ) : !isFetching && jobs.length === 0 ? (
           <div className="rounded-xl border border-slate-200/80 bg-white px-6 py-14 text-center dark:border-[#27272A] dark:bg-[#121215]">
             <Briefcase className="mx-auto h-10 w-10 text-slate-300 dark:text-[#52525B]" />
             <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">

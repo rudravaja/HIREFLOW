@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
+import { useParticleAnimation } from '../../hooks/useParticleAnimation';
 import { Select } from '../../components/common/Select';
 import { ResumeDropzone } from '../../components/common/ResumeDropzone';
 
@@ -47,6 +48,7 @@ const applySchema = z.object({
 export const ApplyPage = () => {
   const { jobId } = useParams();
   const { theme, toggleTheme } = useTheme();
+  const { triggerParticles, isAnimating: isSuccessAnimating, ParticleOverlay } = useParticleAnimation();
   const [resumeFile, setResumeFile] = useState(null);
   const [fileError, setFileError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
@@ -216,10 +218,15 @@ export const ApplyPage = () => {
       ).data;
     },
     onSuccess: (res) => {
-      setConfirmation(res.data);
-      toast.success('Application submitted successfully!');
       reset();
       setResumeFile(null);
+      triggerParticles({
+        mode: 'success',
+        onMidpoint: () => {
+          setConfirmation(res.data);
+          toast.success('Application Submitted Successfully!');
+        },
+      });
     },
     onError: (err) => {
       toast.error(getErrorMessage(err, err.message || 'Failed to submit application'));
@@ -227,6 +234,7 @@ export const ApplyPage = () => {
   });
 
   const onSubmit = (values) => {
+    if (submitMutation.isPending || isSuccessAnimating) return;
     if (!isEmailVerified) {
       toast.error('Please verify your email address with the 6-digit OTP before submitting.');
       return;
@@ -294,20 +302,28 @@ export const ApplyPage = () => {
           </div>
         ) : confirmation ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-[#27272A] dark:bg-[#121215]"
+            initial={{ opacity: 0, scale: 0.94, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto max-w-xl rounded-2xl border border-emerald-200/80 bg-white p-8 text-center shadow-lg dark:border-emerald-500/25 dark:bg-[#121215]"
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-[#34D399]/15 dark:text-[#34D399]">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-            <h1 className="mt-4 text-2xl font-semibold text-slate-900 dark:text-[#F1F5F9]">
-              Application Received!
+            <motion.div
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.1, type: 'spring', stiffness: 260, damping: 18 }}
+              className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-500/10 dark:bg-[#34D399]/15 dark:text-[#34D399] dark:ring-[#34D399]/15"
+            >
+              <CheckCircle2 className="h-9 w-9" />
+            </motion.div>
+            <h1 className="mt-5 text-2xl font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              Application Submitted Successfully!
             </h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-[#A1A1AA]">
-              Thank you, <strong className="text-slate-900 dark:text-[#F1F5F9]">{confirmation.fullName}</strong>.
-              Your {confirmation.applicationType.toLowerCase()} application for{' '}
-              <strong className="text-slate-900 dark:text-[#F1F5F9]">{confirmation.jobTitle}</strong> ({confirmation.departmentName}) has been submitted.
+              Your application has been received. Our recruitment team will review your application and contact you regarding the next steps.
+            </p>
+            <p className="mt-3 text-xs text-slate-500 dark:text-[#71717A]">
+              Applicant: <strong className="text-slate-800 dark:text-[#F1F5F9]">{confirmation.fullName}</strong> ·{' '}
+              <strong className="text-slate-800 dark:text-[#F1F5F9]">{confirmation.jobTitle}</strong> ({confirmation.departmentName})
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -700,6 +716,7 @@ export const ApplyPage = () => {
           </div>
         )}
       </main>
+      {ParticleOverlay}
     </div>
   );
 };

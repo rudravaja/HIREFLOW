@@ -25,7 +25,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useInternPortalTheme } from '../../context/InternPortalThemeContext';
+import { useTheme } from '../../context/ThemeContext';
 import { NotificationDropdown } from './NotificationDropdown';
 import { UserAvatar } from '../common/UserAvatar';
 import { StatusBadge } from '../common/StatusBadge';
@@ -97,7 +97,7 @@ const INTERN_SECTIONS = [
 
 export const InternshipPortalLayout = () => {
   const { user, logout } = useAuth();
-  const { theme, toggleInternTheme, isAnimating } = useInternPortalTheme();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -272,9 +272,8 @@ export const InternshipPortalLayout = () => {
 
             <button
               type="button"
-              disabled={isAnimating}
-              onClick={toggleInternTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 disabled:opacity-60 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
+              onClick={(e) => toggleTheme(e)}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}

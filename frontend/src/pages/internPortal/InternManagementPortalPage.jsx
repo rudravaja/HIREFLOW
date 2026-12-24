@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Shield, Users, GraduationCap, ArrowRight, Sun, Moon, ArrowLeft } from 'lucide-react';
-import { useInternPortalTheme } from '../../context/InternPortalThemeContext';
+import { useTheme } from '../../context/ThemeContext';
 
 const ROLE_CARDS = [
   {
@@ -39,7 +39,7 @@ const ROLE_CARDS = [
 ];
 
 export const InternManagementPortalPage = () => {
-  const { theme, toggleInternTheme, isAnimating } = useInternPortalTheme();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#09090B] dark:text-[#F1F5F9]">
@@ -67,10 +67,9 @@ export const InternManagementPortalPage = () => {
             </Link>
             <button
               type="button"
-              disabled={isAnimating}
-              onClick={toggleInternTheme}
+              onClick={(e) => toggleTheme(e)}
               aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>

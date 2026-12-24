@@ -18,7 +18,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useInternPortalTheme } from '../../context/InternPortalThemeContext';
+import { useTheme } from '../../context/ThemeContext';
 import { getErrorMessage } from '../../services/api';
 
 const ROLE_CONFIG = {
@@ -49,7 +49,7 @@ export const InternManagementLoginPage = () => {
   const { portalRole } = useParams();
   const navigate = useNavigate();
   const { login, verifyLoginOtp, resendLoginOtp } = useAuth();
-  const { theme, toggleInternTheme, isAnimating } = useInternPortalTheme();
+  const { theme, toggleTheme } = useTheme();
 
   const config = ROLE_CONFIG[portalRole];
   const [email, setEmail] = useState('');
@@ -176,10 +176,9 @@ export const InternManagementLoginPage = () => {
     <div className="relative flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#09090B]">
       <button
         type="button"
-        disabled={isAnimating}
-        onClick={toggleInternTheme}
+        onClick={(e) => toggleTheme(e)}
         aria-label="Toggle theme"
-        className="fixed right-5 top-5 flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
+        className="fixed right-5 top-5 flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
       >
         {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>

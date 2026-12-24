@@ -3,8 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { InternPortalThemeProvider } from './context/InternPortalThemeContext';
-import { Outlet } from 'react-router-dom';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { InternPortalProtectedRoute } from './routes/InternPortalProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
@@ -52,14 +50,6 @@ function HomeRedirect() {
   return <DashboardPage />;
 }
 
-function InternPortalThemeScope() {
-  return (
-    <InternPortalThemeProvider>
-      <Outlet />
-    </InternPortalThemeProvider>
-  );
-}
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -82,13 +72,12 @@ export function App() {
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/apply/:jobId" element={<ApplyPage />} />
 
-              {/* Separate Intern Management System (Scoped Particle Theme Transition) */}
-              <Route element={<InternPortalThemeScope />}>
-                <Route path="/intern-management" element={<InternManagementPortalPage />} />
-                <Route path="/intern-management/login/:portalRole" element={<InternManagementLoginPage />} />
+              {/* Separate Intern Management System */}
+              <Route path="/intern-management" element={<InternManagementPortalPage />} />
+              <Route path="/intern-management/login/:portalRole" element={<InternManagementLoginPage />} />
 
-                {/* Protected Intern Management Portals */}
-                <Route element={<InternshipPortalLayout />}>
+              {/* Protected Intern Management Portals */}
+              <Route element={<InternshipPortalLayout />}>
                 {/* Guide Portal */}
                 <Route element={<InternPortalProtectedRoute allowedRoles={['guide', 'admin', 'recruiter']} />}>
                   <Route path="/intern-management/guide/dashboard" element={<AdminInternshipWorkspacePage defaultSection="overview" />} />
@@ -126,7 +115,6 @@ export function App() {
                   <Route path="/intern-management/intern/submissions" element={<SubmissionsReviewsPage />} />
                   <Route path="/intern-management/intern/feedback" element={<EvaluationsPage />} />
                 </Route>
-              </Route>
               </Route>
 
               <Route element={<ProtectedRoute />}>

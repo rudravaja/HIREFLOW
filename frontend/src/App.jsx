@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
@@ -25,6 +25,21 @@ import { ActivityLogsPage } from './pages/reports/ActivityLogsPage';
 import { UsersPage } from './pages/settings/UsersPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import { ProfilePage } from './pages/settings/ProfilePage';
+import { MentorDashboardPage } from './pages/internPortal/MentorDashboardPage';
+import { InternDashboardPage } from './pages/internPortal/InternDashboardPage';
+import { AdminInternshipWorkspacePage } from './pages/internPortal/AdminInternshipWorkspacePage';
+import { InternFullProfilePage } from './pages/internPortal/InternFullProfilePage';
+import { InternTasksPage } from './pages/internPortal/InternTasksPage';
+import { InternTaskDetailPage } from './pages/internPortal/InternTaskDetailPage';
+import { DailyWorkLogsPage } from './pages/internPortal/DailyWorkLogsPage';
+import { AttendancePage } from './pages/internPortal/AttendancePage';
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'mentor') return <Navigate to="/mentor" replace />;
+  if (user?.role === 'intern') return <Navigate to="/intern" replace />;
+  return <DashboardPage />;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,12 +65,32 @@ export function App() {
 
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
-                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/" element={<HomeRedirect />} />
                   <Route path="/candidates" element={<CandidatesPage />} />
                   <Route path="/candidates/:id" element={<CandidateDetailPage />} />
                   <Route path="/jobs" element={<JobsPage />} />
                   <Route path="/interviews" element={<InterviewsPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
+
+                  {/* Mentor & Intern Task Management Workspace */}
+                  <Route element={<ProtectedRoute allowedRoles={['mentor', 'admin']} />}>
+                    <Route path="/mentor" element={<MentorDashboardPage />} />
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={['intern']} />}>
+                    <Route path="/intern" element={<InternDashboardPage />} />
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter']} />}>
+                    <Route path="/internship-workspace" element={<AdminInternshipWorkspacePage />} />
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter', 'mentor']} />}>
+                    <Route path="/internship-workspace/:internshipId" element={<InternFullProfilePage />} />
+                  </Route>
+                  <Route element={<ProtectedRoute allowedRoles={['admin', 'mentor', 'intern']} />}>
+                    <Route path="/intern-tasks" element={<InternTasksPage />} />
+                    <Route path="/intern-tasks/:id" element={<InternTaskDetailPage />} />
+                    <Route path="/daily-logs" element={<DailyWorkLogsPage />} />
+                    <Route path="/attendance" element={<AttendancePage />} />
+                  </Route>
 
                   {/* Admin & Recruiter Routes */}
                   <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter']} />}>

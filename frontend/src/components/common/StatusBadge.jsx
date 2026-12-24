@@ -55,6 +55,7 @@ const STATUS_STYLES = {
   admin: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   recruiter: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
   interviewer: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  guide: 'bg-purple-50 text-purple-700 dark:bg-[#A78BFA]/15 dark:text-[#A78BFA]',
   mentor: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
   intern: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
 

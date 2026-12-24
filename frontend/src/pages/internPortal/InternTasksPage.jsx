@@ -19,7 +19,12 @@ export const InternTasksPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const canAssign = ['admin', 'mentor'].includes(user?.role);
-  const taskBase = user?.role === 'intern' ? '/intern/tasks' : user?.role === 'mentor' ? '/mentor/tasks' : '/internship-portal/tasks';
+  const taskBase =
+    user?.role === 'intern'
+      ? '/intern-management/intern/tasks'
+      : user?.role === 'mentor'
+      ? '/intern-management/mentor/tasks'
+      : '/intern-management/guide/tasks';
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');

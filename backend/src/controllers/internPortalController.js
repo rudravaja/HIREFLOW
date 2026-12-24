@@ -83,7 +83,7 @@ async function resolveInternInternship(user) {
 
 function assertInternshipAccess(user, internship) {
   if (!internship) throw new AppError('Internship record not found', 404);
-  if (user.role === 'admin' || user.role === 'recruiter') return;
+  if (['admin', 'recruiter', 'guide'].includes(user.role)) return;
   if (user.role === 'mentor') {
     if (String(internship.mentorId?._id || internship.mentorId) !== String(user._id)) {
       throw new AppError('Access denied: this intern is not assigned to you', 403);

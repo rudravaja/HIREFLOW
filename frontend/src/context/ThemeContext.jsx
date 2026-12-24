@@ -170,6 +170,11 @@ export const ThemeProvider = ({ children }) => {
     });
   };
 
+  const setThemeDirect = (nextMode) => {
+    if (!['light', 'dark', 'system'].includes(nextMode)) return;
+    setThemeModeState(nextMode);
+  };
+
   const setThemeMode = (nextMode) => {
     if (!['light', 'dark', 'system'].includes(nextMode)) return;
     applyThemeWithAlternatingReveal(() => nextMode);
@@ -188,6 +193,7 @@ export const ThemeProvider = ({ children }) => {
         theme: resolvedTheme,
         themeMode,
         setThemeMode,
+        setThemeDirect,
         toggleTheme,
       }}
     >

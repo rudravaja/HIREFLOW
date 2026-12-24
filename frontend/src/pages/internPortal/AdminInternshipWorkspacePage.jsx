@@ -324,7 +324,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/internship-portal/interns/${row._id}`)}
+            onClick={() => navigate(`/intern-management/guide/interns/${row._id}`)}
             className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700"
           >
             <Eye className="h-3.5 w-3.5" /> Profile
@@ -517,7 +517,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
           <DataTable
             columns={internColumns}
             data={filteredInterns}
-            onRowClick={(row) => navigate(`/internship-portal/interns/${row._id}`)}
+            onRowClick={(row) => navigate(`/intern-management/guide/interns/${row._id}`)}
             emptyMessage="No interns match your filters."
           />
         </div>

@@ -43,7 +43,14 @@ export const VerifyOtpPage = () => {
   }, [cooldown]);
 
   if (user) {
-    const dest = user.role === 'mentor' ? '/mentor' : user.role === 'intern' ? '/intern' : '/';
+    const dest =
+      user.role === 'mentor'
+        ? '/intern-management/mentor/dashboard'
+        : user.role === 'intern'
+        ? '/intern-management/intern/dashboard'
+        : user.role === 'guide'
+        ? '/intern-management/guide/dashboard'
+        : '/';
     return <Navigate to={dest} replace />;
   }
 
@@ -134,7 +141,14 @@ export const VerifyOtpPage = () => {
       });
       sessionStorage.removeItem('hf_login_otp');
       toast.success(`Welcome back, ${verifiedUser.name}`);
-      const dest = verifiedUser.role === 'mentor' ? '/mentor' : verifiedUser.role === 'intern' ? '/intern' : '/';
+      const dest =
+        verifiedUser.role === 'mentor'
+          ? '/intern-management/mentor/dashboard'
+          : verifiedUser.role === 'intern'
+          ? '/intern-management/intern/dashboard'
+          : verifiedUser.role === 'guide'
+          ? '/intern-management/guide/dashboard'
+          : '/';
       navigate(dest, { replace: true });
     } catch (err) {
       const msg = getErrorMessage(err, 'Invalid or expired verification code');

@@ -25,7 +25,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
+import { useInternPortalTheme } from '../../context/InternPortalThemeContext';
 import { NotificationDropdown } from './NotificationDropdown';
 import { UserAvatar } from '../common/UserAvatar';
 import { StatusBadge } from '../common/StatusBadge';
@@ -33,37 +33,37 @@ import { StatusBadge } from '../common/StatusBadge';
 const ADMIN_SECTIONS = [
   {
     title: 'Overview',
-    items: [{ to: '/internship-portal', label: 'Internship Overview', icon: Layers, end: true }],
+    items: [{ to: '/intern-management/guide/dashboard', label: 'Guide Dashboard', icon: Layers, end: true }],
   },
   {
     title: 'Intern Management',
-    items: [{ to: '/internship-portal/interns', label: 'Intern Directory', icon: GraduationCap }],
+    items: [{ to: '/intern-management/guide/interns', label: 'Intern Directory', icon: GraduationCap }],
   },
   {
     title: 'Mentor Management',
     items: [
-      { to: '/internship-portal/mentors', label: 'Mentor Directory & Workload', icon: Users },
-      { to: '/internship-portal/assignments', label: 'Mentor Assignments', icon: UserPlus },
+      { to: '/intern-management/guide/mentors', label: 'Mentor Directory & Workload', icon: Users },
+      { to: '/intern-management/guide/assignments', label: 'Mentor Assignments', icon: UserPlus },
     ],
   },
   {
     title: 'Task Management',
-    items: [{ to: '/internship-portal/tasks', label: 'All Tasks', icon: ClipboardCheck }],
+    items: [{ to: '/intern-management/guide/tasks', label: 'Task Completion Reports', icon: ClipboardCheck }],
   },
   {
     title: 'Daily Reporting',
     items: [
-      { to: '/internship-portal/reports', label: 'Daily Work Logs', icon: BookOpen },
-      { to: '/internship-portal/submissions', label: 'Work Submissions', icon: FileCheck2 },
+      { to: '/intern-management/guide/reports', label: 'Daily Work Logs', icon: BookOpen },
+      { to: '/intern-management/guide/submissions', label: 'Work Submissions', icon: FileCheck2 },
     ],
   },
   {
     title: 'Performance & Analytics',
-    items: [{ to: '/internship-portal/performance', label: 'Performance & Reports', icon: BarChart3 }],
+    items: [{ to: '/intern-management/guide/performance', label: 'Performance Analytics', icon: BarChart3 }],
   },
   {
     title: 'Notifications & Activity',
-    items: [{ to: '/internship-portal/activity', label: 'Activity & Alerts', icon: Bell }],
+    items: [{ to: '/intern-management/guide/activity', label: 'Activity & Alerts', icon: Bell }],
   },
 ];
 
@@ -71,12 +71,12 @@ const MENTOR_SECTIONS = [
   {
     title: 'Mentor Portal',
     items: [
-      { to: '/mentor', label: 'Mentor Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/mentor/interns', label: 'My Interns', icon: Users },
-      { to: '/mentor/tasks', label: 'My Tasks', icon: ClipboardCheck },
-      { to: '/mentor/reviews', label: 'Task Reviews', icon: FileCheck2 },
-      { to: '/mentor/reports', label: 'Daily Work Logs', icon: BookOpen },
-      { to: '/mentor/evaluations', label: 'Performance Evaluations', icon: Award },
+      { to: '/intern-management/mentor/dashboard', label: 'Mentor Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/intern-management/mentor/interns', label: 'My Interns', icon: Users },
+      { to: '/intern-management/mentor/tasks', label: 'My Tasks', icon: ClipboardCheck },
+      { to: '/intern-management/mentor/reviews', label: 'Task Reviews', icon: FileCheck2 },
+      { to: '/intern-management/mentor/reports', label: 'Daily Work Logs', icon: BookOpen },
+      { to: '/intern-management/mentor/evaluations', label: 'Performance Evaluations', icon: Award },
     ],
   },
 ];
@@ -85,19 +85,19 @@ const INTERN_SECTIONS = [
   {
     title: 'Intern Workspace',
     items: [
-      { to: '/intern', label: 'Intern Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/intern/mentor', label: 'My Mentor', icon: UserCheck },
-      { to: '/intern/tasks', label: 'My Tasks', icon: ClipboardCheck },
-      { to: '/intern/reports', label: 'Daily Work Logs', icon: BookOpen },
-      { to: '/intern/submissions', label: 'My Submissions', icon: FileCheck2 },
-      { to: '/intern/feedback', label: 'My Feedback', icon: MessageSquare },
+      { to: '/intern-management/intern/dashboard', label: 'Intern Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/intern-management/intern/mentor', label: 'My Mentor', icon: UserCheck },
+      { to: '/intern-management/intern/tasks', label: 'My Tasks', icon: ClipboardCheck },
+      { to: '/intern-management/intern/reports', label: 'Daily Work Logs', icon: BookOpen },
+      { to: '/intern-management/intern/submissions', label: 'My Submissions', icon: FileCheck2 },
+      { to: '/intern-management/intern/feedback', label: 'My Feedback', icon: MessageSquare },
     ],
   },
 ];
 
 export const InternshipPortalLayout = () => {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleInternTheme, isAnimating } = useInternPortalTheme();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -120,12 +120,17 @@ export const InternshipPortalLayout = () => {
       ? INTERN_SECTIONS
       : ADMIN_SECTIONS;
 
+  const handlePortalLogout = async () => {
+    await logout();
+    navigate('/intern-management', { replace: true });
+  };
+
   const portalTitle =
     user?.role === 'mentor'
       ? 'Mentor Portal'
       : user?.role === 'intern'
       ? 'Intern Workspace'
-      : 'Internship Management Portal';
+      : 'Guide & Internship Portal';
 
   const canReturnToMainAdmin = ['admin', 'recruiter'].includes(user?.role);
 
@@ -210,7 +215,7 @@ export const InternshipPortalLayout = () => {
           </div>
           <button
             type="button"
-            onClick={logout}
+            onClick={handlePortalLogout}
             title="Sign out"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-rose-600 dark:hover:bg-zinc-800"
           >
@@ -267,8 +272,9 @@ export const InternshipPortalLayout = () => {
 
             <button
               type="button"
-              onClick={(e) => toggleTheme(e)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
+              disabled={isAnimating}
+              onClick={toggleInternTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 disabled:opacity-60 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -313,7 +319,7 @@ export const InternshipPortalLayout = () => {
                   )}
                   <button
                     type="button"
-                    onClick={logout}
+                    onClick={handlePortalLogout}
                     className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                   >
                     <LogOut className="h-3.5 w-3.5" /> Sign Out

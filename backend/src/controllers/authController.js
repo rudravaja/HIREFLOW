@@ -119,7 +119,7 @@ const issueLoginOtpForUser = async (user) => {
 };
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, portalRole } = req.body;
 
   const user = await User.findOne({ email }).select('+passwordHash').lean();
   if (!user) {
@@ -133,6 +133,21 @@ export const login = asyncHandler(async (req, res) => {
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
     throw new AppError('Invalid email or password', 401);
+  }
+
+  if (portalRole) {
+    const allowedMap = {
+      guide: ['guide', 'admin', 'recruiter'],
+      mentor: ['mentor'],
+      intern: ['intern'],
+    };
+    const allowed = allowedMap[portalRole] || [];
+    if (!allowed.includes(user.role)) {
+      throw new AppError(
+        `This account (${user.role}) is not authorized for ${portalRole.charAt(0).toUpperCase() + portalRole.slice(1)} Login. Please select the matching role.`,
+        403
+      );
+    }
   }
 
   const otpChallenge = await issueLoginOtpForUser(user);

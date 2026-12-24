@@ -53,14 +53,14 @@ export const InternDashboardPage = () => {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => navigate('/intern/tasks')}
+              onClick={() => navigate('/intern-management/intern/tasks')}
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
             >
               <ClipboardList className="h-4 w-4" /> My Tasks
             </button>
             <button
               type="button"
-              onClick={() => navigate('/intern/reports')}
+              onClick={() => navigate('/intern-management/intern/reports')}
               className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
             >
               <BookOpen className="h-4 w-4" /> Write Daily Work Log
@@ -71,7 +71,7 @@ export const InternDashboardPage = () => {
 
       {internship && (
         <div
-          onClick={() => navigate('/intern/mentor')}
+          onClick={() => navigate('/intern-management/intern/mentor')}
           className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-indigo-500/40 dark:border-[#27272A] dark:bg-[#121215]"
         >
           <div className="flex items-center gap-3">
@@ -91,19 +91,19 @@ export const InternDashboardPage = () => {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <DashboardCard title="Total Tasks" value={k.totalAssignedTasks ?? 0} icon={ClipboardList} accentColor="indigo" onClick={() => navigate('/intern/tasks')} />
-        <DashboardCard title="Pending" value={k.pendingTasks ?? 0} icon={Clock} accentColor="amber" onClick={() => navigate('/intern/tasks')} />
-        <DashboardCard title="In Progress" value={k.inProgressTasks ?? 0} icon={Send} accentColor="sky" onClick={() => navigate('/intern/tasks')} />
-        <DashboardCard title="Submitted" value={k.submittedTasks ?? 0} icon={BookOpen} accentColor="violet" onClick={() => navigate('/intern/submissions')} />
-        <DashboardCard title="Completed" value={k.completedTasks ?? 0} icon={CheckCircle2} accentColor="emerald" onClick={() => navigate('/intern/tasks')} />
-        <DashboardCard title="Overdue" value={k.overdueTasks ?? 0} icon={AlertTriangle} accentColor="rose" onClick={() => navigate('/intern/tasks')} />
+        <DashboardCard title="Total Tasks" value={k.totalAssignedTasks ?? 0} icon={ClipboardList} accentColor="indigo" onClick={() => navigate('/intern-management/intern/tasks')} />
+        <DashboardCard title="Pending" value={k.pendingTasks ?? 0} icon={Clock} accentColor="amber" onClick={() => navigate('/intern-management/intern/tasks')} />
+        <DashboardCard title="In Progress" value={k.inProgressTasks ?? 0} icon={Send} accentColor="sky" onClick={() => navigate('/intern-management/intern/tasks')} />
+        <DashboardCard title="Submitted" value={k.submittedTasks ?? 0} icon={BookOpen} accentColor="violet" onClick={() => navigate('/intern-management/intern/submissions')} />
+        <DashboardCard title="Completed" value={k.completedTasks ?? 0} icon={CheckCircle2} accentColor="emerald" onClick={() => navigate('/intern-management/intern/tasks')} />
+        <DashboardCard title="Overdue" value={k.overdueTasks ?? 0} icon={AlertTriangle} accentColor="rose" onClick={() => navigate('/intern-management/intern/tasks')} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215]">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Upcoming Deadlines</h2>
-            <button type="button" onClick={() => navigate('/intern/tasks')} className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]">
+            <button type="button" onClick={() => navigate('/intern-management/intern/tasks')} className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]">
               View all tasks
             </button>
           </div>
@@ -114,7 +114,7 @@ export const InternDashboardPage = () => {
               {upcomingDeadlines.map((t) => (
                 <div
                   key={t._id}
-                  onClick={() => navigate(`/intern/tasks/${t._id}`)}
+                  onClick={() => navigate(`/intern-management/intern/tasks/${t._id}`)}
                   className="flex cursor-pointer items-center justify-between py-3 transition hover:bg-slate-50/70 dark:hover:bg-[#18181B]/60"
                 >
                   <div>
@@ -135,7 +135,7 @@ export const InternDashboardPage = () => {
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215]">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Recent Mentor Feedback</h2>
-            <button type="button" onClick={() => navigate('/intern/feedback')} className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]">
+            <button type="button" onClick={() => navigate('/intern-management/intern/feedback')} className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]">
               All feedback
             </button>
           </div>

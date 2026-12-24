@@ -25,7 +25,11 @@ export const SubmissionsReviewsPage = () => {
   });
 
   const isIntern = user?.role === 'intern';
-  const taskBase = isIntern ? '/intern/tasks' : user?.role === 'mentor' ? '/mentor/tasks' : '/internship-portal/tasks';
+  const taskBase = isIntern
+    ? '/intern-management/intern/tasks'
+    : user?.role === 'mentor'
+    ? '/intern-management/mentor/tasks'
+    : '/intern-management/guide/tasks';
 
   return (
     <div className="space-y-6">

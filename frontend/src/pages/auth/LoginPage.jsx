@@ -43,7 +43,14 @@ export const LoginPage = () => {
       }
       if (res?.user) {
         toast.success(`Welcome back, ${res.user.name}`);
-        const dest = res.user.role === 'mentor' ? '/mentor' : res.user.role === 'intern' ? '/intern' : '/';
+        const dest =
+          res.user.role === 'mentor'
+            ? '/intern-management/mentor/dashboard'
+            : res.user.role === 'intern'
+            ? '/intern-management/intern/dashboard'
+            : res.user.role === 'guide'
+            ? '/intern-management/guide/dashboard'
+            : '/';
         navigate(dest, { replace: true });
       }
     } catch (err) {

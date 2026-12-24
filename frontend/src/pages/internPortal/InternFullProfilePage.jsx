@@ -221,7 +221,13 @@ export const InternFullProfilePage = () => {
               {tasks.map((t) => (
                 <div
                   key={t._id}
-                  onClick={() => navigate(user?.role === 'mentor' ? `/mentor/tasks/${t._id}` : `/internship-portal/tasks/${t._id}`)}
+                  onClick={() =>
+                    navigate(
+                      user?.role === 'mentor'
+                        ? `/intern-management/mentor/tasks/${t._id}`
+                        : `/intern-management/guide/tasks/${t._id}`
+                    )
+                  }
                   className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 p-3 hover:border-indigo-500/40 dark:border-zinc-800"
                 >
                   <div>

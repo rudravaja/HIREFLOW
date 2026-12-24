@@ -191,10 +191,10 @@ export const DashboardPage = () => {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href="/internship-portal"
+              href="/intern-management"
               target="_blank"
               rel="noreferrer"
-              title="Manage company interns, mentors, assigned tasks, daily work reports, submissions, and internship performance."
+              title="Open the separate Intern Management Login Portal"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
             >
               <GraduationCap className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Intern Management

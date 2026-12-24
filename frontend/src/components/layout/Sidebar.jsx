@@ -13,9 +13,11 @@ import {
   ShieldCheck,
   Settings,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
   X,
+  ClipboardCheck,
+  BookOpen,
+  CalendarCheck2,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
@@ -26,6 +28,8 @@ const NAV_SECTIONS = [
     title: 'Overview',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
+      { to: '/mentor', label: 'Mentor Dashboard', icon: LayoutDashboard, roles: ['mentor'] },
+      { to: '/intern', label: 'Intern Dashboard', icon: LayoutDashboard, roles: ['intern'] },
     ],
   },
   {
@@ -35,6 +39,15 @@ const NAV_SECTIONS = [
       { to: '/pipeline', label: 'Pipeline', icon: Kanban, roles: ['admin', 'recruiter'] },
       { to: '/jobs', label: 'Jobs', icon: Briefcase, roles: ['admin', 'recruiter', 'interviewer'] },
       { to: '/interviews', label: 'Interviews', icon: CalendarClock, roles: ['admin', 'recruiter', 'interviewer'] },
+    ],
+  },
+  {
+    title: 'Internship & Tasks',
+    items: [
+      { to: '/internship-workspace', label: 'Internship Hub', icon: Layers, roles: ['admin', 'recruiter'] },
+      { to: '/intern-tasks', label: 'Intern Tasks', icon: ClipboardCheck, roles: ['admin', 'mentor', 'intern'] },
+      { to: '/daily-logs', label: 'Daily Work Logs', icon: BookOpen, roles: ['admin', 'mentor', 'intern'] },
+      { to: '/attendance', label: 'Attendance', icon: CalendarCheck2, roles: ['admin', 'mentor', 'intern'] },
     ],
   },
   {

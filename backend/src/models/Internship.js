@@ -32,6 +32,12 @@ const internshipSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    internUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     startDate: {
       type: Date,
       required: true,

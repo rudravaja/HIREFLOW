@@ -20,9 +20,13 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['interview', 'internship', 'onboarding', 'recruitment', 'system'],
+      enum: ['interview', 'internship', 'onboarding', 'recruitment', 'task', 'daily_log', 'system'],
       default: 'system',
       index: true,
+    },
+    link: {
+      type: String,
+      default: '',
     },
     isRead: {
       type: Boolean,

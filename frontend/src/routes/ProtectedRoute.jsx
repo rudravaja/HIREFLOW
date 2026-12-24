@@ -20,9 +20,7 @@ export const ProtectedRoute = ({ allowedRoles }) => {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const fallback =
-      user.role === 'mentor' ? '/mentor' : user.role === 'intern' ? '/intern' : '/';
-    return <Navigate to={fallback} replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <Outlet />;

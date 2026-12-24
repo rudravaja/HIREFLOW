@@ -35,31 +35,6 @@ const STATUS_STYLES = {
   admin: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   recruiter: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
   interviewer: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
-  mentor: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
-  intern: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
-
-  // Intern Tasks & Priorities
-  Assigned: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
-  Accepted: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
-  'Submitted for Review': 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
-  'Revision Requested': 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
-  Resubmitted: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
-  Approved: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
-  Overdue: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
-  Low: 'bg-slate-100 text-slate-600 dark:bg-[#18181B] dark:text-[#A1A1AA]',
-  Medium: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
-  High: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
-  Urgent: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
-
-  // Daily Logs & Attendance
-  Draft: 'bg-slate-100 text-slate-600 dark:bg-[#18181B] dark:text-[#A1A1AA]',
-  Submitted: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
-  Reviewed: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
-  Present: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
-  Absent: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
-  'Half Day': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
-  Leave: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
-  Holiday: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
 
   // Application Sources
   'Applied Online':

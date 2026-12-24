@@ -8,7 +8,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const LOCAL_RESUMES_DIR = path.resolve(__dirname, '../../uploads/resumes');
 const LOCAL_AVATARS_DIR = path.resolve(__dirname, '../../uploads/avatars');
-const LOCAL_ATTACHMENTS_DIR = path.resolve(__dirname, '../../uploads/attachments');
 
 export const uploadResumeFile = async (file) => {
   if (!file) return null;
@@ -146,53 +145,6 @@ export const uploadAvatarFile = async (file) => {
     url: `/api/auth/avatar-file/${uniqueName}`,
     publicId: uniqueName,
   };
-};
-
-export const uploadAttachmentFile = async (file) => {
-  if (!file) return null;
-
-  if (isCloudinaryConfigured) {
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder: 'hireflow/attachments',
-          resource_type: 'raw',
-        },
-        (error, res) => {
-          if (error) reject(error);
-          else resolve(res);
-        }
-      );
-      stream.end(file.buffer);
-    });
-
-    return {
-      url: result.secure_url,
-      publicId: result.public_id,
-      originalName: file.originalname,
-      mimeType: file.mimetype,
-      size: file.size,
-    };
-  }
-
-  await fs.mkdir(LOCAL_ATTACHMENTS_DIR, { recursive: true });
-  const ext = path.extname(file.originalname).toLowerCase() || '.bin';
-  const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-  const filePath = path.join(LOCAL_ATTACHMENTS_DIR, uniqueName);
-  await fs.writeFile(filePath, file.buffer);
-
-  return {
-    url: `/api/intern-portal/attachments/${uniqueName}`,
-    publicId: uniqueName,
-    originalName: file.originalname,
-    mimeType: file.mimetype,
-    size: file.size,
-  };
-};
-
-export const getLocalAttachmentPath = (fileName) => {
-  const safeName = path.basename(fileName);
-  return path.join(LOCAL_ATTACHMENTS_DIR, safeName);
 };
 
 export const getLocalAvatarPath = (fileName) => {

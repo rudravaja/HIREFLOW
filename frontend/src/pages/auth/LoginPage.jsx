@@ -43,9 +43,7 @@ export const LoginPage = () => {
       }
       if (res?.user) {
         toast.success(`Welcome back, ${res.user.name}`);
-        const dest =
-          res.user.role === 'mentor' ? '/mentor' : res.user.role === 'intern' ? '/intern' : '/';
-        navigate(dest, { replace: true });
+        navigate('/', { replace: true });
       }
     } catch (err) {
       toast.error(getErrorMessage(err, 'Invalid credentials'));

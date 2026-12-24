@@ -43,8 +43,7 @@ export const VerifyOtpPage = () => {
   }, [cooldown]);
 
   if (user) {
-    const dest = user.role === 'mentor' ? '/mentor' : user.role === 'intern' ? '/intern' : '/';
-    return <Navigate to={dest} replace />;
+    return <Navigate to="/" replace />;
   }
 
   if (!challenge?.challengeToken) {
@@ -134,9 +133,7 @@ export const VerifyOtpPage = () => {
       });
       sessionStorage.removeItem('hf_login_otp');
       toast.success(`Welcome back, ${verifiedUser.name}`);
-      const dest =
-        verifiedUser.role === 'mentor' ? '/mentor' : verifiedUser.role === 'intern' ? '/intern' : '/';
-      navigate(dest, { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       const msg = getErrorMessage(err, 'Invalid or expired verification code');
       setErrorMsg(msg);

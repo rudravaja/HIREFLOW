@@ -18,7 +18,7 @@ const userSchema = z.object({
   name: z.string().min(2, 'Name is required'),
   email: z.string().email('Valid email is required'),
   password: z.string().optional(),
-  role: z.enum(['admin', 'recruiter', 'interviewer', 'mentor', 'intern']),
+  role: z.enum(['admin', 'recruiter', 'interviewer']),
   designation: z.string().optional(),
   isActive: z.boolean().optional(),
 });
@@ -335,8 +335,6 @@ export const UsersPage = () => {
                   { value: 'admin', label: 'Admin (HR)' },
                   { value: 'recruiter', label: 'Recruiter' },
                   { value: 'interviewer', label: 'Interviewer' },
-                  { value: 'mentor', label: 'Mentor / Team Lead' },
-                  { value: 'intern', label: 'Intern' },
                 ]}
               />
               {isEditingSelf && (

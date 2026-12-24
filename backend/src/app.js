@@ -25,7 +25,6 @@ import activityLogRoutes from './routes/activityLogRoutes.js';
 import settingRoutes from './routes/settingRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import emailVerificationRoutes from './routes/emailVerificationRoutes.js';
-import internPortalRoutes from './routes/internPortalRoutes.js';
 
 const app = express();
 
@@ -105,7 +104,6 @@ app.use('/api/activity-logs', activityLogRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/email-verification', emailVerificationRoutes);
-app.use('/api/intern-portal', internPortalRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

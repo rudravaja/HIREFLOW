@@ -19,6 +19,7 @@ export const InternTasksPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const canAssign = ['admin', 'mentor'].includes(user?.role);
+  const taskBase = user?.role === 'intern' ? '/intern/tasks' : user?.role === 'mentor' ? '/mentor/tasks' : '/internship-portal/tasks';
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -114,7 +115,7 @@ export const InternTasksPage = () => {
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/intern-tasks/${row._id}`);
+            navigate(`${taskBase}/${row._id}`);
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
@@ -191,7 +192,7 @@ export const InternTasksPage = () => {
         <DataTable
           columns={columns}
           data={tasks}
-          onRowClick={(row) => navigate(`/intern-tasks/${row._id}`)}
+          onRowClick={(row) => navigate(`${taskBase}/${row._id}`)}
           emptyMessage="No tasks match your filters."
         />
       )}

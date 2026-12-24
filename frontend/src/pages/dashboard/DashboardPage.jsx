@@ -190,6 +190,27 @@ export const DashboardPage = () => {
         subtitle="Real-time recruitment pipeline, department internships, and workforce onboarding"
       />
 
+      {/* Separate Internship Management Portal Entry Point */}
+      <div
+        onClick={() => navigate('/internship-portal')}
+        className="flex cursor-pointer flex-col justify-between gap-3 rounded-xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 via-white to-white p-4 shadow-xs transition hover:border-indigo-400 dark:border-[#27272A] dark:from-[#161622] dark:via-[#121215] dark:to-[#121215] dark:hover:border-[#818CF8]/50 sm:flex-row sm:items-center"
+      >
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+            <GraduationCap className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Internship Management</h2>
+            <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
+              Manage company interns, assign mentors, monitor tasks, review daily reports, and track internship performance.
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 rounded-lg bg-indigo-600 px-3.5 py-2 text-center text-xs font-medium text-white">
+          Open Portal →
+        </span>
+      </div>
+
       {/* 7 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardCard

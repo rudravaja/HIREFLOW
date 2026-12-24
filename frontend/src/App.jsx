@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
+import { InternshipPortalLayout } from './components/layout/InternshipPortalLayout';
 
 import { LoginPage } from './pages/auth/LoginPage';
 import { VerifyOtpPage } from './pages/auth/VerifyOtpPage';
@@ -36,6 +37,7 @@ import { InternTaskDetailPage } from './pages/internPortal/InternTaskDetailPage'
 import { DailyWorkLogsPage } from './pages/internPortal/DailyWorkLogsPage';
 import { SubmissionsReviewsPage } from './pages/internPortal/SubmissionsReviewsPage';
 import { EvaluationsPage } from './pages/internPortal/EvaluationsPage';
+import { InternshipActivityPage } from './pages/internPortal/InternshipActivityPage';
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -75,47 +77,7 @@ export function App() {
                   <Route path="/interviews" element={<InterviewsPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
 
-                  {/* Mentor Routes */}
-                  <Route element={<ProtectedRoute allowedRoles={['mentor', 'admin']} />}>
-                    <Route path="/mentor" element={<MentorDashboardPage />} />
-                    <Route path="/mentor/interns" element={<MentorInternsPage />} />
-                    <Route path="/mentor/reviews" element={<SubmissionsReviewsPage />} />
-                    <Route path="/mentor/evaluations" element={<EvaluationsPage />} />
-                  </Route>
-
-                  {/* Intern Routes */}
-                  <Route element={<ProtectedRoute allowedRoles={['intern']} />}>
-                    <Route path="/intern" element={<InternDashboardPage />} />
-                    <Route path="/intern/mentor" element={<MyMentorPage />} />
-                    <Route path="/intern/submissions" element={<SubmissionsReviewsPage />} />
-                    <Route path="/intern/feedback" element={<EvaluationsPage />} />
-                  </Route>
-
-                  {/* Shared Intern Portal Routes */}
-                  <Route element={<ProtectedRoute allowedRoles={['admin', 'mentor', 'intern']} />}>
-                    <Route path="/intern-tasks" element={<InternTasksPage />} />
-                    <Route path="/intern-tasks/:id" element={<InternTaskDetailPage />} />
-                    <Route path="/daily-logs" element={<DailyWorkLogsPage />} />
-                  </Route>
-
-                  {/* Admin & Recruiter Internship Hub Routes */}
-                  <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter']} />}>
-                    <Route path="/internship-overview" element={<AdminInternshipWorkspacePage defaultSection="overview" />} />
-                    <Route path="/intern-directory" element={<AdminInternshipWorkspacePage defaultSection="interns" />} />
-                    <Route path="/mentor-management" element={<AdminInternshipWorkspacePage defaultSection="mentors" />} />
-                    <Route path="/internship-reports" element={<AdminInternshipWorkspacePage defaultSection="reports" />} />
-                  </Route>
-
-                  <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter', 'mentor']} />}>
-                    <Route path="/intern-directory/:internshipId" element={<InternFullProfilePage />} />
-                  </Route>
-
-                  <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-                    <Route path="/mentor-assignments" element={<AdminInternshipWorkspacePage defaultSection="assignments" />} />
-                    <Route path="/submissions-reviews" element={<SubmissionsReviewsPage />} />
-                  </Route>
-
-                  {/* Admin & Recruiter Routes */}
+                  {/* Admin & Recruiter Routes (Main Recruitment AppLayout) */}
                   <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter']} />}>
                     <Route path="/pipeline" element={<PipelinePage />} />
                     <Route path="/departments" element={<DepartmentsPage />} />
@@ -130,6 +92,47 @@ export function App() {
                     <Route path="/employees" element={<EmployeesPage />} />
                     <Route path="/users" element={<UsersPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                  </Route>
+                </Route>
+
+                {/* Separate Internship, Mentor & Intern Portals */}
+                <Route element={<InternshipPortalLayout />}>
+                  {/* Admin / HR Internship Management Portal */}
+                  <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter']} />}>
+                    <Route path="/internship-portal" element={<AdminInternshipWorkspacePage defaultSection="overview" />} />
+                    <Route path="/internship-portal/interns" element={<AdminInternshipWorkspacePage defaultSection="interns" />} />
+                    <Route path="/internship-portal/interns/:internshipId" element={<InternFullProfilePage />} />
+                    <Route path="/internship-portal/mentors" element={<AdminInternshipWorkspacePage defaultSection="mentors" />} />
+                    <Route path="/internship-portal/assignments" element={<AdminInternshipWorkspacePage defaultSection="assignments" />} />
+                    <Route path="/internship-portal/tasks" element={<InternTasksPage />} />
+                    <Route path="/internship-portal/tasks/:id" element={<InternTaskDetailPage />} />
+                    <Route path="/internship-portal/reports" element={<DailyWorkLogsPage />} />
+                    <Route path="/internship-portal/submissions" element={<SubmissionsReviewsPage />} />
+                    <Route path="/internship-portal/performance" element={<AdminInternshipWorkspacePage defaultSection="reports" />} />
+                    <Route path="/internship-portal/activity" element={<InternshipActivityPage />} />
+                  </Route>
+
+                  {/* Mentor Portal */}
+                  <Route element={<ProtectedRoute allowedRoles={['mentor', 'admin']} />}>
+                    <Route path="/mentor" element={<MentorDashboardPage />} />
+                    <Route path="/mentor/interns" element={<MentorInternsPage />} />
+                    <Route path="/mentor/interns/:internshipId" element={<InternFullProfilePage />} />
+                    <Route path="/mentor/tasks" element={<InternTasksPage />} />
+                    <Route path="/mentor/tasks/:id" element={<InternTaskDetailPage />} />
+                    <Route path="/mentor/reviews" element={<SubmissionsReviewsPage />} />
+                    <Route path="/mentor/reports" element={<DailyWorkLogsPage />} />
+                    <Route path="/mentor/evaluations" element={<EvaluationsPage />} />
+                  </Route>
+
+                  {/* Intern Portal */}
+                  <Route element={<ProtectedRoute allowedRoles={['intern']} />}>
+                    <Route path="/intern" element={<InternDashboardPage />} />
+                    <Route path="/intern/mentor" element={<MyMentorPage />} />
+                    <Route path="/intern/tasks" element={<InternTasksPage />} />
+                    <Route path="/intern/tasks/:id" element={<InternTaskDetailPage />} />
+                    <Route path="/intern/reports" element={<DailyWorkLogsPage />} />
+                    <Route path="/intern/submissions" element={<SubmissionsReviewsPage />} />
+                    <Route path="/intern/feedback" element={<EvaluationsPage />} />
                   </Route>
                 </Route>
               </Route>

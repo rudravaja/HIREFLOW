@@ -25,6 +25,7 @@ export const SubmissionsReviewsPage = () => {
   });
 
   const isIntern = user?.role === 'intern';
+  const taskBase = isIntern ? '/intern/tasks' : user?.role === 'mentor' ? '/mentor/tasks' : '/internship-portal/tasks';
 
   return (
     <div className="space-y-6">
@@ -75,7 +76,7 @@ export const SubmissionsReviewsPage = () => {
                   <StatusBadge status={sub.reviewStatus} />
                   <button
                     type="button"
-                    onClick={() => navigate(`/intern-tasks/${sub.taskId?._id}`)}
+                    onClick={() => navigate(`${taskBase}/${sub.taskId?._id}`)}
                     className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
                   >
                     <Eye className="h-3.5 w-3.5" /> {isIntern ? 'Open Task' : 'Review'}

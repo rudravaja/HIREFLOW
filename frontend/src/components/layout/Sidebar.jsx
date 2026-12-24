@@ -16,13 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-  ClipboardCheck,
-  BookOpen,
-  FileCheck2,
   Layers,
-  Award,
-  UserPlus,
-  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
@@ -33,8 +27,6 @@ const NAV_SECTIONS = [
     title: 'Overview',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
-      { to: '/mentor', label: 'Mentor Dashboard', icon: LayoutDashboard, roles: ['mentor'] },
-      { to: '/intern', label: 'Intern Dashboard', icon: LayoutDashboard, roles: ['intern'] },
     ],
   },
   {
@@ -47,28 +39,9 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    title: 'Internship & Mentorship',
+    title: 'Portals',
     items: [
-      // Admin / HR
-      { to: '/internship-overview', label: 'Internship Overview', icon: Layers, roles: ['admin', 'recruiter'] },
-      { to: '/intern-directory', label: 'Intern Directory', icon: GraduationCap, roles: ['admin', 'recruiter'] },
-      { to: '/mentor-management', label: 'Mentor Management', icon: Users, roles: ['admin', 'recruiter'] },
-      { to: '/mentor-assignments', label: 'Mentor Assignments', icon: UserPlus, roles: ['admin'] },
-      // Mentor
-      { to: '/mentor/interns', label: 'My Interns', icon: Users, roles: ['mentor'] },
-      // Intern
-      { to: '/intern/mentor', label: 'My Mentor', icon: UserCheck, roles: ['intern'] },
-      // Shared Tasks & Logs (Role-specific labels)
-      { to: '/intern-tasks', label: 'Task Monitoring', mentorLabel: 'My Tasks', internLabel: 'My Tasks', icon: ClipboardCheck, roles: ['admin', 'mentor', 'intern'] },
-      { to: '/daily-logs', label: 'Daily Work Logs', icon: BookOpen, roles: ['admin', 'mentor', 'intern'] },
-      // Reviews & Submissions
-      { to: '/submissions-reviews', label: 'Submissions & Reviews', icon: FileCheck2, roles: ['admin'] },
-      { to: '/mentor/reviews', label: 'Task Reviews', icon: FileCheck2, roles: ['mentor'] },
-      { to: '/intern/submissions', label: 'My Submissions', icon: FileCheck2, roles: ['intern'] },
-      // Reports, Evaluations & Feedback
-      { to: '/internship-reports', label: 'Performance Reports', icon: BarChart3, roles: ['admin', 'recruiter'] },
-      { to: '/mentor/evaluations', label: 'Performance Evaluations', icon: Award, roles: ['mentor'] },
-      { to: '/intern/feedback', label: 'My Feedback', icon: MessageSquare, roles: ['intern'] },
+      { to: '/internship-portal', label: 'Internship Management', icon: Layers, roles: ['admin', 'recruiter'] },
     ],
   },
   {

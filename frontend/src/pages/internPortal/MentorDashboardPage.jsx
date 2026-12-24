@@ -65,12 +65,12 @@ export const MentorDashboardPage = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardCard title="Assigned Interns" value={k.totalAssignedInterns ?? 0} icon={Users} accentColor="indigo" onClick={() => navigate('/mentor/interns')} />
         <DashboardCard title="Active Interns" value={k.activeInterns ?? 0} icon={UserCheck} accentColor="emerald" onClick={() => navigate('/mentor/interns')} />
-        <DashboardCard title="Tasks Assigned" value={k.tasksAssigned ?? 0} icon={ClipboardList} accentColor="sky" onClick={() => navigate('/intern-tasks')} />
-        <DashboardCard title="Tasks In Progress" value={k.tasksInProgress ?? 0} icon={Send} accentColor="violet" onClick={() => navigate('/intern-tasks')} />
+        <DashboardCard title="Tasks Assigned" value={k.tasksAssigned ?? 0} icon={ClipboardList} accentColor="sky" onClick={() => navigate('/mentor/tasks')} />
+        <DashboardCard title="Tasks In Progress" value={k.tasksInProgress ?? 0} icon={Send} accentColor="violet" onClick={() => navigate('/mentor/tasks')} />
         <DashboardCard title="Pending Reviews" value={k.pendingReviews ?? 0} icon={Eye} accentColor="amber" onClick={() => navigate('/mentor/reviews')} />
-        <DashboardCard title="Completed Tasks" value={k.completedTasks ?? 0} icon={CheckCircle2} accentColor="emerald" onClick={() => navigate('/intern-tasks')} />
-        <DashboardCard title="Overdue Tasks" value={k.overdueTasks ?? 0} icon={AlertTriangle} accentColor="rose" onClick={() => navigate('/intern-tasks')} />
-        <DashboardCard title="Daily Logs to Review" value={pendingDailyLogs.length} icon={BookOpen} accentColor="indigo" onClick={() => navigate('/daily-logs')} />
+        <DashboardCard title="Completed Tasks" value={k.completedTasks ?? 0} icon={CheckCircle2} accentColor="emerald" onClick={() => navigate('/mentor/tasks')} />
+        <DashboardCard title="Overdue Tasks" value={k.overdueTasks ?? 0} icon={AlertTriangle} accentColor="rose" onClick={() => navigate('/mentor/tasks')} />
+        <DashboardCard title="Daily Logs to Review" value={pendingDailyLogs.length} icon={BookOpen} accentColor="indigo" onClick={() => navigate('/mentor/reports')} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -88,7 +88,7 @@ export const MentorDashboardPage = () => {
               {pendingSubmissions.map((sub) => (
                 <div
                   key={sub._id}
-                  onClick={() => navigate(`/intern-tasks/${sub.taskId._id}`)}
+                  onClick={() => navigate(`/mentor/tasks/${sub.taskId._id}`)}
                   className="flex cursor-pointer items-center justify-between py-3 transition hover:bg-slate-50/70 dark:hover:bg-[#18181B]/60"
                 >
                   <div>
@@ -125,7 +125,7 @@ export const MentorDashboardPage = () => {
               {internships.map((intern) => (
                 <div
                   key={intern._id}
-                  onClick={() => navigate(`/intern-directory/${intern._id}`)}
+                  onClick={() => navigate(`/mentor/interns/${intern._id}`)}
                   className="flex cursor-pointer items-center justify-between py-3 transition hover:bg-slate-50/70 dark:hover:bg-[#18181B]/60"
                 >
                   <div>
@@ -147,7 +147,7 @@ export const MentorDashboardPage = () => {
       <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Daily Work Reports Awaiting Review</h2>
-          <button type="button" onClick={() => navigate('/daily-logs')} className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]">
+          <button type="button" onClick={() => navigate('/mentor/reports')} className="text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]">
             Open journal
           </button>
         </div>
@@ -158,7 +158,7 @@ export const MentorDashboardPage = () => {
             {pendingDailyLogs.map((log) => (
               <div
                 key={log._id}
-                onClick={() => navigate('/daily-logs')}
+                onClick={() => navigate('/mentor/reports')}
                 className="flex cursor-pointer flex-col justify-between gap-2 py-3 transition hover:bg-slate-50/70 dark:hover:bg-[#18181B]/60 sm:flex-row sm:items-center"
               >
                 <div>

@@ -41,3 +41,33 @@ export const uploadAvatar = multer({
   },
   fileFilter: avatarFilter,
 });
+
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_ATTACHMENT_MIMES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'text/plain',
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
+const attachmentFilter = (req, file, cb) => {
+  if (!ALLOWED_ATTACHMENT_MIMES.has(file.mimetype)) {
+    return cb(new AppError('Allowed file types: PDF, PNG, JPG, WEBP, DOC/DOCX, TXT, or ZIP', 400), false);
+  }
+  return cb(null, true);
+};
+
+export const uploadAttachments = multer({
+  storage,
+  limits: {
+    fileSize: MAX_ATTACHMENT_SIZE,
+    files: 5,
+  },
+  fileFilter: attachmentFilter,
+});

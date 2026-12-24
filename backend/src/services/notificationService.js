@@ -6,6 +6,7 @@ export const createNotification = async ({
   title,
   message,
   type = 'system',
+  link = '',
   relatedEntity = {},
 }) => {
   try {
@@ -14,6 +15,7 @@ export const createNotification = async ({
       title,
       message,
       type,
+      link,
       relatedEntity,
     });
   } catch (err) {
@@ -27,6 +29,7 @@ export const notifyRoles = async ({
   title,
   message,
   type = 'system',
+  link = '',
   relatedEntity = {},
 }) => {
   try {
@@ -37,6 +40,7 @@ export const notifyRoles = async ({
       title,
       message,
       type,
+      link,
       relatedEntity,
     }));
     return await Notification.insertMany(docs);

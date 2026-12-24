@@ -1,20 +1,25 @@
 import mongoose from 'mongoose';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import { Internship } from '../models/Internship.js';
 import { InternshipPosition } from '../models/InternshipPosition.js';
 import { Candidate } from '../models/Candidate.js';
 import { Employee } from '../models/Employee.js';
+import { User } from '../models/User.js';
 import { Onboarding, DEFAULT_ONBOARDING_CHECKLIST } from '../models/Onboarding.js';
 import { getNextCode } from '../models/Counter.js';
+import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
-import { notifyRoles } from '../services/notificationService.js';
+import { createNotification, notifyRoles } from '../services/notificationService.js';
 import {
   sendEmail,
   buildInternshipAssignedEmail,
   buildInternshipUpdateEmail,
   buildFullTimeOfferEmail,
+  buildMentorAssignmentEmail,
 } from '../services/emailService.js';
 
 export const listInternshipPositions = asyncHandler(async (req, res) => {
@@ -164,10 +169,54 @@ export const getInternship = asyncHandler(async (req, res) => {
 });
 
 export const createInternship = asyncHandler(async (req, res) => {
-  const { candidateId, departmentId, positionId, mentorId, startDate, endDate, duration, stipend, workMode, status, notes } = req.body;
+  const {
+    candidateId,
+    departmentId,
+    positionId,
+    mentorId,
+    startDate,
+    endDate,
+    duration,
+    stipend,
+    workMode,
+    status,
+    notes,
+    createInternAccount = true,
+  } = req.body;
 
   const candidate = await Candidate.findById(candidateId);
   if (!candidate) throw new AppError('Candidate not found', 404);
+
+  // Link or create User account for the intern without duplicating User records
+  let internUserId = null;
+  let temporaryCredentials = null;
+  if (candidate.email) {
+    let existingUser = await User.findOne({ email: candidate.email.toLowerCase() });
+    if (!existingUser && createInternAccount !== false) {
+      const tempPassword = `HF${crypto.randomBytes(5).toString('hex')}!`;
+      const passwordHash = await bcrypt.hash(tempPassword, 10);
+      existingUser = await User.create({
+        name: candidate.fullName,
+        email: candidate.email.toLowerCase(),
+        passwordHash,
+        role: 'intern',
+        departmentId,
+        designation: 'Intern',
+        isActive: true,
+      });
+      temporaryCredentials = {
+        email: existingUser.email,
+        password: tempPassword,
+      };
+    }
+    if (existingUser) {
+      if (!existingUser.isActive) {
+        existingUser.isActive = true;
+        await existingUser.save();
+      }
+      internUserId = existingUser._id;
+    }
+  }
 
   const internshipCode = await getNextCode('INT', 'internship_code');
 
@@ -177,6 +226,7 @@ export const createInternship = asyncHandler(async (req, res) => {
     departmentId,
     positionId,
     mentorId: mentorId || null,
+    internUserId,
     startDate: new Date(startDate),
     endDate: new Date(endDate),
     duration,
@@ -259,6 +309,7 @@ export const createInternship = asyncHandler(async (req, res) => {
     statusCode: 201,
     message: 'Internship created successfully',
     data: populated,
+    meta: temporaryCredentials ? { temporaryCredentials } : undefined,
   });
 });
 
@@ -277,6 +328,40 @@ export const updateInternship = asyncHandler(async (req, res) => {
     .populate('positionId', 'title')
     .populate('mentorId', 'name email')
     .lean();
+
+  const oldMentor = existing.mentorId ? String(existing.mentorId) : '';
+  const newMentor = updated.mentorId?._id ? String(updated.mentorId._id) : '';
+  if (newMentor && newMentor !== oldMentor && updated.mentorId?.email) {
+    const baseUrl = env.clientUrl.split(',')[0].trim().replace(/\/$/, '');
+    const emailPayload = buildMentorAssignmentEmail({
+      mentorName: updated.mentorId.name,
+      internName: updated.candidateId?.fullName || 'Intern',
+      internEmail: updated.candidateId?.email || '',
+      departmentName: updated.departmentId?.name || '—',
+      designation: updated.positionId?.title || 'Intern',
+      startDate: updated.startDate,
+      endDate: updated.endDate,
+      duration: updated.duration,
+      workMode: updated.workMode,
+      dashboardUrl: `${baseUrl}/mentor`,
+    });
+    sendEmail({
+      to: updated.mentorId.email,
+      ...emailPayload,
+      eventType: 'MENTOR_ASSIGNED',
+      entityType: 'Internship',
+      entityId: updated._id,
+    }).catch(() => {});
+
+    await createNotification({
+      recipientId: updated.mentorId._id,
+      title: 'New Intern Assigned',
+      message: `${updated.candidateId?.fullName || 'An intern'} has been assigned to you.`,
+      type: 'internship',
+      link: '/mentor/interns',
+      relatedEntity: { entityType: 'Internship', entityId: updated._id },
+    });
+  }
 
   await recordActivity({
     actor: req.user,

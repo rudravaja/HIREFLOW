@@ -32,6 +32,12 @@ const internshipSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    internUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     startDate: {
       type: Date,
       required: true,
@@ -59,7 +65,7 @@ const internshipSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Upcoming', 'Active', 'Completed', 'Terminated'],
+      enum: ['Upcoming', 'Active', 'On Leave', 'Completed', 'Converted to Full-Time', 'Terminated', 'Discontinued'],
       default: 'Active',
       index: true,
     },

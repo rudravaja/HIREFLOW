@@ -16,6 +16,13 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  ClipboardCheck,
+  BookOpen,
+  FileCheck2,
+  Layers,
+  Award,
+  UserPlus,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
@@ -26,6 +33,8 @@ const NAV_SECTIONS = [
     title: 'Overview',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
+      { to: '/mentor', label: 'Mentor Dashboard', icon: LayoutDashboard, roles: ['mentor'] },
+      { to: '/intern', label: 'Intern Dashboard', icon: LayoutDashboard, roles: ['intern'] },
     ],
   },
   {
@@ -35,6 +44,31 @@ const NAV_SECTIONS = [
       { to: '/pipeline', label: 'Pipeline', icon: Kanban, roles: ['admin', 'recruiter'] },
       { to: '/jobs', label: 'Jobs', icon: Briefcase, roles: ['admin', 'recruiter', 'interviewer'] },
       { to: '/interviews', label: 'Interviews', icon: CalendarClock, roles: ['admin', 'recruiter', 'interviewer'] },
+    ],
+  },
+  {
+    title: 'Internship & Mentorship',
+    items: [
+      // Admin / HR
+      { to: '/internship-overview', label: 'Internship Overview', icon: Layers, roles: ['admin', 'recruiter'] },
+      { to: '/intern-directory', label: 'Intern Directory', icon: GraduationCap, roles: ['admin', 'recruiter'] },
+      { to: '/mentor-management', label: 'Mentor Management', icon: Users, roles: ['admin', 'recruiter'] },
+      { to: '/mentor-assignments', label: 'Mentor Assignments', icon: UserPlus, roles: ['admin'] },
+      // Mentor
+      { to: '/mentor/interns', label: 'My Interns', icon: Users, roles: ['mentor'] },
+      // Intern
+      { to: '/intern/mentor', label: 'My Mentor', icon: UserCheck, roles: ['intern'] },
+      // Shared Tasks & Logs (Role-specific labels)
+      { to: '/intern-tasks', label: 'Task Monitoring', mentorLabel: 'My Tasks', internLabel: 'My Tasks', icon: ClipboardCheck, roles: ['admin', 'mentor', 'intern'] },
+      { to: '/daily-logs', label: 'Daily Work Logs', icon: BookOpen, roles: ['admin', 'mentor', 'intern'] },
+      // Reviews & Submissions
+      { to: '/submissions-reviews', label: 'Submissions & Reviews', icon: FileCheck2, roles: ['admin'] },
+      { to: '/mentor/reviews', label: 'Task Reviews', icon: FileCheck2, roles: ['mentor'] },
+      { to: '/intern/submissions', label: 'My Submissions', icon: FileCheck2, roles: ['intern'] },
+      // Reports, Evaluations & Feedback
+      { to: '/internship-reports', label: 'Performance Reports', icon: BarChart3, roles: ['admin', 'recruiter'] },
+      { to: '/mentor/evaluations', label: 'Performance Evaluations', icon: Award, roles: ['mentor'] },
+      { to: '/intern/feedback', label: 'My Feedback', icon: MessageSquare, roles: ['intern'] },
     ],
   },
   {
@@ -66,7 +100,17 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const navigate = useNavigate();
   const visibleSections = NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => item.roles.includes(user?.role)),
+    items: section.items
+      .filter((item) => item.roles.includes(user?.role))
+      .map((item) => ({
+        ...item,
+        label:
+          user?.role === 'intern' && item.internLabel
+            ? item.internLabel
+            : user?.role === 'mentor' && item.mentorLabel
+            ? item.mentorLabel
+            : item.label,
+      })),
   })).filter((section) => section.items.length > 0);
 
   const content = (

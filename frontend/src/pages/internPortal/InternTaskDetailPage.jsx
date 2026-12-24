@@ -1,0 +1,589 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import {
+  ArrowLeft,
+  AlertTriangle,
+  ExternalLink,
+  Paperclip,
+  Send,
+  CheckCircle2,
+  RotateCcw,
+  MessageSquare,
+} from 'lucide-react';
+import { api, getErrorMessage } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { PageHeader } from '../../components/common/PageHeader';
+import { DashboardCard } from '../../components/common/DashboardCard';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
+import { Select } from '../../components/common/Select';
+
+const formatDate = (d) =>
+  d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+export const InternTaskDetailPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const isIntern = user?.role === 'intern';
+  const canReview = ['mentor', 'admin'].includes(user?.role);
+
+  const [progressForm, setProgressForm] = useState({
+    workCompleted: '',
+    progressPercent: 50,
+    timeSpentHours: 2,
+    challengesFaced: '',
+    nextSteps: '',
+    hasBlocker: false,
+  });
+
+  const [submitForm, setSubmitForm] = useState({
+    completionDescription: '',
+    workSummary: '',
+    githubUrl: '',
+    liveUrl: '',
+    comments: '',
+  });
+  const [submitFiles, setSubmitFiles] = useState([]);
+
+  const [reviewForm, setReviewForm] = useState({
+    decision: 'Approved',
+    mentorFeedback: '',
+    improvementSuggestions: '',
+    markCompleted: true,
+  });
+
+  const [commentText, setCommentText] = useState('');
+  const [isBlocker, setIsBlocker] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['intern-task-detail', id],
+    queryFn: async () => (await api.get(`/intern-portal/tasks/${id}`)).data.data,
+    refetchInterval: 15000,
+  });
+
+  const refreshAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['intern-task-detail', id] });
+    queryClient.invalidateQueries({ queryKey: ['intern-tasks'] });
+    queryClient.invalidateQueries({ queryKey: ['intern-dashboard'] });
+    queryClient.invalidateQueries({ queryKey: ['mentor-dashboard'] });
+  };
+
+  const internStatusMutation = useMutation({
+    mutationFn: (status) => api.patch(`/intern-portal/tasks/${id}/intern-status`, { status }),
+    onSuccess: () => {
+      toast.success('Task status updated');
+      refreshAll();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const progressMutation = useMutation({
+    mutationFn: (payload) => api.post(`/intern-portal/tasks/${id}/progress`, payload),
+    onSuccess: () => {
+      toast.success('Daily progress recorded');
+      setProgressForm({ workCompleted: '', progressPercent: 50, timeSpentHours: 2, challengesFaced: '', nextSteps: '', hasBlocker: false });
+      refreshAll();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: (fd) =>
+      api.post(`/intern-portal/tasks/${id}/submit`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+    onSuccess: () => {
+      toast.success('Work submitted for mentor review');
+      setSubmitForm({ completionDescription: '', workSummary: '', githubUrl: '', liveUrl: '', comments: '' });
+      setSubmitFiles([]);
+      refreshAll();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: ({ submissionId, payload }) => api.post(`/intern-portal/submissions/${submissionId}/review`, payload),
+    onSuccess: () => {
+      toast.success('Submission review saved');
+      setReviewForm({ decision: 'Approved', mentorFeedback: '', improvementSuggestions: '', markCompleted: true });
+      refreshAll();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const commentMutation = useMutation({
+    mutationFn: (payload) => api.post(`/intern-portal/tasks/${id}/comments`, payload),
+    onSuccess: () => {
+      toast.success('Comment posted');
+      setCommentText('');
+      setIsBlocker(false);
+      refreshAll();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const mentorUpdateMutation = useMutation({
+    mutationFn: (payload) => api.patch(`/intern-portal/tasks/${id}`, payload),
+    onSuccess: () => {
+      toast.success('Task updated');
+      refreshAll();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  if (isLoading) return <LoadingSkeleton rows={6} />;
+
+  const task = data?.task;
+  const progressUpdates = data?.progressUpdates || [];
+  const submissions = data?.submissions || [];
+  if (!task) return null;
+
+  const pendingSubmission = submissions.find((s) => s.reviewStatus === 'Pending Review');
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={`${task.taskCode} · ${task.title}`}
+        subtitle={`Intern: ${task.internshipId?.candidateId?.fullName || task.internId?.name || '—'} · Mentor: ${task.mentorId?.name || '—'}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {isIntern && task.status === 'Assigned' && (
+              <button
+                type="button"
+                onClick={() => internStatusMutation.mutate('Accepted')}
+                className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-medium text-white hover:bg-sky-700"
+              >
+                Accept Task
+              </button>
+            )}
+            {isIntern && ['Assigned', 'Accepted'].includes(task.status) && (
+              <button
+                type="button"
+                onClick={() => internStatusMutation.mutate('In Progress')}
+                className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+              >
+                Start Working
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back
+            </button>
+          </div>
+        }
+      />
+
+      {/* Summary & Details */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <DashboardCard title="Task Overview">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <StatusBadge status={task.status} />
+              <StatusBadge status={task.priority} />
+              {task.isOverdue && (
+                <span className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Overdue
+                </span>
+              )}
+              <span className="ml-auto text-xs font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                Progress: {task.progressPercent || 0}%
+              </span>
+            </div>
+            <p className="whitespace-pre-line text-sm text-slate-700 dark:text-zinc-300">{task.description}</p>
+            {task.instructions && (
+              <div className="mt-4 rounded-lg bg-slate-50 p-3 dark:bg-[#18181B]">
+                <p className="text-xs font-semibold text-slate-700 dark:text-zinc-300">Instructions</p>
+                <p className="mt-1 whitespace-pre-line text-xs text-slate-600 dark:text-zinc-400">{task.instructions}</p>
+              </div>
+            )}
+            {task.expectedDeliverables && (
+              <div className="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-[#18181B]">
+                <p className="text-xs font-semibold text-slate-700 dark:text-zinc-300">Expected Deliverables</p>
+                <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">{task.expectedDeliverables}</p>
+              </div>
+            )}
+            {(task.referenceLinks?.length > 0 || task.attachments?.length > 0) && (
+              <div className="mt-4 flex flex-wrap gap-3 text-xs">
+                {task.referenceLinks?.map((link, i) => (
+                  <a key={i} href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400">
+                    Reference {i + 1} <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+                {task.attachments?.map((att, i) => (
+                  <a key={i} href={att.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-slate-700 dark:bg-zinc-800 dark:text-zinc-200">
+                    <Paperclip className="h-3 w-3" /> {att.name}
+                  </a>
+                ))}
+              </div>
+            )}
+          </DashboardCard>
+
+          {/* Intern: Daily Progress Update */}
+          {isIntern && !['Approved', 'Completed'].includes(task.status) && (
+            <DashboardCard title="Update Daily Progress (0–100%)" subtitle="Each update is preserved in history">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  progressMutation.mutate({
+                    ...progressForm,
+                    progressPercent: Number(progressForm.progressPercent),
+                    timeSpentHours: Number(progressForm.timeSpentHours),
+                  });
+                }}
+                className="space-y-3"
+              >
+                <textarea
+                  required
+                  rows={2}
+                  value={progressForm.workCompleted}
+                  onChange={(e) => setProgressForm({ ...progressForm, workCompleted: e.target.value })}
+                  placeholder="What did you complete today?"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-400">
+                      Progress ({progressForm.progressPercent}%)
+                    </label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={progressForm.progressPercent}
+                      onChange={(e) => setProgressForm({ ...progressForm, progressPercent: e.target.value })}
+                      className="w-full accent-indigo-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-400">Time Spent (Hours)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="24"
+                      step="0.5"
+                      value={progressForm.timeSpentHours}
+                      onChange={(e) => setProgressForm({ ...progressForm, timeSpentHours: e.target.value })}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={progressForm.challengesFaced}
+                    onChange={(e) => setProgressForm({ ...progressForm, challengesFaced: e.target.value })}
+                    placeholder="Challenges / blockers (optional)"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                  />
+                  <input
+                    type="text"
+                    value={progressForm.nextSteps}
+                    onChange={(e) => setProgressForm({ ...progressForm, nextSteps: e.target.value })}
+                    placeholder="Next steps (optional)"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+                    <input
+                      type="checkbox"
+                      checked={progressForm.hasBlocker}
+                      onChange={(e) => setProgressForm({ ...progressForm, hasBlocker: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                    Flag as blocker (notifies mentor)
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={progressMutation.isPending}
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {progressMutation.isPending ? 'Saving...' : 'Save Progress'}
+                  </button>
+                </div>
+              </form>
+            </DashboardCard>
+          )}
+
+          {/* Intern: Submit Work */}
+          {isIntern && !['Approved', 'Completed'].includes(task.status) && (
+            <DashboardCard title="Submit Completed Work" subtitle="Creates a new versioned submission for mentor review">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fd = new FormData();
+                  Object.entries(submitForm).forEach(([k, v]) => fd.append(k, v));
+                  submitFiles.forEach((f) => fd.append('attachments', f));
+                  submitMutation.mutate(fd);
+                }}
+                className="space-y-3"
+              >
+                <textarea
+                  required
+                  rows={2}
+                  value={submitForm.completionDescription}
+                  onChange={(e) => setSubmitForm({ ...submitForm, completionDescription: e.target.value })}
+                  placeholder="Describe your completed deliverables..."
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="url"
+                    value={submitForm.githubUrl}
+                    onChange={(e) => setSubmitForm({ ...submitForm, githubUrl: e.target.value })}
+                    placeholder="GitHub Repository URL (optional)"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                  />
+                  <input
+                    type="url"
+                    value={submitForm.liveUrl}
+                    onChange={(e) => setSubmitForm({ ...submitForm, liveUrl: e.target.value })}
+                    placeholder="Live Demo URL (optional)"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    type="file"
+                    multiple
+                    onChange={(e) => setSubmitFiles(Array.from(e.target.files || []))}
+                    className="text-xs text-slate-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitMutation.isPending}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    <Send className="h-3.5 w-3.5" /> {submitMutation.isPending ? 'Submitting...' : 'Submit for Review'}
+                  </button>
+                </div>
+              </form>
+            </DashboardCard>
+          )}
+
+          {/* Mentor/Admin Review Box */}
+          {canReview && pendingSubmission && (
+            <DashboardCard title={`Review Submission v${pendingSubmission.version}`} subtitle="Approve work or request revisions">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  reviewMutation.mutate({ submissionId: pendingSubmission._id, payload: reviewForm });
+                }}
+                className="space-y-3"
+              >
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReviewForm({ ...reviewForm, decision: 'Approved' })}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                      reviewForm.decision === 'Approved'
+                        ? 'bg-emerald-600 text-white'
+                        : 'border border-slate-200 text-slate-600 dark:border-zinc-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReviewForm({ ...reviewForm, decision: 'Revision Requested' })}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                      reviewForm.decision === 'Revision Requested'
+                        ? 'bg-rose-600 text-white'
+                        : 'border border-slate-200 text-slate-600 dark:border-zinc-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" /> Request Revision
+                  </button>
+                </div>
+                <textarea
+                  required
+                  rows={2}
+                  value={reviewForm.mentorFeedback}
+                  onChange={(e) => setReviewForm({ ...reviewForm, mentorFeedback: e.target.value })}
+                  placeholder="Provide detailed feedback..."
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                />
+                <input
+                  type="text"
+                  value={reviewForm.improvementSuggestions}
+                  onChange={(e) => setReviewForm({ ...reviewForm, improvementSuggestions: e.target.value })}
+                  placeholder="Improvement suggestions (optional)"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={reviewMutation.isPending}
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {reviewMutation.isPending ? 'Saving...' : 'Submit Review'}
+                  </button>
+                </div>
+              </form>
+            </DashboardCard>
+          )}
+
+          {/* Submission History */}
+          <DashboardCard title={`Submission History (${submissions.length})`}>
+            {submissions.length === 0 ? (
+              <p className="text-xs text-slate-500">No submissions yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {submissions.map((s) => (
+                  <div key={s._id} className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                        Version {s.version} · {formatDate(s.createdAt)}
+                      </span>
+                      <StatusBadge status={s.reviewStatus} />
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-700 dark:text-zinc-300">{s.completionDescription}</p>
+                    <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                      {s.githubUrl && (
+                        <a href={s.githubUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">
+                          GitHub Repo
+                        </a>
+                      )}
+                      {s.liveUrl && (
+                        <a href={s.liveUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">
+                          Live Demo
+                        </a>
+                      )}
+                      {s.attachments?.map((a, idx) => (
+                        <a key={idx} href={a.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-600 hover:underline dark:text-zinc-300">
+                          <Paperclip className="h-3 w-3" /> {a.name}
+                        </a>
+                      ))}
+                    </div>
+                    {s.mentorFeedback && (
+                      <p className="mt-2 rounded bg-slate-100 p-2 text-xs text-slate-700 dark:bg-zinc-900 dark:text-zinc-300">
+                        <strong>Feedback ({s.reviewedBy?.name || 'Mentor'}):</strong> {s.mentorFeedback}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </DashboardCard>
+        </div>
+
+        {/* Right Sidebar: Metadata, Mentor Controls, Progress History & Comments */}
+        <div className="space-y-4">
+          <DashboardCard title="Schedule & Metadata">
+            <dl className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Start Date</dt>
+                <dd className="font-medium tabular-nums">{formatDate(task.startDate)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Due Date</dt>
+                <dd className="font-medium tabular-nums">{formatDate(task.dueDate)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Estimated Hours</dt>
+                <dd className="font-medium tabular-nums">{task.estimatedHours}h</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Recurrence</dt>
+                <dd className="font-medium">{task.recurrence}</dd>
+              </div>
+            </dl>
+            {canReview && (
+              <div className="mt-4 border-t border-slate-200 pt-3 dark:border-zinc-800">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-400">Change Priority</label>
+                <Select
+                  value={task.priority}
+                  onChange={(val) => mentorUpdateMutation.mutate({ priority: val })}
+                  options={[
+                    { value: 'Low', label: 'Low' },
+                    { value: 'Medium', label: 'Medium' },
+                    { value: 'High', label: 'High' },
+                    { value: 'Critical', label: 'Critical' },
+                  ]}
+                />
+              </div>
+            )}
+          </DashboardCard>
+
+          <DashboardCard title={`Progress History (${progressUpdates.length})`}>
+            {progressUpdates.length === 0 ? (
+              <p className="text-xs text-slate-500">No progress updates yet.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {progressUpdates.map((u) => (
+                  <div key={u._id} className="rounded-lg border border-slate-200 p-2.5 text-xs dark:border-zinc-800">
+                    <div className="flex justify-between font-semibold">
+                      <span className="text-indigo-600 dark:text-indigo-400">{u.progressPercent}%</span>
+                      <span className="text-slate-400">{u.timeSpentHours}h · {formatDate(u.createdAt)}</span>
+                    </div>
+                    <p className="mt-1 text-slate-700 dark:text-zinc-300">{u.workCompleted}</p>
+                    {u.challengesFaced && <p className="mt-1 text-rose-500">Blocker: {u.challengesFaced}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </DashboardCard>
+
+          <DashboardCard title={`Comments & Blockers (${task.comments?.length || 0})`}>
+            <div className="space-y-2.5">
+              {(task.comments || []).map((c, idx) => (
+                <div key={idx} className="rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-[#18181B]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                      {c.authorName} ({c.authorRole})
+                    </span>
+                    {c.isBlocker && (
+                      <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600">
+                        Blocker
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-slate-600 dark:text-zinc-400">{c.message}</p>
+                </div>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!commentText.trim()) return;
+                commentMutation.mutate({ message: commentText, isBlocker });
+              }}
+              className="mt-3 space-y-2"
+            >
+              <textarea
+                rows={2}
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Write a comment or ask for assistance..."
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+              />
+              <div className="flex items-center justify-between">
+                {isIntern ? (
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                    <input type="checkbox" checked={isBlocker} onChange={(e) => setIsBlocker(e.target.checked)} />
+                    Report blocker
+                  </label>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="submit"
+                  disabled={commentMutation.isPending}
+                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                >
+                  <MessageSquare className="h-3 w-3" /> Post
+                </button>
+              </div>
+            </form>
+          </DashboardCard>
+        </div>
+      </div>
+    </div>
+  );
+};

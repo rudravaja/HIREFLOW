@@ -829,3 +829,119 @@ export const buildOnboardingCompletedEmail = ({ employeeName, employeeCode, desi
   const text = `Welcome ${employeeName}! Your onboarding (${employeeCode}, ${designation} - ${departmentName}) is 100% complete and your status is now Active.`;
   return { subject: `Onboarding Complete — Welcome Aboard, ${employeeName}!`, html, text };
 };
+
+/* 9. Mentor Assignment Email (Phase 7) */
+export const buildMentorAssignmentEmail = ({
+  mentorName,
+  internName,
+  internEmail,
+  departmentName,
+  designation,
+  startDate,
+  endDate,
+  duration,
+  workMode,
+  dashboardUrl,
+}) => {
+  const startStr = formatDateTimeIST(startDate).date;
+  const endStr = formatDateTimeIST(endDate).date;
+
+  const html = wrapEmailLayout({
+    badgeLabel: 'Mentor Assignment',
+    greeting: `Hello ${mentorName},`,
+    introHtml: `HR Admin has assigned <strong>${escapeHtml(internName)}</strong> to you as their mentor in the <strong>${escapeHtml(departmentName)}</strong> department.`,
+    rowsHtml: [
+      detailRow('Intern Name', internName),
+      detailRow('Intern Email', internEmail || '—'),
+      detailRow('Department', departmentName),
+      detailRow('Internship Designation', designation),
+      detailRow('Joining Date', startStr),
+      detailRow('Duration', duration || '—'),
+      detailRow('Expected Completion', endStr),
+      detailRow('Work Mode', workMode || 'Onsite'),
+    ].join(''),
+    ctaHtml: dashboardUrl
+      ? `<div style="margin-top:24px;text-align:center;"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:12px 24px;background:#4F46E5;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">Open Mentor Dashboard</a></div>`
+      : '',
+    footerNote: 'You can assign tasks, review submissions, and monitor daily work logs directly from your Mentor Dashboard.',
+  });
+
+  const text = `Hello ${mentorName},\n\nHR Admin has assigned ${internName} (${internEmail || '—'}) to you as their mentor.\n- Department: ${departmentName}\n- Designation: ${designation}\n- Joining Date: ${startStr}\n- Duration: ${duration || '—'}\n- Expected Completion: ${endStr}${dashboardUrl ? `\n\nMentor Dashboard: ${dashboardUrl}` : ''}`;
+  return {
+    subject: `New Intern Assigned to You: ${internName} (${designation})`,
+    html,
+    text,
+  };
+};
+
+/* 10. Intern Task & Review Notification Email */
+export const buildInternTaskEventEmail = ({
+  internName,
+  eventTitle,
+  introText,
+  taskCode,
+  taskTitle,
+  priority,
+  dueDate,
+  mentorName,
+  feedback,
+  dashboardUrl,
+}) => {
+  const dueStr = dueDate ? formatDateTimeIST(dueDate).date : '—';
+  const html = wrapEmailLayout({
+    badgeLabel: eventTitle,
+    greeting: `Hello ${internName},`,
+    introHtml: escapeHtml(introText),
+    rowsHtml: [
+      detailRow('Task Code', taskCode),
+      detailRow('Task Title', taskTitle),
+      priority ? detailRow('Priority', priority) : '',
+      dueDate ? detailRow('Due Date', dueStr) : '',
+      mentorName ? detailRow('Mentor', mentorName) : '',
+      feedback ? detailRow('Mentor Feedback', feedback) : '',
+    ].join(''),
+    ctaHtml: dashboardUrl
+      ? `<div style="margin-top:24px;text-align:center;"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:12px 24px;background:#4F46E5;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">View Task in HireFlow</a></div>`
+      : '',
+    footerNote: 'Stay updated on your tasks and daily progress in your HireFlow Intern Workspace.',
+  });
+
+  const text = `Hello ${internName},\n\n${introText}\n- Task: ${taskCode} · ${taskTitle}${dueDate ? `\n- Due Date: ${dueStr}` : ''}${feedback ? `\n- Feedback: ${feedback}` : ''}`;
+  return {
+    subject: `HireFlow Task Update: ${taskTitle} (${taskCode})`,
+    html,
+    text,
+  };
+};
+
+/* 11. Mentor Task Submission / Blocker / Daily Log Email */
+export const buildMentorTaskEventEmail = ({
+  mentorName,
+  internName,
+  eventTitle,
+  introText,
+  itemLabel,
+  itemValue,
+  dashboardUrl,
+}) => {
+  const html = wrapEmailLayout({
+    badgeLabel: eventTitle,
+    greeting: `Hello ${mentorName},`,
+    introHtml: escapeHtml(introText),
+    rowsHtml: [
+      detailRow('Intern', internName),
+      detailRow(itemLabel, itemValue),
+    ].join(''),
+    ctaHtml: dashboardUrl
+      ? `<div style="margin-top:24px;text-align:center;"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:12px 24px;background:#4F46E5;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">Review in Mentor Dashboard</a></div>`
+      : '',
+    footerNote: 'Manage intern submissions and daily logs in HireFlow.',
+  });
+
+  const text = `Hello ${mentorName},\n\n${introText}\n- Intern: ${internName}\n- ${itemLabel}: ${itemValue}`;
+  return {
+    subject: `HireFlow Mentor Alert: ${eventTitle} — ${internName}`,
+    html,
+    text,
+  };
+};

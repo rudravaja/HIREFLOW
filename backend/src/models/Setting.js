@@ -9,6 +9,8 @@ const settingSchema = new mongoose.Schema(
     interviewReminderHoursBefore: { type: Number, default: 24, min: 1, max: 168 },
     defaultCurrency: { type: String, default: 'INR' },
     enableEmailNotifications: { type: Boolean, default: true },
+    maxInternsPerMentor: { type: Number, default: 0, min: 0, max: 100 },
+    allowMultipleDailyLogsPerDay: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

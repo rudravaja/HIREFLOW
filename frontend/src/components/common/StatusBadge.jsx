@@ -18,12 +18,32 @@ const STATUS_STYLES = {
   // Internships & Employees & Onboarding
   Upcoming: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
   Active: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  'On Leave': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
   Completed: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  'Converted to Full-Time': 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
   Terminated: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
+  Discontinued: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
   Onboarding: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
   Pending: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
   'In Progress': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
   Inactive: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#71717A] dark:ring-1 dark:ring-[#27272A]',
+
+  // Intern Tasks, Priorities, Submissions & Daily Logs
+  Assigned: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
+  Accepted: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  'Submitted for Review': 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  'Revision Requested': 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
+  Resubmitted: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  Approved: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  'Pending Review': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  Draft: 'bg-slate-100 text-slate-700 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:ring-1 dark:ring-[#27272A]',
+  Submitted: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  Reviewed: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  'Needs Improvement': 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
+  Low: 'bg-slate-100 text-slate-600 dark:bg-[#18181B] dark:text-[#A1A1AA]',
+  Medium: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
+  High: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
+  Critical: 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
 
   // Recommendations
   'Strong Hire': 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
@@ -35,6 +55,8 @@ const STATUS_STYLES = {
   admin: 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   recruiter: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
   interviewer: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
+  mentor: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
+  intern: 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',
 
   // Application Sources
   'Applied Online':

@@ -10,6 +10,16 @@ export const updateInternshipPositionSchema = createInternshipPositionSchema.par
   isActive: z.boolean().optional(),
 });
 
+export const INTERNSHIP_STATUSES = [
+  'Upcoming',
+  'Active',
+  'On Leave',
+  'Completed',
+  'Converted to Full-Time',
+  'Terminated',
+  'Discontinued',
+];
+
 export const createInternshipSchema = z
   .object({
     candidateId: z.string().min(1, 'Candidate is required'),
@@ -21,8 +31,10 @@ export const createInternshipSchema = z
     duration: z.string().trim().max(60).optional().default(''),
     stipend: z.coerce.number().nonnegative().nullable().optional(),
     workMode: z.enum(['Onsite', 'Remote', 'Hybrid']).optional().default('Onsite'),
-    status: z.enum(['Upcoming', 'Active', 'Completed', 'Terminated']).optional().default('Active'),
+    status: z.enum(INTERNSHIP_STATUSES).optional().default('Active'),
     notes: z.string().trim().max(2000).optional().default(''),
+    createInternAccount: z.boolean().optional().default(true),
+    sendWelcomeEmail: z.boolean().optional().default(true),
   })
   .refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
     message: 'End date must be on or after start date',
@@ -38,8 +50,12 @@ export const updateInternshipSchema = z.object({
   duration: z.string().trim().max(60).optional(),
   stipend: z.coerce.number().nonnegative().nullable().optional(),
   workMode: z.enum(['Onsite', 'Remote', 'Hybrid']).optional(),
-  status: z.enum(['Upcoming', 'Active', 'Completed', 'Terminated']).optional(),
+  status: z.enum(INTERNSHIP_STATUSES).optional(),
   notes: z.string().trim().max(2000).optional(),
+});
+
+export const assignMentorSchema = z.object({
+  mentorId: z.string().nullable().optional(),
 });
 
 export const completeInternshipActionSchema = z.object({

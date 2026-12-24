@@ -17,6 +17,7 @@ import {
   ChevronRight,
   X,
   Layers,
+  Globe,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
@@ -41,7 +42,8 @@ const NAV_SECTIONS = [
   {
     title: 'Portals',
     items: [
-      { to: '/internship-portal', label: 'Internship Management', icon: Layers, roles: ['admin', 'recruiter'] },
+      { to: '/careers', label: 'Careers Portal', icon: Globe, roles: ['admin', 'recruiter'], external: true },
+      { to: '/internship-portal', label: 'Intern Management', icon: Layers, roles: ['admin', 'recruiter'], external: true },
     ],
   },
   {
@@ -179,6 +181,29 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
             <div className="space-y-1">
               {section.items.map((item) => {
                 const Icon = item.icon;
+                if (item.external) {
+                  return (
+                    <a
+                      key={item.to}
+                      href={item.to}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setMobileOpen(false)}
+                      className={`group relative flex items-center rounded-lg py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9] ${
+                        collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                      }`}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {!collapsed && (
+                        <>
+                          <span className="truncate">{item.label}</span>
+                          <span className="ml-auto text-[10px] text-slate-400">↗</span>
+                        </>
+                      )}
+                    </a>
+                  );
+                }
                 return (
                   <NavLink
                     key={item.to}

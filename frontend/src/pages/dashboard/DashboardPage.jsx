@@ -188,27 +188,69 @@ export const DashboardPage = () => {
       <PageHeader
         title="Executive Dashboard"
         subtitle="Real-time recruitment pipeline, department internships, and workforce onboarding"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/careers"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
+            >
+              <Globe className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Careers Portal
+            </a>
+            <a
+              href="/internship-portal"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-indigo-700"
+            >
+              <GraduationCap className="h-4 w-4" /> Intern Management
+            </a>
+          </div>
+        }
       />
 
-      {/* Separate Internship Management Portal Entry Point */}
-      <div
-        onClick={() => navigate('/internship-portal')}
-        className="flex cursor-pointer flex-col justify-between gap-3 rounded-xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 via-white to-white p-4 shadow-xs transition hover:border-indigo-400 dark:border-[#27272A] dark:from-[#161622] dark:via-[#121215] dark:to-[#121215] dark:hover:border-[#818CF8]/50 sm:flex-row sm:items-center"
-      >
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-            <GraduationCap className="h-5 w-5" />
+      {/* Standalone Portal Entry Points */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <a
+          href="/careers"
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-indigo-400 dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-[#818CF8]/50"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-[#60A5FA]">
+              <Globe className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Careers Portal</h2>
+              <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
+                Public job &amp; internship application website for external candidates.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Internship Management</h2>
-            <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
-              Manage company interns, assign mentors, monitor tasks, review daily reports, and track internship performance.
-            </p>
+          <span className="shrink-0 text-xs font-medium text-indigo-600 dark:text-[#818CF8]">Open ↗</span>
+        </a>
+
+        <a
+          href="/internship-portal"
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center justify-between gap-4 rounded-xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/70 via-white to-white p-4 shadow-xs transition hover:border-indigo-400 dark:border-[#27272A] dark:from-[#161622] dark:via-[#121215] dark:to-[#121215] dark:hover:border-[#818CF8]/50"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">Intern Management</h2>
+              <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
+                Manage company interns, mentors, assigned tasks, daily work reports, submissions, and internship performance.
+              </p>
+            </div>
           </div>
-        </div>
-        <span className="shrink-0 rounded-lg bg-indigo-600 px-3.5 py-2 text-center text-xs font-medium text-white">
-          Open Portal →
-        </span>
+          <span className="shrink-0 text-xs font-medium text-indigo-600 dark:text-[#818CF8]">Open ↗</span>
+        </a>
       </div>
 
       {/* 7 KPI Cards */}

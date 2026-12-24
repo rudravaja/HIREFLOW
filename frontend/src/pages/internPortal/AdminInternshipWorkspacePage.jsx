@@ -17,6 +17,9 @@ import {
   UserPlus,
   UserX,
   Briefcase,
+  Plus,
+  Copy,
+  Check,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -39,6 +42,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { Select } from '../../components/common/Select';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
+import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -80,6 +84,54 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
   // Mentor assignment modal state
   const [assignTarget, setAssignTarget] = useState(null);
   const [selectedMentorId, setSelectedMentorId] = useState('');
+
+  // Add Intern modal state
+  const [addInternOpen, setAddInternOpen] = useState(false);
+  const [createdCreds, setCreatedCreds] = useState(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+  const [internForm, setInternForm] = useState({
+    candidateId: '',
+    departmentId: '',
+    positionId: '',
+    mentorId: '',
+    startDate: getTodayYMD(),
+    endDate: getTodayYMD(),
+    duration: '3 Months',
+    workMode: 'Onsite',
+    status: 'Active',
+  });
+
+  const { data: candidates = [] } = useQuery({
+    queryKey: ['portal-candidates-list'],
+    queryFn: async () => (await api.get('/candidates?limit=200')).data.data,
+    enabled: addInternOpen,
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['portal-departments-active'],
+    queryFn: async () => (await api.get('/departments?isActive=true')).data.data,
+    enabled: addInternOpen,
+  });
+
+  const { data: positions = [] } = useQuery({
+    queryKey: ['portal-internship-positions'],
+    queryFn: async () => (await api.get('/internship-positions?isActive=true')).data.data,
+    enabled: addInternOpen,
+  });
+
+  const createInternMutation = useMutation({
+    mutationFn: (payload) => api.post('/internships', payload),
+    onSuccess: (res) => {
+      toast.success('Intern added & account linked');
+      setAddInternOpen(false);
+      if (res.data?.meta?.temporaryCredentials) {
+        setCreatedCreds(res.data.meta.temporaryCredentials);
+      }
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['mentor-dashboard'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-internship-overview'],
@@ -338,6 +390,13 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
               type="button"
+              onClick={() => setAddInternOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Intern
+            </button>
+            <button
+              type="button"
               disabled={exporting === 'interns'}
               onClick={() => handleExportCsv('interns')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
@@ -507,6 +566,168 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
                 {assignMutation.isPending ? 'Saving...' : 'Save Assignment'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* One-time Intern Login Credentials Modal */}
+      {createdCreds && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Intern Account Created</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
+              Copy these one-time login credentials and share them securely with the intern.
+            </p>
+            <div className="mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-xs font-mono dark:bg-[#18181B]">
+              <p>Email: {createdCreds.email}</p>
+              <p>Password: {createdCreds.password}</p>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`);
+                  setCopiedCreds(true);
+                  setTimeout(() => setCopiedCreds(false), 2000);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium dark:border-zinc-700"
+              >
+                {copiedCreds ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCreds ? 'Copied' : 'Copy'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedCreds(null)}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Intern Modal */}
+      {addInternOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Add / Convert Candidate to Intern</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
+              Links the candidate record, creates an intern login account, and notifies the assigned mentor.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!internForm.candidateId || !internForm.departmentId || !internForm.positionId) {
+                  toast.error('Candidate, department, and position are required');
+                  return;
+                }
+                createInternMutation.mutate({
+                  ...internForm,
+                  mentorId: internForm.mentorId || null,
+                  createInternAccount: true,
+                });
+              }}
+              className="mt-4 space-y-3"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Candidate *</label>
+                <Select
+                  value={internForm.candidateId}
+                  onChange={(val) => setInternForm({ ...internForm, candidateId: val })}
+                  placeholder="Select candidate..."
+                  options={candidates.map((c) => ({ value: c._id, label: `${c.fullName} (${c.email})` }))}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Department *</label>
+                  <Select
+                    value={internForm.departmentId}
+                    onChange={(val) => setInternForm({ ...internForm, departmentId: val })}
+                    placeholder="Select department..."
+                    options={departments.map((d) => ({ value: d._id, label: d.name }))}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Position *</label>
+                  <Select
+                    value={internForm.positionId}
+                    onChange={(val) => setInternForm({ ...internForm, positionId: val })}
+                    placeholder="Select position..."
+                    options={positions.map((p) => ({ value: p._id, label: p.title }))}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Assign Mentor</label>
+                  <Select
+                    value={internForm.mentorId}
+                    onChange={(val) => setInternForm({ ...internForm, mentorId: val })}
+                    placeholder="Optional..."
+                    options={[
+                      { value: '', label: 'Unassigned' },
+                      ...mentors.map((m) => ({ value: m._id, label: m.name })),
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Duration</label>
+                  <input
+                    type="text"
+                    value={internForm.duration}
+                    onChange={(e) => setInternForm({ ...internForm, duration: e.target.value })}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Joining Date *</label>
+                  <DatePicker value={internForm.startDate} onChange={(v) => setInternForm({ ...internForm, startDate: v })} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Expected End Date *</label>
+                  <DatePicker value={internForm.endDate} onChange={(v) => setInternForm({ ...internForm, endDate: v })} minDate={internForm.startDate} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Work Mode</label>
+                  <Select
+                    value={internForm.workMode}
+                    onChange={(val) => setInternForm({ ...internForm, workMode: val })}
+                    options={[
+                      { value: 'Onsite', label: 'Onsite' },
+                      { value: 'Remote', label: 'Remote' },
+                      { value: 'Hybrid', label: 'Hybrid' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Status</label>
+                  <Select
+                    value={internForm.status}
+                    onChange={(val) => setInternForm({ ...internForm, status: val })}
+                    options={[
+                      { value: 'Upcoming', label: 'Upcoming' },
+                      { value: 'Active', label: 'Active' },
+                      { value: 'On Leave', label: 'On Leave' },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddInternOpen(false)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 dark:border-zinc-700 dark:text-zinc-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createInternMutation.isPending}
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {createInternMutation.isPending ? 'Creating...' : 'Create Intern'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

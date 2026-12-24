@@ -12,7 +12,12 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { uploadAvatarFile, getLocalAvatarPath, deleteAvatarFile } from '../services/storageService.js';
-import { sendEmail, buildLoginOtpEmail } from '../services/emailService.js';
+import {
+  sendEmail,
+  buildLoginOtpEmail,
+  isValidRecipientEmail,
+  isEmailConfigured,
+} from '../services/emailService.js';
 
 const LOGIN_OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 const LOGIN_OTP_COOLDOWN_MS = 45 * 1000; // 45 seconds
@@ -54,44 +59,55 @@ const buildSafeUser = (user) => ({
 });
 
 const issueLoginOtpForUser = async (user) => {
-  const now = new Date();
-  await LoginOtp.updateMany({ userId: user._id, consumed: false }, { $set: { consumed: true } });
+  if (!isValidRecipientEmail(user.email)) {
+    throw new AppError(
+      'Your account email cannot receive verification codes. Please ask an Admin to update your email to a valid address.',
+      502
+    );
+  }
+  if (!isEmailConfigured) {
+    throw new AppError(
+      'Email service is not configured. Please contact an administrator.',
+      502
+    );
+  }
 
+  const now = new Date();
   const challengeToken = crypto.randomBytes(32).toString('hex');
   const challengeTokenHash = hashChallengeToken(challengeToken);
   const otp = String(crypto.randomInt(100000, 1000000));
   const otpHash = hashLoginOtp(challengeTokenHash, user._id, otp);
 
-  const record = await LoginOtp.create({
-    userId: user._id,
-    email: user.email,
-    challengeTokenHash,
-    otpHash,
-    otpExpiresAt: new Date(now.getTime() + LOGIN_OTP_EXPIRY_MS),
-    resendAvailableAt: new Date(now.getTime() + LOGIN_OTP_COOLDOWN_MS),
-    attempts: 0,
-    consumed: false,
-    expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
-  });
+  const [, record] = await Promise.all([
+    LoginOtp.updateMany(
+      { userId: user._id, consumed: false, challengeTokenHash: { $ne: challengeTokenHash } },
+      { $set: { consumed: true } }
+    ),
+    LoginOtp.create({
+      userId: user._id,
+      email: user.email,
+      challengeTokenHash,
+      otpHash,
+      otpExpiresAt: new Date(now.getTime() + LOGIN_OTP_EXPIRY_MS),
+      resendAvailableAt: new Date(now.getTime() + LOGIN_OTP_COOLDOWN_MS),
+      attempts: 0,
+      consumed: false,
+      expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+    }),
+  ]);
 
   const emailContent = buildLoginOtpEmail({ name: user.name, otp, expiresMinutes: 5 });
-  const emailRes = await sendEmail({
+
+  // Dispatch SMTP email asynchronously so Sign In responds immediately and opens OTP screen without blocking
+  void sendEmail({
     to: user.email,
     ...emailContent,
     eventType: 'LOGIN_OTP',
     entityType: 'User',
     entityId: user._id,
+  }).catch((err) => {
+    console.error('Background login OTP email error:', err.message);
   });
-
-  if (!emailRes.sent) {
-    await LoginOtp.updateOne({ _id: record._id }, { $set: { consumed: true } }).catch(() => {});
-    throw new AppError(
-      emailRes.reason === 'INVALID_OR_PLACEHOLDER_EMAIL'
-        ? 'Your account email cannot receive verification codes. Please ask an Admin to update your email to a valid address.'
-        : 'Unable to send login verification code. Please check SMTP configuration or try again.',
-      502
-    );
-  }
 
   return {
     challengeToken,
@@ -105,7 +121,7 @@ const issueLoginOtpForUser = async (user) => {
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  const user = await User.findOne({ email }).select('+passwordHash');
+  const user = await User.findOne({ email }).select('+passwordHash').lean();
   if (!user) {
     throw new AppError('Invalid email or password', 401);
   }

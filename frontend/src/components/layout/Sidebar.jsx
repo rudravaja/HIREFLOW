@@ -28,7 +28,7 @@ const NAV_SECTIONS = [
     title: 'Overview',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
-      { to: '/mentor', label: 'Mentor Dashboard', icon: LayoutDashboard, roles: ['mentor'] },
+      { to: '/mentor', label: 'Mentor Dashboard', icon: LayoutDashboard, roles: ['mentor', 'admin'] },
       { to: '/intern', label: 'Intern Dashboard', icon: LayoutDashboard, roles: ['intern'] },
     ],
   },
@@ -45,7 +45,7 @@ const NAV_SECTIONS = [
     title: 'Internship & Tasks',
     items: [
       { to: '/internship-workspace', label: 'Internship Hub', icon: Layers, roles: ['admin', 'recruiter'] },
-      { to: '/intern-tasks', label: 'Intern Tasks', icon: ClipboardCheck, roles: ['admin', 'mentor', 'intern'] },
+      { to: '/intern-tasks', label: 'Intern Tasks', internLabel: 'My Tasks', icon: ClipboardCheck, roles: ['admin', 'mentor', 'intern'] },
       { to: '/daily-logs', label: 'Daily Work Logs', icon: BookOpen, roles: ['admin', 'mentor', 'intern'] },
       { to: '/attendance', label: 'Attendance', icon: CalendarCheck2, roles: ['admin', 'mentor', 'intern'] },
     ],
@@ -79,7 +79,12 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const navigate = useNavigate();
   const visibleSections = NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => item.roles.includes(user?.role)),
+    items: section.items
+      .filter((item) => item.roles.includes(user?.role))
+      .map((item) => ({
+        ...item,
+        label: user?.role === 'intern' && item.internLabel ? item.internLabel : item.label,
+      })),
   })).filter((section) => section.items.length > 0);
 
   const content = (

@@ -1,15 +1,106 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+import { LoginOtp } from '../models/LoginOtp.js';
 import { generateTokens, setAuthCookies, clearAuthCookies } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { uploadAvatarFile, getLocalAvatarPath, deleteAvatarFile } from '../services/storageService.js';
+import { sendEmail, buildLoginOtpEmail } from '../services/emailService.js';
+
+const LOGIN_OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+const LOGIN_OTP_COOLDOWN_MS = 45 * 1000; // 45 seconds
+const MAX_LOGIN_OTP_ATTEMPTS = 5;
+
+const hashChallengeToken = (token) =>
+  crypto.createHash('sha256').update(String(token)).digest('hex');
+
+const hashLoginOtp = (challengeTokenHash, userId, otp) =>
+  crypto
+    .createHmac('sha256', env.jwtAccessSecret)
+    .update(`${challengeTokenHash}:${String(userId)}:${String(otp).trim()}`)
+    .digest('hex');
+
+const verifyLoginOtpHash = (challengeTokenHash, userId, otp, storedHash) => {
+  const candidate = hashLoginOtp(challengeTokenHash, userId, otp);
+  const a = Buffer.from(candidate, 'hex');
+  const b = Buffer.from(storedHash, 'hex');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
+
+const maskEmail = (email) => {
+  const [local = '', domain = ''] = String(email).split('@');
+  if (local.length <= 2) return `${local[0] || '*'}***@${domain}`;
+  return `${local[0]}${'*'.repeat(Math.min(4, local.length - 2))}${local[local.length - 1]}@${domain}`;
+};
+
+const buildSafeUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  departmentId: user.departmentId,
+  designation: user.designation,
+  avatarUrl: user.avatarUrl || '',
+  isActive: user.isActive,
+  lastLoginAt: user.lastLoginAt,
+});
+
+const issueLoginOtpForUser = async (user) => {
+  const now = new Date();
+  await LoginOtp.updateMany({ userId: user._id, consumed: false }, { $set: { consumed: true } });
+
+  const challengeToken = crypto.randomBytes(32).toString('hex');
+  const challengeTokenHash = hashChallengeToken(challengeToken);
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const otpHash = hashLoginOtp(challengeTokenHash, user._id, otp);
+
+  const record = await LoginOtp.create({
+    userId: user._id,
+    email: user.email,
+    challengeTokenHash,
+    otpHash,
+    otpExpiresAt: new Date(now.getTime() + LOGIN_OTP_EXPIRY_MS),
+    resendAvailableAt: new Date(now.getTime() + LOGIN_OTP_COOLDOWN_MS),
+    attempts: 0,
+    consumed: false,
+    expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+  });
+
+  const emailContent = buildLoginOtpEmail({ name: user.name, otp, expiresMinutes: 5 });
+  const emailRes = await sendEmail({
+    to: user.email,
+    ...emailContent,
+    eventType: 'LOGIN_OTP',
+    entityType: 'User',
+    entityId: user._id,
+  });
+
+  if (!emailRes.sent) {
+    await LoginOtp.updateOne({ _id: record._id }, { $set: { consumed: true } }).catch(() => {});
+    throw new AppError(
+      emailRes.reason === 'INVALID_OR_PLACEHOLDER_EMAIL'
+        ? 'Your account email cannot receive verification codes. Please ask an Admin to update your email to a valid address.'
+        : 'Unable to send login verification code. Please check SMTP configuration or try again.',
+      502
+    );
+  }
+
+  return {
+    challengeToken,
+    maskedEmail: maskEmail(user.email),
+    role: user.role,
+    expiresInSeconds: LOGIN_OTP_EXPIRY_MS / 1000,
+    resendCooldownSeconds: LOGIN_OTP_COOLDOWN_MS / 1000,
+  };
+};
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
@@ -28,27 +119,112 @@ export const login = asyncHandler(async (req, res) => {
     throw new AppError('Invalid email or password', 401);
   }
 
+  const otpChallenge = await issueLoginOtpForUser(user);
+
+  return sendSuccess(res, {
+    message: 'Verification code sent to your registered email',
+    data: {
+      requiresOtp: true,
+      ...otpChallenge,
+    },
+  });
+});
+
+export const verifyLoginOtp = asyncHandler(async (req, res) => {
+  const { challengeToken, otp } = req.body;
+  const challengeTokenHash = hashChallengeToken(challengeToken);
+
+  const record = await LoginOtp.findOne({ challengeTokenHash, consumed: false });
+  if (!record) {
+    throw new AppError('Login verification session is invalid or expired. Please sign in again.', 401);
+  }
+
+  if (record.otpExpiresAt < new Date()) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('Verification code has expired. Please sign in again.', 401);
+  }
+
+  if (record.attempts >= MAX_LOGIN_OTP_ATTEMPTS) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('Maximum incorrect OTP attempts reached. Please sign in again.', 429);
+  }
+
+  const isMatch = verifyLoginOtpHash(challengeTokenHash, record.userId, otp, record.otpHash);
+  if (!isMatch) {
+    record.attempts += 1;
+    const remaining = Math.max(0, MAX_LOGIN_OTP_ATTEMPTS - record.attempts);
+    if (remaining === 0) {
+      record.consumed = true;
+      await record.save();
+      throw new AppError('Maximum incorrect OTP attempts reached. Please sign in again.', 429);
+    }
+    await record.save();
+    throw new AppError(
+      `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+      400
+    );
+  }
+
+  const user = await User.findById(record.userId);
+  if (!user || !user.isActive) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('User account is unavailable or deactivated', 403);
+  }
+
+  // Invalidate OTP immediately to prevent reuse
+  record.consumed = true;
+  await record.save();
+
   user.lastLoginAt = new Date();
   await user.save();
 
   const tokens = generateTokens(user);
   setAuthCookies(res, tokens);
 
-  const safeUser = {
-    _id: user._id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    departmentId: user.departmentId,
-    designation: user.designation,
-    avatarUrl: user.avatarUrl || '',
-    isActive: user.isActive,
-    lastLoginAt: user.lastLoginAt,
-  };
+  await recordActivity({
+    actor: user,
+    action: 'LOGIN_OTP_VERIFIED',
+    entityType: 'User',
+    entityId: user._id,
+    newValue: { role: user.role },
+  });
 
   return sendSuccess(res, {
     message: 'Logged in successfully',
-    data: { user: safeUser },
+    data: { user: buildSafeUser(user) },
+  });
+});
+
+export const resendLoginOtp = asyncHandler(async (req, res) => {
+  const { challengeToken } = req.body;
+  const challengeTokenHash = hashChallengeToken(challengeToken);
+
+  const existing = await LoginOtp.findOne({ challengeTokenHash, consumed: false });
+  if (!existing) {
+    throw new AppError('Login verification session expired. Please sign in again.', 401);
+  }
+
+  const now = new Date();
+  if (existing.resendAvailableAt > now) {
+    const waitSec = Math.ceil((existing.resendAvailableAt.getTime() - now.getTime()) / 1000);
+    throw new AppError(`Please wait ${waitSec}s before requesting a new code.`, 429);
+  }
+
+  const user = await User.findById(existing.userId);
+  if (!user || !user.isActive) {
+    existing.consumed = true;
+    await existing.save();
+    throw new AppError('User account is unavailable or deactivated', 403);
+  }
+
+  const nextChallenge = await issueLoginOtpForUser(user);
+
+  return sendSuccess(res, {
+    message: 'A new verification code has been sent to your email',
+    data: nextChallenge,
   });
 });
 

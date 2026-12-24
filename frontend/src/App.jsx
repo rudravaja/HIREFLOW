@@ -7,6 +7,7 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 
 import { LoginPage } from './pages/auth/LoginPage';
+import { VerifyOtpPage } from './pages/auth/VerifyOtpPage';
 import { CareersPage } from './pages/public/CareersPage';
 import { ApplyPage } from './pages/public/ApplyPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -43,6 +44,7 @@ export function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/verify-otp" element={<VerifyOtpPage />} />
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/apply/:jobId" element={<ApplyPage />} />
 

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
@@ -118,6 +119,8 @@ export const updateUser = asyncHandler(async (req, res) => {
   };
 
   const updates = { ...req.body };
+  delete updates.password;
+  delete updates.passwordHash;
   if (updates.email && updates.email !== existing.email) {
     const duplicate = await User.findOne({ email: updates.email, _id: { $ne: id } });
     if (duplicate) {
@@ -154,6 +157,56 @@ export const updateUser = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     message: 'User updated successfully',
     data: updated,
+  });
+});
+
+const generateTempPassword = (length = 12) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+};
+
+export const resetUserPassword = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { password, generateTemporary } = req.body;
+
+  const existing = await User.findById(id);
+  if (!existing) {
+    throw new AppError('User not found', 404);
+  }
+
+  const plainPassword = generateTemporary ? generateTempPassword(12) : password;
+  existing.passwordHash = await bcrypt.hash(plainPassword, 12);
+  await existing.save();
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_PASSWORD_RESET',
+    entityType: 'User',
+    entityId: existing._id,
+    newValue: {
+      name: existing.name,
+      email: existing.email,
+      role: existing.role,
+      mode: generateTemporary ? 'temporary_generated' : 'admin_set',
+    },
+  });
+
+  return sendSuccess(res, {
+    message: 'Password reset successfully',
+    data: {
+      user: {
+        _id: existing._id,
+        name: existing.name,
+        email: existing.email,
+        role: existing.role,
+      },
+      ...(generateTemporary && { temporaryPassword: plainPassword }),
+    },
   });
 });
 

@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, Eye, EyeOff } from 'lucide-react';
+import { Plus, Edit2, Trash2, Eye, EyeOff, KeyRound, Copy, Check, RefreshCw } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -23,6 +23,13 @@ const userSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+const generateClientTempPassword = (length = 12) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const arr = new Uint32Array(length);
+  window.crypto.getRandomValues(arr);
+  return Array.from(arr, (n) => chars[n % chars.length]).join('');
+};
+
 export const UsersPage = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -31,6 +38,16 @@ export const UsersPage = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [page, setPage] = useState(1);
+
+  // One-time credential display (shown once after creation or temporary reset, never stored)
+  const [oneTimeCreds, setOneTimeCreds] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  // Dedicated Reset Password modal state
+  const [resetTarget, setResetTarget] = useState(null);
+  const [resetMode, setResetMode] = useState('temporary'); // 'temporary' | 'custom'
+  const [customResetPassword, setCustomResetPassword] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
 
   const isEditingSelf = Boolean(editingUser && String(editingUser._id) === String(user?._id));
 
@@ -44,6 +61,7 @@ export const UsersPage = () => {
     handleSubmit,
     watch,
     setValue,
+    setError,
     reset,
     formState: { errors },
   } = useForm({
@@ -63,20 +81,66 @@ export const UsersPage = () => {
           payload.role = values.role;
           payload.isActive = values.isActive;
         }
-        if (values.password) payload.password = values.password;
-        return (await api.patch(`/users/${editingUser._id}`, payload)).data;
+        return { isEdit: true, res: (await api.patch(`/users/${editingUser._id}`, payload)).data };
       }
-      return (await api.post('/users', values)).data;
+      if (!values.password || values.password.length < 8) {
+        throw new Error('Password must be at least 8 characters');
+      }
+      const res = (await api.post('/users', values)).data;
+      return {
+        isEdit: false,
+        res,
+        createdPassword: values.password,
+      };
     },
-    onSuccess: () => {
-      toast.success(editingUser ? 'User updated' : 'User created');
+    onSuccess: (result) => {
+      toast.success(result.isEdit ? 'User updated' : 'User created');
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
       queryClient.invalidateQueries({ queryKey: ['assignable-interviewers'] });
       queryClient.invalidateQueries({ queryKey: ['assignable-recruiters'] });
       setModalOpen(false);
       setEditingUser(null);
+      setShowPassword(false);
+      if (!result.isEdit && result.createdPassword) {
+        setCopied(false);
+        setOneTimeCreds({
+          title: 'Account Created — One-Time Credentials',
+          name: result.res?.data?.name,
+          email: result.res?.data?.email,
+          role: result.res?.data?.role,
+          password: result.createdPassword,
+        });
+      }
       reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err, err.message)),
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async ({ id, mode, password }) => {
+      const payload = mode === 'temporary' ? { generateTemporary: true } : { password };
+      return (await api.post(`/users/${id}/reset-password`, payload)).data;
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
+      const tempPwd = res?.data?.temporaryPassword;
+      const targetUser = res?.data?.user || resetTarget;
+      setResetTarget(null);
+      setCustomResetPassword('');
+      setShowResetPassword(false);
+      if (tempPwd) {
+        setCopied(false);
+        setOneTimeCreds({
+          title: 'Password Reset — Temporary Credentials',
+          name: targetUser?.name,
+          email: targetUser?.email,
+          role: targetUser?.role,
+          password: tempPwd,
+        });
+      } else {
+        toast.success(`Password updated for ${targetUser?.name || 'user'}`);
+      }
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -94,14 +158,35 @@ export const UsersPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const handleCopyCredentials = async () => {
+    if (!oneTimeCreds) return;
+    const text = `HireFlow Login Credentials\nName: ${oneTimeCreds.name}\nEmail: ${oneTimeCreds.email}\nPassword: ${oneTimeCreds.password}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast.success('Credentials copied to clipboard');
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error('Unable to copy automatically. Please copy manually.');
+    }
+  };
+
+  const onUserFormSubmit = (values) => {
+    if (!editingUser && (!values.password || values.password.length < 8)) {
+      setError('password', { message: 'Password must be at least 8 characters' });
+      return;
+    }
+    saveMutation.mutate(values);
+  };
+
   const columns = [
     {
       key: 'name',
       label: 'Name',
       render: (row) => (
         <div>
-          <p className="font-medium text-slate-900 dark:text-white">{row.name}</p>
-          <p className="text-xs text-slate-400">{row.email}</p>
+          <p className="font-medium text-slate-900 dark:text-[#F1F5F9]">{row.name}</p>
+          <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">{row.email}</p>
         </div>
       ),
     },
@@ -123,6 +208,7 @@ export const UsersPage = () => {
               type="button"
               onClick={() => {
                 setEditingUser(row);
+                setShowPassword(false);
                 reset({
                   name: row.name,
                   email: row.email,
@@ -133,16 +219,29 @@ export const UsersPage = () => {
                 });
                 setModalOpen(true);
               }}
-              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+              className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#818CF8]"
               title="Edit User"
             >
               <Edit2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setResetTarget(row);
+                setResetMode('temporary');
+                setCustomResetPassword('');
+                setShowResetPassword(false);
+              }}
+              className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-amber-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FBBF24]"
+              title="Reset Password"
+            >
+              <KeyRound className="h-4 w-4" />
             </button>
             {!isSelf && (
               <button
                 type="button"
                 onClick={() => setDeleteTarget(row)}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-rose-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FB7185]"
                 title="Delete User"
               >
                 <Trash2 className="h-4 w-4" />
@@ -165,7 +264,15 @@ export const UsersPage = () => {
             type="button"
             onClick={() => {
               setEditingUser(null);
-              reset({ name: '', email: '', password: '', role: 'recruiter', designation: '', isActive: true });
+              setShowPassword(false);
+              reset({
+                name: '',
+                email: '',
+                password: '',
+                role: 'recruiter',
+                designation: '',
+                isActive: true,
+              });
               setModalOpen(true);
             }}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
@@ -183,12 +290,16 @@ export const UsersPage = () => {
         onPageChange={setPage}
       />
 
+      {/* Create / Edit User Modal */}
       <FormModal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false);
+          setShowPassword(false);
+        }}
         title={editingUser ? 'Edit User' : 'Create User'}
       >
-        <form onSubmit={handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
+        <form onSubmit={handleSubmit(onUserFormSubmit)} autoComplete="off" className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -206,6 +317,7 @@ export const UsersPage = () => {
               </label>
               <input
                 type="email"
+                autoComplete="off"
                 {...register('email')}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
@@ -240,28 +352,49 @@ export const UsersPage = () => {
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                {editingUser ? 'New Password (optional)' : 'Password * (min 8 chars)'}
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  {...register('password')}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+
+            {!editingUser && (
+              <div className="sm:col-span-2">
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Initial Password * (min 8 chars)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const temp = generateClientTempPassword(12);
+                      setValue('password', temp, { shouldValidate: true, shouldDirty: true });
+                      setShowPassword(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline dark:text-[#818CF8]"
+                  >
+                    <RefreshCw className="h-3 w-3" /> Generate Temporary Password
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    {...register('password')}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1 text-xs text-rose-500">{errors.password.message}</p>
+                )}
               </div>
-            </div>
+            )}
+
             {editingUser && (
-              <div className="flex items-center gap-2 pt-5">
+              <div className="flex items-center gap-2 pt-2 sm:col-span-2">
                 <input
                   type="checkbox"
                   id="isActive"
@@ -292,6 +425,159 @@ export const UsersPage = () => {
             </button>
           </div>
         </form>
+      </FormModal>
+
+      {/* Reset Password Modal */}
+      <FormModal
+        open={Boolean(resetTarget)}
+        onClose={() => {
+          setResetTarget(null);
+          setCustomResetPassword('');
+          setShowResetPassword(false);
+        }}
+        title={`Reset Password — ${resetTarget?.name || ''}`}
+        subtitle={`${resetTarget?.email || ''} · Passwords are securely hashed and never retrieved`}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (resetMode === 'custom' && customResetPassword.length < 8) {
+              toast.error('Password must be at least 8 characters');
+              return;
+            }
+            resetPasswordMutation.mutate({
+              id: resetTarget._id,
+              mode: resetMode,
+              password: customResetPassword,
+            });
+          }}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setResetMode('temporary')}
+              className={`rounded-lg border p-3 text-left text-xs transition ${
+                resetMode === 'temporary'
+                  ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900 dark:border-[#818CF8] dark:bg-[#818CF8]/15 dark:text-[#F1F5F9]'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B]'
+              }`}
+            >
+              <p className="font-semibold">Generate Temporary Password</p>
+              <p className="mt-0.5 text-[11px] opacity-80">
+                Creates a secure random 12-character password shown once.
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setResetMode('custom')}
+              className={`rounded-lg border p-3 text-left text-xs transition ${
+                resetMode === 'custom'
+                  ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900 dark:border-[#818CF8] dark:bg-[#818CF8]/15 dark:text-[#F1F5F9]'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B]'
+              }`}
+            >
+              <p className="font-semibold">Set Custom Password</p>
+              <p className="mt-0.5 text-[11px] opacity-80">
+                Enter a new password manually (min 8 characters).
+              </p>
+            </button>
+          </div>
+
+          {resetMode === 'custom' && (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                New Password * (min 8 chars)
+              </label>
+              <div className="relative">
+                <input
+                  type={showResetPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={customResetPassword}
+                  onChange={(e) => setCustomResetPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowResetPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showResetPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showResetPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setResetTarget(null)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={resetPasswordMutation.isPending}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {resetPasswordMutation.isPending ? 'Resetting...' : 'Reset Password'}
+            </button>
+          </div>
+        </form>
+      </FormModal>
+
+      {/* One-Time Temporary Credentials Modal */}
+      <FormModal
+        open={Boolean(oneTimeCreds)}
+        onClose={() => setOneTimeCreds(null)}
+        title={oneTimeCreds?.title || 'Account Credentials'}
+        subtitle="For security, this password is shown only once and cannot be retrieved again."
+      >
+        {oneTimeCreds && (
+          <div className="space-y-4">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-[#27272A] dark:bg-[#18181B]">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-[#A1A1AA]">User</span>
+                <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                  {oneTimeCreds.name} ({oneTimeCreds.role})
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-[#A1A1AA]">Email</span>
+                <span className="font-medium text-slate-900 dark:text-[#F1F5F9]">
+                  {oneTimeCreds.email}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-200 pt-2 dark:border-[#27272A]">
+                <span className="text-slate-500 dark:text-[#A1A1AA]">Password</span>
+                <span className="font-mono text-sm font-semibold text-indigo-600 dark:text-[#818CF8]">
+                  {oneTimeCreds.password}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleCopyCredentials}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-[#818CF8]/30 dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:hover:bg-[#818CF8]/25"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <span>{copied ? 'Copied' : 'Copy Credentials'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOneTimeCreds(null)}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
       </FormModal>
 
       <ConfirmationDialog

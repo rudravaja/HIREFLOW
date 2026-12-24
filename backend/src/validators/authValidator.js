@@ -5,6 +5,15 @@ export const loginSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
+export const verifyLoginOtpSchema = z.object({
+  challengeToken: z.string().trim().min(32, 'Invalid login verification session'),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit verification code'),
+});
+
+export const resendLoginOtpSchema = z.object({
+  challengeToken: z.string().trim().min(32, 'Invalid login verification session'),
+});
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
   newPassword: z.string().min(8, 'New password must be at least 8 characters'),

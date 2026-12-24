@@ -24,8 +24,21 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     const { data } = await api.post('/auth/login', credentials);
+    if (data?.data?.user && !data?.data?.requiresOtp) {
+      setUser(data.data.user);
+    }
+    return data.data;
+  };
+
+  const verifyLoginOtp = async ({ challengeToken, otp }) => {
+    const { data } = await api.post('/auth/verify-login-otp', { challengeToken, otp });
     setUser(data.data.user);
     return data.data.user;
+  };
+
+  const resendLoginOtp = async ({ challengeToken }) => {
+    const { data } = await api.post('/auth/resend-login-otp', { challengeToken });
+    return data.data;
   };
 
   const logout = async () => {
@@ -41,7 +54,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, verifyLoginOtp, resendLoginOtp, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

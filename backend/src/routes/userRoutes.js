@@ -4,11 +4,16 @@ import {
   listAssignableUsers,
   createUser,
   updateUser,
+  resetUserPassword,
   deleteUser,
 } from '../controllers/userController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { createUserSchema, updateUserSchema } from '../validators/userValidator.js';
+import {
+  createUserSchema,
+  updateUserSchema,
+  resetUserPasswordSchema,
+} from '../validators/userValidator.js';
 
 const router = Router();
 
@@ -21,6 +26,7 @@ router.get('/assignable', authorize('admin', 'recruiter'), listAssignableUsers);
 router.get('/', authorize('admin'), listUsers);
 router.post('/', authorize('admin'), validate(createUserSchema), createUser);
 router.patch('/:id', authorize('admin'), validate(updateUserSchema), updateUser);
+router.post('/:id/reset-password', authorize('admin'), validate(resetUserPasswordSchema), resetUserPassword);
 router.delete('/:id', authorize('admin'), deleteUser);
 
 export default router;

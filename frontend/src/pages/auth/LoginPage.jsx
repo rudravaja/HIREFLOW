@@ -31,9 +31,17 @@ export const LoginPage = () => {
   const onSubmit = async (values) => {
     setSubmitting(true);
     try {
-      const user = await login(values);
-      toast.success(`Welcome back, ${user.name}`);
-      navigate('/', { replace: true });
+      const res = await login(values);
+      if (res?.requiresOtp) {
+        sessionStorage.setItem('hf_login_otp', JSON.stringify(res));
+        toast.success(`Verification code sent to ${res.maskedEmail}`);
+        navigate('/verify-otp', { state: res, replace: true });
+        return;
+      }
+      if (res?.user) {
+        toast.success(`Welcome back, ${res.user.name}`);
+        navigate('/', { replace: true });
+      }
     } catch (err) {
       toast.error(getErrorMessage(err, 'Invalid credentials'));
     } finally {

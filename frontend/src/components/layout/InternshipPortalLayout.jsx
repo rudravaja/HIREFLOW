@@ -142,10 +142,10 @@ export const InternshipPortalLayout = () => {
             HF
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+            <p className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
               HireFlow
             </p>
-            <p className="truncate text-[10px] font-medium text-indigo-600 dark:text-[#818CF8]">
+            <p className="truncate text-xs font-medium text-indigo-600 dark:text-[#A5B4FC]">
               {portalTitle}
             </p>
           </div>
@@ -171,10 +171,10 @@ export const InternshipPortalLayout = () => {
         </div>
       )}
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((section) => (
           <div key={section.title}>
-            <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
               {section.title}
             </p>
             <div className="space-y-0.5">
@@ -187,10 +187,10 @@ export const InternshipPortalLayout = () => {
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
+                      `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-indigo-50 text-indigo-600 dark:bg-[#818CF8]/12 dark:text-[#818CF8]'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
+                          ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#A5B4FC] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/30'
+                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-200 dark:hover:bg-[#18181B] dark:hover:text-white'
                       }`
                     }
                   >
@@ -209,7 +209,7 @@ export const InternshipPortalLayout = () => {
           <div className="flex min-w-0 items-center gap-2.5">
             <UserAvatar user={user} size="sm" />
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">{user?.name}</p>
+              <p className="truncate text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">{user?.name}</p>
               <StatusBadge status={user?.role} className="mt-0.5" />
             </div>
           </div>
@@ -229,7 +229,7 @@ export const InternshipPortalLayout = () => {
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#09090B]">
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
+      <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 lg:block">{sidebarContent}</aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (

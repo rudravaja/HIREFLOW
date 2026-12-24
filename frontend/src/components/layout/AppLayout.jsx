@@ -10,13 +10,13 @@ export const AppLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const showBack = location.pathname !== '/';
+  const showBack = location.pathname !== '/' && location.pathname !== '/admin/dashboard';
 
   const handleBack = () => {
     if (window.history.state?.idx > 0) {
       navigate(-1);
     } else {
-      navigate('/');
+      navigate('/admin/dashboard');
     }
   };
 

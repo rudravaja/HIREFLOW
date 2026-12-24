@@ -43,11 +43,7 @@ import { InternManagementPortalPage } from './pages/internPortal/InternManagemen
 import { InternManagementLoginPage } from './pages/internPortal/InternManagementLoginPage';
 
 function HomeRedirect() {
-  const { user } = useAuth();
-  if (user?.role === 'mentor') return <Navigate to="/intern-management/mentor/dashboard" replace />;
-  if (user?.role === 'intern') return <Navigate to="/intern-management/intern/dashboard" replace />;
-  if (user?.role === 'guide') return <Navigate to="/intern-management/guide/dashboard" replace />;
-  return <DashboardPage />;
+  return <Navigate to="/admin/dashboard" replace />;
 }
 
 const queryClient = new QueryClient({
@@ -67,7 +63,8 @@ export function App() {
         <AuthProvider>
           <BrowserRouter>
             <Routes>
-              <Route path="/login" element={<LoginPage />} />
+              <Route path="/admin/login" element={<LoginPage />} />
+              <Route path="/login" element={<Navigate to="/admin/login" replace />} />
               <Route path="/verify-otp" element={<VerifyOtpPage />} />
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/apply/:jobId" element={<ApplyPage />} />
@@ -117,9 +114,10 @@ export function App() {
                 </Route>
               </Route>
 
-              <Route element={<ProtectedRoute />}>
+              <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter', 'interviewer']} />}>
                 <Route element={<AppLayout />}>
                   <Route path="/" element={<HomeRedirect />} />
+                  <Route path="/admin/dashboard" element={<DashboardPage />} />
                   <Route path="/candidates" element={<CandidatesPage />} />
                   <Route path="/candidates/:id" element={<CandidateDetailPage />} />
                   <Route path="/jobs" element={<JobsPage />} />
@@ -128,6 +126,7 @@ export function App() {
 
                   {/* Admin & Recruiter Routes (Main Recruitment AppLayout) */}
                   <Route element={<ProtectedRoute allowedRoles={['admin', 'recruiter']} />}>
+                    <Route path="/admin/intern-management" element={<AdminInternshipWorkspacePage defaultSection="overview" />} />
                     <Route path="/pipeline" element={<PipelinePage />} />
                     <Route path="/departments" element={<DepartmentsPage />} />
                     <Route path="/internships" element={<InternshipsPage />} />
@@ -145,7 +144,7 @@ export function App() {
                 </Route>
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/admin/login" replace />} />
             </Routes>
           </BrowserRouter>
           <Toaster richColors position="top-right" />

@@ -25,7 +25,7 @@ const NAV_SECTIONS = [
   {
     title: 'Overview',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
+      { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'recruiter', 'interviewer'] },
     ],
   },
   {
@@ -199,7 +199,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    end={item.to === '/'}
+                    end={item.to === '/admin/dashboard'}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
@@ -259,7 +259,10 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
         )}
         <button
           type="button"
-          onClick={logout}
+          onClick={async () => {
+            await logout();
+            navigate('/admin/login', { replace: true });
+          }}
           className="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400"
           title="Logout"
         >

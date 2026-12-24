@@ -50,12 +50,12 @@ export const VerifyOtpPage = () => {
         ? '/intern-management/intern/dashboard'
         : user.role === 'guide'
         ? '/intern-management/guide/dashboard'
-        : '/';
+        : '/admin/dashboard';
     return <Navigate to={dest} replace />;
   }
 
   if (!challenge?.challengeToken) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   const otpValue = digits.join('');
@@ -148,7 +148,7 @@ export const VerifyOtpPage = () => {
           ? '/intern-management/intern/dashboard'
           : verifiedUser.role === 'guide'
           ? '/intern-management/guide/dashboard'
-          : '/';
+          : '/admin/dashboard';
       navigate(dest, { replace: true });
     } catch (err) {
       const msg = getErrorMessage(err, 'Invalid or expired verification code');

@@ -10,6 +10,8 @@ import { ActivityLog } from '../models/ActivityLog.js';
 import { Setting } from '../models/Setting.js';
 import { User } from '../models/User.js';
 import { Candidate } from '../models/Candidate.js';
+import { Department } from '../models/Department.js';
+import { InternshipPosition } from '../models/InternshipPosition.js';
 import { getNextCode } from '../models/Counter.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
@@ -1422,4 +1424,23 @@ export const serveAttachmentFile = asyncHandler(async (req, res) => {
   const filePath = getLocalAttachmentPath(req.params.fileName);
   if (!fs.existsSync(filePath)) throw new AppError('Attachment not found', 404);
   return res.sendFile(filePath);
+});
+
+export const getPortalFormOptions = asyncHandler(async (req, res) => {
+  const [candidates, departments, positions] = await Promise.all([
+    Candidate.find().select('fullName email candidateCode').sort({ createdAt: -1 }).limit(200).lean(),
+    Department.find({ isActive: true }).select('name code').sort({ name: 1 }).lean(),
+    InternshipPosition.find({ isActive: true }).select('title departmentId').sort({ title: 1 }).lean(),
+  ]);
+  return sendSuccess(res, { data: { candidates, departments, positions } });
+});
+
+export const getPortalActivity = asyncHandler(async (req, res) => {
+  const logs = await ActivityLog.find({
+    entityType: { $in: ['Internship', 'InternTask', 'DailyWorkLog', 'TaskSubmission'] },
+  })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  return sendSuccess(res, { data: logs });
 });

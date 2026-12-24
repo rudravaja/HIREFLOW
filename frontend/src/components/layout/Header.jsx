@@ -141,7 +141,11 @@ export const Header = ({ onOpenMobileMenu }) => {
                 <div className="border-t border-slate-100 p-1.5 dark:border-[#27272A]">
                   <button
                     type="button"
-                    onClick={logout}
+                    onClick={async () => {
+                      setProfileOpen(false);
+                      await logout();
+                      navigate('/admin/login', { replace: true });
+                    }}
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-[#FB7185] dark:hover:bg-[#FB7185]/15"
                   >
                     <LogOut className="h-4 w-4" />

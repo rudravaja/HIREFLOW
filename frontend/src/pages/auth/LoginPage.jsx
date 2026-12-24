@@ -50,7 +50,7 @@ export const LoginPage = () => {
             ? '/intern-management/intern/dashboard'
             : res.user.role === 'guide'
             ? '/intern-management/guide/dashboard'
-            : '/';
+            : '/admin/dashboard';
         navigate(dest, { replace: true });
       }
     } catch (err) {

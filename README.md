@@ -1,10 +1,13 @@
-# interviewer
-# rudravaja0326@gmail.com
-# Pass : interviewer@123
+Guide
+    rudravaja776+guide@gmail.com 
+    Guide@1234
 
-# recruiter
-# recruiterhireflow49@gmail.com
-
+Mentor 
+    rudravaja776+mentor@gmail.com 
+    Mentor@1234
+Intern 
+    rudravaja776+intern@gmail.com 
+    Intern@1234
 
 # HireFlow — Recruitment, Internship & Employee Management System
 

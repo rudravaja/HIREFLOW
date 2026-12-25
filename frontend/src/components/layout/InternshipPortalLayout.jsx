@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -29,6 +29,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { NotificationDropdown } from './NotificationDropdown';
 import { UserAvatar } from '../common/UserAvatar';
 import { StatusBadge } from '../common/StatusBadge';
+import { PortalBackButton } from '../common/PortalBackButton';
 
 const ADMIN_SECTIONS = [
   {
@@ -99,7 +100,25 @@ export const InternshipPortalLayout = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const portalHome =
+    user?.role === 'mentor'
+      ? '/intern-management/mentor/dashboard'
+      : user?.role === 'intern'
+      ? '/intern-management/intern/dashboard'
+      : '/intern-management/guide/dashboard';
+
+  const showBack = location.pathname !== portalHome;
+
+  const handleBack = () => {
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(portalHome);
+    }
+  };
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
@@ -330,7 +349,8 @@ export const InternshipPortalLayout = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
+          <div className="relative mx-auto max-w-7xl">
+            {showBack && <PortalBackButton onClick={handleBack} />}
             <Outlet />
           </div>
         </main>

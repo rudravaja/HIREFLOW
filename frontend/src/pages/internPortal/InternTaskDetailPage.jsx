@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  ArrowLeft,
   AlertTriangle,
   ExternalLink,
   Paperclip,
@@ -25,7 +24,6 @@ const formatDate = (d) =>
 
 export const InternTaskDetailPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -149,33 +147,28 @@ export const InternTaskDetailPage = () => {
         title={`${task.taskCode} · ${task.title}`}
         subtitle={`Intern: ${task.internshipId?.candidateId?.fullName || task.internId?.name || '—'} · Mentor: ${task.mentorId?.name || '—'}`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {isIntern && task.status === 'Assigned' && (
-              <button
-                type="button"
-                onClick={() => internStatusMutation.mutate('Accepted')}
-                className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-medium text-white hover:bg-sky-700"
-              >
-                Accept Task
-              </button>
-            )}
-            {isIntern && ['Assigned', 'Accepted'].includes(task.status) && (
-              <button
-                type="button"
-                onClick={() => internStatusMutation.mutate('In Progress')}
-                className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
-              >
-                Start Working
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back
-            </button>
-          </div>
+          (isIntern && (task.status === 'Assigned' || ['Assigned', 'Accepted'].includes(task.status))) ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {task.status === 'Assigned' && (
+                <button
+                  type="button"
+                  onClick={() => internStatusMutation.mutate('Accepted')}
+                  className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-medium text-white hover:bg-sky-700"
+                >
+                  Accept Task
+                </button>
+              )}
+              {['Assigned', 'Accepted'].includes(task.status) && (
+                <button
+                  type="button"
+                  onClick={() => internStatusMutation.mutate('In Progress')}
+                  className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+                >
+                  Start Working
+                </button>
+              )}
+            </div>
+          ) : null
         }
       />
 

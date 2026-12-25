@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  ArrowLeft,
   User,
   ClipboardList,
   BookOpen,
@@ -90,15 +89,6 @@ export const InternFullProfilePage = () => {
       <PageHeader
         title={internship.candidateId?.fullName || 'Intern Profile'}
         subtitle={`${internship.internshipCode} · ${internship.positionId?.title || 'Intern'} · ${internship.departmentId?.name || ''}`}
-        actions={
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back
-          </button>
-        }
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

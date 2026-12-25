@@ -19,6 +19,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { Select } from '../../components/common/Select';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
+import { InternTaskDetailView } from './InternTaskDetailView';
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -147,6 +148,53 @@ export const InternTaskDetailPage = () => {
   if (!task) return null;
 
   const pendingSubmission = submissions.find((s) => s.reviewStatus === 'Pending Review');
+
+  const confirmDialog = (
+    <ConfirmationDialog
+      open={confirmSubmitOpen}
+      onClose={() => setConfirmSubmitOpen(false)}
+      title="Submit Work for Review"
+      description="Are you sure you want to submit this work to your mentor for review?"
+      confirmLabel="Submit Work for Review"
+      onConfirm={() => {
+        setConfirmSubmitOpen(false);
+        const fd = new FormData();
+        Object.entries(submitForm).forEach(([k, v]) => fd.append(k, v));
+        submitFiles.forEach((f) => fd.append('attachments', f));
+        submitMutation.mutate(fd);
+      }}
+    />
+  );
+
+  if (isIntern) {
+    return (
+      <>
+        <InternTaskDetailView
+          task={task}
+          progressUpdates={progressUpdates}
+          submissions={submissions}
+          progressForm={progressForm}
+          setProgressForm={setProgressForm}
+          progressFiles={progressFiles}
+          setProgressFiles={setProgressFiles}
+          submitForm={submitForm}
+          setSubmitForm={setSubmitForm}
+          submitFiles={submitFiles}
+          setSubmitFiles={setSubmitFiles}
+          commentText={commentText}
+          setCommentText={setCommentText}
+          isBlocker={isBlocker}
+          setIsBlocker={setIsBlocker}
+          internStatusMutation={internStatusMutation}
+          progressMutation={progressMutation}
+          submitMutation={submitMutation}
+          commentMutation={commentMutation}
+          onRequestSubmitConfirm={() => setConfirmSubmitOpen(true)}
+        />
+        {confirmDialog}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -607,20 +655,7 @@ export const InternTaskDetailPage = () => {
         </div>
       </div>
 
-      <ConfirmationDialog
-        open={confirmSubmitOpen}
-        onClose={() => setConfirmSubmitOpen(false)}
-        title="Submit Task for Review"
-        description="Are you sure you want to submit this work for mentor review? Previous submissions will be preserved in version history."
-        confirmLabel="Submit for Review"
-        onConfirm={() => {
-          setConfirmSubmitOpen(false);
-          const fd = new FormData();
-          Object.entries(submitForm).forEach(([k, v]) => fd.append(k, v));
-          submitFiles.forEach((f) => fd.append('attachments', f));
-          submitMutation.mutate(fd);
-        }}
-      />
+      {confirmDialog}
     </div>
   );
 };

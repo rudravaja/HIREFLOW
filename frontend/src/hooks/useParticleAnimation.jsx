@@ -1,26 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
-const SUCCESS_PALETTE = ['#34D399', '#10B981', '#6EE7B7', '#38BDF8', '#818CF8', '#A7F3D0'];
+const ACCENT_PALETTE = ['#34D399', '#10B981', '#6EE7B7', '#60A5FA', '#818CF8'];
 
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
-const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
-
-const sampleCheckmarkPoints = (cx, cy, scale = 1) => {
-  const p1 = { x: cx - 32 * scale, y: cy + 2 * scale };
-  const p2 = { x: cx - 7 * scale, y: cy + 27 * scale };
-  const p3 = { x: cx + 36 * scale, y: cy - 22 * scale };
-  const pts = [];
-  for (let i = 0; i < 20; i++) {
-    const t = i / 19;
-    pts.push({ x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t });
-  }
-  for (let i = 1; i < 30; i++) {
-    const t = i / 29;
-    pts.push({ x: p2.x + (p3.x - p2.x) * t, y: p2.y + (p3.y - p2.y) * t });
-  }
-  return pts;
-};
 
 export const useParticleAnimation = () => {
   const [isAnimating, setIsAnimating] = useState(false);
@@ -50,67 +35,80 @@ export const useParticleAnimation = () => {
     }
 
     animLockRef.current = true;
-    setIsAnimating(true);
-    setBackdropVisible(true);
+    flushSync(() => {
+      setIsAnimating(true);
+      setBackdropVisible(true);
+    });
 
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const canvas = canvasRef.current;
+    const rect = canvas?.getBoundingClientRect();
+    const w = rect?.width || window.innerWidth;
+    const h = rect?.height || window.innerHeight;
     const cx = w / 2;
     const cy = h / 2;
-    const maxRadius = Math.hypot(cx, cy) * 1.1;
-    const scale = w < 640 ? 0.95 : 1.25;
+    const scale = w < 640 ? 0.92 : 1.05;
+    const ringRadius = 42 * scale;
 
-    const count = Math.min(135, Math.max(85, Math.floor((w * h) / 11500)));
-    const checkPoints = sampleCheckmarkPoints(cx, cy, scale);
-
+    // Subtle, lightweight micro-particles (no heavy shadowBlur for locked 60fps)
+    const count = 36;
     const particles = Array.from({ length: count }, (_, idx) => {
-      const startX = Math.random() * w;
-      const startY = Math.random() * h;
-      const angleOut = (idx / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      const outDist = maxRadius * (0.5 + Math.random() * 0.65);
-      const checkTarget = checkPoints[idx % checkPoints.length];
+      const angle = (idx / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const startDist = Math.min(w, h) * (0.28 + Math.random() * 0.24);
+      const endDist = ringRadius + 75 + Math.random() * 95;
       return {
-        startX,
-        startY,
-        swirlAngle: (Math.random() - 0.5) * 0.85,
-        checkX: checkTarget.x + (Math.random() - 0.5) * 2.5,
-        checkY: checkTarget.y + (Math.random() - 0.5) * 2.5,
-        outX: cx + Math.cos(angleOut) * outDist,
-        outY: cy + Math.sin(angleOut) * outDist,
-        size: 3.0 + Math.random() * 3.4,
-        color: SUCCESS_PALETTE[idx % SUCCESS_PALETTE.length],
-        delay: Math.random() * 0.1,
+        startX: cx + Math.cos(angle) * startDist,
+        startY: cy + Math.sin(angle) * startDist,
+        endX: cx + Math.cos(angle) * endDist,
+        endY: cy + Math.sin(angle) * endDist,
+        size: 1.6 + Math.random() * 1.4,
+        color: ACCENT_PALETTE[idx % ACCENT_PALETTE.length],
+        delay: (idx % 6) * 0.025,
       };
     });
 
-    const GATHER_MS = 620;
-    const CHECK_MORPH_MS = 760;
-    const EXPAND_MS = 560;
-    const FADE_MS = 380;
-    const MIDPOINT_AT = GATHER_MS + CHECK_MORPH_MS;
-    const TOTAL_MS = MIDPOINT_AT + EXPAND_MS + FADE_MS;
+    // Smooth coordinated timeline (ms)
+    const GATHER_MS = 420;
+    const DRAW_MS = 460;
+    const HOLD_MS = 260;
+    const EXIT_MS = 340;
+    const MIDPOINT_AT = GATHER_MS + DRAW_MS + HOLD_MS;
+    const TOTAL_MS = MIDPOINT_AT + EXIT_MS;
 
     let midpointFired = false;
     const startTime = performance.now();
 
+    // Visually centered checkmark coordinates around (cx, cy)
+    const p1 = { x: cx - 15 * scale, y: cy + 1 * scale };
+    const p2 = { x: cx - 4 * scale, y: cy + 12 * scale };
+    const p3 = { x: cx + 17 * scale, y: cy - 11 * scale };
+
     const renderFrame = (now) => {
-      const canvas = canvasRef.current;
-      if (!canvas) {
+      const activeCanvas = canvasRef.current;
+      if (!activeCanvas) {
+        if (!midpointFired) {
+          midpointFired = true;
+          onMidpoint?.();
+        }
         animLockRef.current = false;
         setIsAnimating(false);
         setBackdropVisible(false);
+        onComplete?.();
         return;
       }
 
+      const activeRect = activeCanvas.getBoundingClientRect();
+      const vw = activeRect.width || w;
+      const vh = activeRect.height || h;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
+
+      if (activeCanvas.width !== Math.floor(vw * dpr) || activeCanvas.height !== Math.floor(vh * dpr)) {
+        activeCanvas.width = Math.floor(vw * dpr);
+        activeCanvas.height = Math.floor(vh * dpr);
       }
 
-      const ctx = canvas.getContext('2d');
+      const ctx = activeCanvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, vw, vh);
 
       const elapsed = now - startTime;
 
@@ -120,116 +118,100 @@ export const useParticleAnimation = () => {
         onMidpoint?.();
       }
 
-      if (elapsed < GATHER_MS) {
-        // Phase 1: Particles emerge & glide smoothly into central energy core
-        const p = elapsed / GATHER_MS;
-        const coreGlow = easeInOutCubic(p);
+      // Compute overall exit fade
+      const exitP = elapsed > MIDPOINT_AT ? Math.min(1, (elapsed - MIDPOINT_AT) / EXIT_MS) : 0;
+      const exitAlpha = 1 - easeInOutCubic(exitP);
+      const exitScale = 1 + easeOutCubic(exitP) * 0.08;
 
+      if (elapsed < GATHER_MS) {
+        // Stage 1: Micro-particles glide smoothly inward toward center ring
+        const p = elapsed / GATHER_MS;
         for (const pt of particles) {
           const localP = Math.max(0, Math.min(1, (p - pt.delay) / (1 - pt.delay)));
           const e = easeInOutCubic(localP);
-          const dx = cx - pt.startX;
-          const dy = cy - pt.startY;
-          const perpX = -dy * 0.16 * (1 - e) * pt.swirlAngle;
-          const perpY = dx * 0.16 * (1 - e) * pt.swirlAngle;
-          const x = pt.startX + dx * e + perpX;
-          const y = pt.startY + dy * e + perpY;
+          const targetX = cx + (pt.startX - cx) * (1 - e * 0.78);
+          const targetY = cy + (pt.startY - cy) * (1 - e * 0.78);
 
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, localP * 1.5);
-          ctx.shadowBlur = 18;
-          ctx.shadowColor = pt.color;
+          ctx.globalAlpha = Math.sin(localP * Math.PI) * 0.85;
           ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(x, y, pt.size * (0.75 + 0.45 * e), 0, Math.PI * 2);
+          ctx.arc(targetX, targetY, pt.size, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
+        ctx.globalAlpha = 1;
+      }
 
-        const coreRadius = 14 + coreGlow * 48;
-        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreRadius * 2.4);
-        grad.addColorStop(0, 'rgba(110, 231, 183, 0.95)');
-        grad.addColorStop(0.45, 'rgba(16, 185, 129, 0.5)');
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, coreRadius * 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (elapsed < MIDPOINT_AT) {
-        // Phase 2: Morph gathered energy into glowing checkmark formation
-        const cp = Math.min(1, (elapsed - GATHER_MS) / CHECK_MORPH_MS);
-        const morphEase = easeOutQuart(Math.min(1, cp * 1.45));
+      if (elapsed >= GATHER_MS * 0.45 && elapsed < TOTAL_MS) {
+        // Stage 2 & 3: Clean circular ring + crisp drawn checkmark (no bubbles)
+        const drawRaw = Math.max(0, Math.min(1, (elapsed - GATHER_MS * 0.45) / (GATHER_MS * 0.55 + DRAW_MS)));
+        const ringP = easeOutQuart(Math.min(1, drawRaw * 1.25));
+        const checkP = easeOutCubic(Math.max(0, Math.min(1, (drawRaw - 0.25) / 0.75)));
 
-        const auraGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 95 * scale);
-        auraGrad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
-        auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = auraGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 95 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (const pt of particles) {
-          const x = cx + (pt.checkX - cx) * morphEase;
-          const y = cy + (pt.checkY - cy) * morphEase;
-          ctx.save();
-          ctx.globalAlpha = 0.98;
-          ctx.shadowBlur = 20;
-          ctx.shadowColor = '#34D399';
-          ctx.fillStyle = pt.color;
-          ctx.beginPath();
-          ctx.arc(x, y, pt.size * 1.05, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Crisp glowing ring around checkmark
         ctx.save();
-        ctx.globalAlpha = 0.75 * morphEase;
-        ctx.strokeStyle = '#6EE7B7';
-        ctx.lineWidth = 3;
-        ctx.shadowBlur = 24;
-        ctx.shadowColor = '#10B981';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 56 * scale, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * morphEase);
-        ctx.stroke();
-        ctx.restore();
-      } else if (elapsed < TOTAL_MS) {
-        // Phase 3 & 4: Cinematic outward burst & gradual fade-out
-        const expElapsed = elapsed - MIDPOINT_AT;
-        const expP = Math.min(1, expElapsed / EXPAND_MS);
-        const expEase = easeOutExpo(expP);
-        const fadeP = elapsed > MIDPOINT_AT + EXPAND_MS ? (elapsed - (MIDPOINT_AT + EXPAND_MS)) / FADE_MS : 0;
-        const alpha = Math.max(0, 1 - easeInOutCubic(fadeP));
+        ctx.translate(cx, cy);
+        ctx.scale(exitScale, exitScale);
+        ctx.translate(-cx, -cy);
+        ctx.globalAlpha = exitAlpha;
 
-        if (expP < 1) {
-          const waveRadius = 40 + expEase * maxRadius;
-          ctx.save();
-          ctx.globalAlpha = (1 - expP) * 0.75;
-          ctx.strokeStyle = '#34D399';
-          ctx.lineWidth = 3 + (1 - expP) * 16;
-          ctx.shadowBlur = 26;
-          ctx.shadowColor = '#10B981';
+        // Subtle translucent disc behind checkmark
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius * ringP, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clean circular stroke
+        ctx.strokeStyle = '#34D399';
+        ctx.lineWidth = 3 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ringP);
+        ctx.stroke();
+
+        // Crisp drawn checkmark stroke (2-segment path)
+        if (checkP > 0) {
+          ctx.strokeStyle = '#10B981';
+          ctx.lineWidth = 3.8 * scale;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
           ctx.beginPath();
-          ctx.arc(cx, cy, waveRadius, 0, Math.PI * 2);
+          ctx.moveTo(p1.x, p1.y);
+
+          if (checkP <= 0.42) {
+            const seg1 = checkP / 0.42;
+            ctx.lineTo(p1.x + (p2.x - p1.x) * seg1, p1.y + (p2.y - p1.y) * seg1);
+          } else {
+            const seg2 = (checkP - 0.42) / 0.58;
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(p2.x + (p3.x - p2.x) * seg2, p2.y + (p3.y - p2.y) * seg2);
+          }
           ctx.stroke();
-          ctx.restore();
         }
+        ctx.restore();
+      }
+
+      if (elapsed >= GATHER_MS + DRAW_MS * 0.4 && elapsed < TOTAL_MS) {
+        // Gentle outward micro-particle dissipation
+        const outSpan = TOTAL_MS - (GATHER_MS + DRAW_MS * 0.4);
+        const outP = Math.min(1, (elapsed - (GATHER_MS + DRAW_MS * 0.4)) / outSpan);
+        const outEase = easeOutQuart(outP);
 
         for (const pt of particles) {
-          const x = pt.checkX + (pt.outX - pt.checkX) * expEase;
-          const y = pt.checkY + (pt.outY - pt.checkY) * expEase;
-          ctx.save();
-          ctx.globalAlpha = alpha * (0.98 - fadeP * 0.4);
-          ctx.shadowBlur = 16 * alpha;
-          ctx.shadowColor = pt.color;
+          const originX = cx + (pt.startX - cx) * 0.22;
+          const originY = cy + (pt.startY - cy) * 0.22;
+          const x = originX + (pt.endX - originX) * outEase;
+          const y = originY + (pt.endY - originY) * outEase;
+
+          ctx.globalAlpha = (1 - outP) * 0.75 * exitAlpha;
           ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(x, y, pt.size * (1.2 - fadeP * 0.45), 0, Math.PI * 2);
+          ctx.arc(x, y, pt.size * (1 - outP * 0.3), 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
-      } else {
-        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+
+      if (elapsed >= TOTAL_MS) {
+        ctx.clearRect(0, 0, vw, vh);
         animLockRef.current = false;
         setIsAnimating(false);
         setBackdropVisible(false);
@@ -244,21 +226,27 @@ export const useParticleAnimation = () => {
     return true;
   }, []);
 
-  const ParticleOverlay = isAnimating ? (
+  const ParticleOverlay = (
     <>
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-[9998] bg-slate-950/75 backdrop-blur-sm transition-opacity duration-500 ${
-          backdropVisible ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {isAnimating && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 z-[9998] bg-slate-950/60 backdrop-blur-[3px] transition-opacity duration-300 ${
+            backdropVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[9999] h-full w-full"
+        className={
+          isAnimating
+            ? 'pointer-events-none fixed inset-0 z-[9999] h-full w-full'
+            : 'hidden'
+        }
       />
     </>
-  ) : null;
+  );
 
   return { triggerParticles, isAnimating, ParticleOverlay };
 };

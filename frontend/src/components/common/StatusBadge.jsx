@@ -33,6 +33,7 @@ const STATUS_STYLES = {
   Accepted: 'bg-sky-50 text-sky-700 dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]',
   'Submitted for Review': 'bg-indigo-50 text-indigo-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   'Revision Requested': 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
+  'Revision Required': 'bg-rose-50 text-rose-700 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
   Resubmitted: 'bg-violet-50 text-violet-700 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
   Approved: 'bg-emerald-50 text-emerald-700 dark:bg-[#34D399]/15 dark:text-[#34D399]',
   'Pending Review': 'bg-amber-50 text-amber-700 dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]',

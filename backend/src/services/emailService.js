@@ -881,13 +881,16 @@ export const buildInternTaskEventEmail = ({
   introText,
   taskCode,
   taskTitle,
+  taskDescription,
   priority,
+  assignedAt,
   dueDate,
   mentorName,
   feedback,
   dashboardUrl,
 }) => {
   const dueStr = dueDate ? formatDateTimeIST(dueDate).date : '—';
+  const assignedStr = assignedAt ? formatDateTimeIST(assignedAt).date : null;
   const html = wrapEmailLayout({
     badgeLabel: eventTitle,
     greeting: `Hello ${internName},`,
@@ -895,9 +898,11 @@ export const buildInternTaskEventEmail = ({
     rowsHtml: [
       detailRow('Task Code', taskCode),
       detailRow('Task Title', taskTitle),
+      taskDescription ? detailRow('Description', taskDescription) : '',
       priority ? detailRow('Priority', priority) : '',
-      dueDate ? detailRow('Due Date', dueStr) : '',
-      mentorName ? detailRow('Mentor', mentorName) : '',
+      mentorName ? detailRow('Assigned Mentor', mentorName) : '',
+      assignedStr ? detailRow('Assignment Date', assignedStr) : '',
+      dueDate ? detailRow('Deadline', dueStr) : '',
       feedback ? detailRow('Mentor Feedback', feedback) : '',
     ].join(''),
     ctaHtml: dashboardUrl
@@ -906,7 +911,7 @@ export const buildInternTaskEventEmail = ({
     footerNote: 'Stay updated on your tasks and daily progress in your HireFlow Intern Workspace.',
   });
 
-  const text = `Hello ${internName},\n\n${introText}\n- Task: ${taskCode} · ${taskTitle}${dueDate ? `\n- Due Date: ${dueStr}` : ''}${feedback ? `\n- Feedback: ${feedback}` : ''}`;
+  const text = `Hello ${internName},\n\n${introText}\n- Task: ${taskCode} · ${taskTitle}${taskDescription ? `\n- Description: ${taskDescription}` : ''}${priority ? `\n- Priority: ${priority}` : ''}${mentorName ? `\n- Mentor: ${mentorName}` : ''}${assignedStr ? `\n- Assigned: ${assignedStr}` : ''}${dueDate ? `\n- Deadline: ${dueStr}` : ''}${feedback ? `\n- Feedback: ${feedback}` : ''}${dashboardUrl ? `\n\nOpen Task: ${dashboardUrl}` : ''}`;
   return {
     subject: `HireFlow Task Update: ${taskTitle} (${taskCode})`,
     html,

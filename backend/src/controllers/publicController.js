@@ -107,7 +107,11 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     throw new AppError('Please upload your resume in PDF format (max 5 MB)', 400);
   }
 
-  const verification = await EmailVerification.findOne({ email }).lean();
+  const [verification, duplicate] = await Promise.all([
+    EmailVerification.findOne({ email }).lean(),
+    Candidate.findOne({ email, jobId: job._id }).select('_id').lean(),
+  ]);
+
   if (!verification || verification.status !== 'verified') {
     throw new AppError(
       'Please verify your email address with the 6-digit OTP before submitting your application.',
@@ -115,7 +119,6 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     );
   }
 
-  const duplicate = await Candidate.findOne({ email, jobId: job._id });
   if (duplicate) {
     throw new AppError(
       'You have already submitted an application for this position.',
@@ -123,8 +126,10 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     );
   }
 
-  const resumeInfo = await uploadResumeFile(req.file);
-  const candidateCode = await getNextCode('CAN', 'candidate_code');
+  const [resumeInfo, candidateCode] = await Promise.all([
+    uploadResumeFile(req.file),
+    getNextCode('CAN', 'candidate_code'),
+  ]);
   const applicationType = job.employmentType === 'Internship' ? 'Internship' : 'Job';
 
   // Server strictly enforces source = 'website' and initial stage = 'Applied'
@@ -154,38 +159,38 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     resumeOriginalName: resumeInfo.originalName,
   });
 
-  await recordActivity({
-    actor: { _id: candidate._id, name: `${candidate.fullName} (Online Applicant)` },
-    action: 'PUBLIC_APPLICATION_SUBMITTED',
-    entityType: 'Candidate',
-    entityId: candidate._id,
-    newValue: {
-      candidateCode: candidate.candidateCode,
-      fullName: candidate.fullName,
-      jobTitle: job.title,
-      source: 'website',
-      applicationType,
-    },
-  });
-
-  // Notify active Admins & Recruiters in-app
-  const staff = await User.find({
-    role: { $in: ['admin', 'recruiter'] },
-    isActive: true,
-  })
-    .select('_id')
-    .lean();
-
-  if (staff.length > 0) {
-    await createNotification({
-      recipientIds: staff.map((u) => u._id),
-      title: 'New Online Application',
-      message: `${candidate.fullName} applied online for ${job.title} (${candidate.candidateCode})`,
-      type: 'info',
+  // Dispatch non-blocking activity log & staff notifications in background so response returns immediately
+  void Promise.all([
+    recordActivity({
+      actor: { _id: candidate._id, name: `${candidate.fullName} (Online Applicant)` },
+      action: 'PUBLIC_APPLICATION_SUBMITTED',
       entityType: 'Candidate',
       entityId: candidate._id,
-    });
-  }
+      newValue: {
+        candidateCode: candidate.candidateCode,
+        fullName: candidate.fullName,
+        jobTitle: job.title,
+        source: 'website',
+        applicationType,
+      },
+    }),
+    User.find({ role: { $in: ['admin', 'recruiter'] }, isActive: true })
+      .select('_id')
+      .lean()
+      .then((staff) => {
+        if (!staff.length) return null;
+        return createNotification({
+          recipientIds: staff.map((u) => u._id),
+          title: 'New Online Application',
+          message: `${candidate.fullName} applied online for ${job.title} (${candidate.candidateCode})`,
+          type: 'info',
+          entityType: 'Candidate',
+          entityId: candidate._id,
+        });
+      }),
+  ]).catch((err) => {
+    console.error('Background public application post-tasks error:', err.message);
+  });
 
   return sendSuccess(res, {
     statusCode: 201,

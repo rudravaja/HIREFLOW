@@ -9,6 +9,27 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import { StatusBadge } from '../../components/common/StatusBadge';
 
+const formatDate = (d) =>
+  d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '';
+
+const ReadOnlyField = ({ label, value }) => {
+  if (!value) return null;
+  return (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+        {label}
+      </label>
+      <input
+        type="text"
+        value={value}
+        readOnly
+        disabled
+        className="w-full cursor-not-allowed rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:border-[#27272A] dark:bg-[#141418] dark:text-[#A1A1AA]"
+      />
+    </div>
+  );
+};
+
 export const ProfilePage = () => {
   const { user, refreshUser } = useAuth();
   const [avatarFile, setAvatarFile] = useState(null);
@@ -16,12 +37,34 @@ export const ProfilePage = () => {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
 
+  const dashboardPath =
+    user?.role === 'intern'
+      ? '/intern-management/intern/dashboard'
+      : user?.role === 'mentor'
+      ? '/intern-management/mentor/dashboard'
+      : user?.role === 'guide'
+      ? '/intern-management/guide/dashboard'
+      : '/';
+
+  const isIntern = user?.role === 'intern';
+  const isMentorOrGuide = user?.role === 'mentor' || user?.role === 'guide';
+  const roleProfile = user?.roleProfile || {};
+
   const profileForm = useForm({
     defaultValues: {
       name: user?.name || '',
       designation: user?.designation || '',
     },
   });
+
+  useEffect(() => {
+    if (user) {
+      profileForm.reset({
+        name: user.name || '',
+        designation: user.designation || '',
+      });
+    }
+  }, [user, profileForm]);
 
   const passwordForm = useForm();
 
@@ -54,7 +97,9 @@ export const ProfilePage = () => {
     mutationFn: async (values) => {
       const formData = new FormData();
       if (values.name) formData.append('name', values.name);
-      if (values.designation !== undefined) formData.append('designation', values.designation);
+      if (!isIntern && values.designation !== undefined) {
+        formData.append('designation', values.designation);
+      }
       if (avatarFile) formData.append('avatar', avatarFile);
 
       return api.patch('/auth/profile', formData, {
@@ -76,21 +121,28 @@ export const ProfilePage = () => {
   const changePasswordMutation = useMutation({
     mutationFn: (values) => api.patch('/auth/change-password', values),
     onSuccess: () => {
-      toast.success('Password changed');
+      toast.success('Password updated successfully');
       passwordForm.reset();
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
+
+  const assignedInternsText =
+    Array.isArray(roleProfile.assignedInterns) && roleProfile.assignedInterns.length > 0
+      ? roleProfile.assignedInterns
+          .map((i) => `${i.name}${i.internCode ? ` (${i.internCode})` : ''}`)
+          .join(', ')
+      : '';
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="My Profile"
         subtitle="Manage your profile picture, account details, and password"
-        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Profile' }]}
+        breadcrumbs={[{ label: 'Dashboard', to: dashboardPath }, { label: 'Profile' }]}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className={isIntern ? 'max-w-2xl' : 'grid grid-cols-1 gap-6 lg:grid-cols-2'}>
         <form
           onSubmit={profileForm.handleSubmit((v) => updateProfileMutation.mutate(v))}
           className="space-y-5 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none"
@@ -137,19 +189,56 @@ export const ProfilePage = () => {
               Full Name
             </label>
             <input
-              {...profileForm.register('name', { required: true })}
+              {...profileForm.register('name', { required: 'Full name is required', minLength: 2 })}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Designation
-            </label>
-            <input
-              {...profileForm.register('designation')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-            />
-          </div>
+
+          {(isIntern || isMentorOrGuide) && (
+            <ReadOnlyField label="Email Address" value={user?.email} />
+          )}
+
+          {!isIntern && (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Designation
+              </label>
+              <input
+                {...profileForm.register('designation')}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              />
+            </div>
+          )}
+
+          {isIntern && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ReadOnlyField label="Intern ID" value={roleProfile.internCode} />
+              <ReadOnlyField label="Department" value={roleProfile.department} />
+              <ReadOnlyField label="Internship Designation" value={roleProfile.internshipDesignation} />
+              <ReadOnlyField label="Assigned Mentor" value={roleProfile.assignedMentor} />
+              <ReadOnlyField label="Internship Start Date" value={formatDate(roleProfile.startDate)} />
+              <ReadOnlyField label="Internship End Date" value={formatDate(roleProfile.endDate)} />
+            </div>
+          )}
+
+          {isMentorOrGuide && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ReadOnlyField
+                label={user?.role === 'guide' ? 'Guide ID' : 'Employee ID'}
+                value={roleProfile.employeeCode}
+              />
+              <ReadOnlyField label="Department" value={roleProfile.department} />
+              {assignedInternsText && (
+                <div className="sm:col-span-2">
+                  <ReadOnlyField
+                    label={`Assigned Interns (${roleProfile.assignedInterns.length})`}
+                    value={assignedInternsText}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={updateProfileMutation.isPending}
@@ -159,61 +248,71 @@ export const ProfilePage = () => {
           </button>
         </form>
 
-        <form
-          onSubmit={passwordForm.handleSubmit((v) => changePasswordMutation.mutate(v))}
-          className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none"
-        >
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-            Change Password
-          </h2>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Current Password
-            </label>
-            <div className="relative">
-              <input
-                type={showCurrentPassword ? 'text' : 'password'}
-                {...passwordForm.register('currentPassword', { required: true })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowCurrentPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
-                aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
-              >
-                {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              New Password (min 8 chars)
-            </label>
-            <div className="relative">
-              <input
-                type={showNewPassword ? 'text' : 'password'}
-                {...passwordForm.register('newPassword', { required: true, minLength: 8 })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNewPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
-                aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-              >
-                {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={changePasswordMutation.isPending}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+        {!isIntern && (
+          <form
+            onSubmit={passwordForm.handleSubmit((v) => changePasswordMutation.mutate(v))}
+            className="h-fit space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none"
           >
-            {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
-          </button>
-        </form>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              Change Password
+            </h2>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Current Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  {...passwordForm.register('currentPassword', { required: 'Current password is required' })}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                >
+                  {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                New Password (min 8 chars)
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  {...passwordForm.register('newPassword', {
+                    required: 'New password is required',
+                    minLength: { value: 8, message: 'New password must be at least 8 characters' },
+                  })}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                >
+                  {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {passwordForm.formState.errors.newPassword && (
+                <p className="mt-1 text-xs text-rose-500">
+                  {passwordForm.formState.errors.newPassword.message}
+                </p>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={changePasswordMutation.isPending}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

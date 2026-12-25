@@ -5,6 +5,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+import { Internship } from '../models/Internship.js';
+import { Employee } from '../models/Employee.js';
 import { LoginOtp } from '../models/LoginOtp.js';
 import { generateTokens, setAuthCookies, clearAuthCookies } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
@@ -315,9 +317,61 @@ export const logout = asyncHandler(async (req, res) => {
   return sendSuccess(res, { message: 'Logged out successfully' });
 });
 
+const buildUserProfilePayload = async (userId, fallbackPortal = 'main') => {
+  const user = await User.findById(userId)
+    .select('-passwordHash')
+    .populate('departmentId', 'name')
+    .lean();
+  if (!user) return null;
+
+  user.portal = fallbackPortal;
+
+  if (user.role === 'intern') {
+    const internship = await Internship.findOne({ internUserId: user._id })
+      .sort({ createdAt: -1 })
+      .populate('departmentId', 'name')
+      .populate('positionId', 'title')
+      .populate('mentorId', 'name email designation')
+      .lean();
+
+    if (internship) {
+      user.roleProfile = {
+        internCode: internship.internshipCode || '',
+        department: internship.departmentId?.name || user.departmentId?.name || '',
+        internshipDesignation: internship.positionId?.title || user.designation || '',
+        assignedMentor: internship.mentorId?.name || 'Unassigned',
+        startDate: internship.startDate || null,
+        endDate: internship.endDate || null,
+      };
+    }
+  } else if (user.role === 'mentor' || user.role === 'guide') {
+    const [employee, assignedInterns] = await Promise.all([
+      Employee.findOne({ email: user.email }).populate('departmentId', 'name').lean(),
+      Internship.find({ mentorId: user._id, status: { $in: ['Active', 'Upcoming'] } })
+        .select('internshipCode internUserId')
+        .populate('internUserId', 'name')
+        .lean(),
+    ]);
+
+    user.roleProfile = {
+      employeeCode: employee?.employeeCode || '',
+      department: employee?.departmentId?.name || user.departmentId?.name || '',
+      designation: user.designation || employee?.designation || '',
+      assignedInterns: assignedInterns.map((item) => ({
+        id: item._id,
+        internCode: item.internshipCode,
+        name: item.internUserId?.name || 'Intern',
+      })),
+    };
+  }
+
+  return user;
+};
+
 export const getMe = asyncHandler(async (req, res) => {
+  const user = await buildUserProfilePayload(req.user._id, req.user.portal || 'main');
   return sendSuccess(res, {
-    data: { user: req.user },
+    data: { user: user || req.user },
   });
 });
 
@@ -330,7 +384,10 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
   const updates = {};
   if (name !== undefined && name.trim()) updates.name = name.trim();
-  if (designation !== undefined) updates.designation = designation;
+  // Interns cannot alter employment/internship designation directly
+  if (designation !== undefined && existing.role !== 'intern') {
+    updates.designation = designation;
+  }
 
   if (req.file) {
     if (existing.avatarPublicId) {
@@ -341,9 +398,8 @@ export const updateProfile = asyncHandler(async (req, res) => {
     updates.avatarPublicId = avatarInfo.publicId;
   }
 
-  const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true })
-    .select('-passwordHash')
-    .lean();
+  await User.findByIdAndUpdate(req.user._id, updates, { new: true });
+  const user = await buildUserProfilePayload(req.user._id, req.user.portal || 'main');
 
   return sendSuccess(res, {
     message: 'Profile updated',
@@ -366,6 +422,9 @@ export const serveAvatarFile = asyncHandler(async (req, res) => {
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
+  if (req.user.role === 'intern') {
+    throw new AppError('Intern accounts cannot change their password. Please contact HR or your mentor.', 403);
+  }
   const { currentPassword, newPassword } = req.body;
   const user = await User.findById(req.user._id).select('+passwordHash');
 

@@ -55,7 +55,7 @@ export const updateTaskSchema = z.object({
 });
 
 export const internTaskStatusSchema = z.object({
-  status: z.enum(['Accepted', 'In Progress']),
+  status: z.enum(['In Progress']),
 });
 
 export const taskCommentSchema = z.object({

@@ -169,7 +169,6 @@ export const InternTasksPage = () => {
           options={[
             { value: '', label: 'All Statuses' },
             { value: 'Assigned', label: 'Assigned' },
-            { value: 'Accepted', label: 'Accepted' },
             { value: 'In Progress', label: 'In Progress' },
             { value: 'Submitted for Review', label: 'Submitted for Review' },
             { value: 'Revision Requested', label: 'Revision Requested' },

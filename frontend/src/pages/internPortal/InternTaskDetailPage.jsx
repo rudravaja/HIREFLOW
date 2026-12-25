@@ -18,6 +18,7 @@ import { DashboardCard } from '../../components/common/DashboardCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { Select } from '../../components/common/Select';
+import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -38,6 +39,8 @@ export const InternTaskDetailPage = () => {
     nextSteps: '',
     hasBlocker: false,
   });
+  const [progressFiles, setProgressFiles] = useState([]);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
   const [submitForm, setSubmitForm] = useState({
     completionDescription: '',
@@ -81,10 +84,14 @@ export const InternTaskDetailPage = () => {
   });
 
   const progressMutation = useMutation({
-    mutationFn: (payload) => api.post(`/intern-portal/tasks/${id}/progress`, payload),
+    mutationFn: (fd) =>
+      api.post(`/intern-portal/tasks/${id}/progress`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }),
     onSuccess: () => {
       toast.success('Daily progress recorded');
       setProgressForm({ workCompleted: '', progressPercent: 50, timeSpentHours: 2, challengesFaced: '', nextSteps: '', hasBlocker: false });
+      setProgressFiles([]);
       refreshAll();
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -145,30 +152,22 @@ export const InternTaskDetailPage = () => {
     <div className="space-y-6">
       <PageHeader
         title={`${task.taskCode} · ${task.title}`}
-        subtitle={`Intern: ${task.internshipId?.candidateId?.fullName || task.internId?.name || '—'} · Mentor: ${task.mentorId?.name || '—'}`}
+        subtitle={`Intern: ${task.internshipId?.candidateId?.fullName || task.internId?.name || '—'} · Mentor: ${task.mentorId?.name || '—'} · Due: ${formatDate(task.dueDate)}`}
         actions={
-          (isIntern && (task.status === 'Assigned' || ['Assigned', 'Accepted'].includes(task.status))) ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {task.status === 'Assigned' && (
-                <button
-                  type="button"
-                  onClick={() => internStatusMutation.mutate('Accepted')}
-                  className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-medium text-white hover:bg-sky-700"
-                >
-                  Accept Task
-                </button>
-              )}
-              {['Assigned', 'Accepted'].includes(task.status) && (
-                <button
-                  type="button"
-                  onClick={() => internStatusMutation.mutate('In Progress')}
-                  className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
-                >
-                  Start Working
-                </button>
-              )}
-            </div>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={task.status} />
+            <StatusBadge status={task.priority} />
+            {isIntern && ['Assigned', 'Accepted'].includes(task.status) && (
+              <button
+                type="button"
+                disabled={internStatusMutation.isPending}
+                onClick={() => internStatusMutation.mutate('In Progress')}
+                className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {internStatusMutation.isPending ? 'Starting...' : 'Start Working'}
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -223,11 +222,15 @@ export const InternTaskDetailPage = () => {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  progressMutation.mutate({
-                    ...progressForm,
-                    progressPercent: Number(progressForm.progressPercent),
-                    timeSpentHours: Number(progressForm.timeSpentHours),
-                  });
+                  const fd = new FormData();
+                  fd.append('workCompleted', progressForm.workCompleted);
+                  fd.append('progressPercent', String(progressForm.progressPercent));
+                  fd.append('timeSpentHours', String(progressForm.timeSpentHours));
+                  fd.append('challengesFaced', progressForm.challengesFaced);
+                  fd.append('nextSteps', progressForm.nextSteps);
+                  fd.append('hasBlocker', String(Boolean(progressForm.hasBlocker)));
+                  progressFiles.forEach((f) => fd.append('attachments', f));
+                  progressMutation.mutate(fd);
                 }}
                 className="space-y-3"
               >
@@ -282,16 +285,24 @@ export const InternTaskDetailPage = () => {
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                   />
                 </div>
-                <div className="flex items-center justify-between">
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+                      <input
+                        type="checkbox"
+                        checked={progressForm.hasBlocker}
+                        onChange={(e) => setProgressForm({ ...progressForm, hasBlocker: e.target.checked })}
+                        className="rounded border-slate-300"
+                      />
+                      Flag as blocker
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={progressForm.hasBlocker}
-                      onChange={(e) => setProgressForm({ ...progressForm, hasBlocker: e.target.checked })}
-                      className="rounded border-slate-300"
+                      type="file"
+                      multiple
+                      onChange={(e) => setProgressFiles(Array.from(e.target.files || []))}
+                      className="text-xs text-slate-500"
                     />
-                    Flag as blocker (notifies mentor)
-                  </label>
+                  </div>
                   <button
                     type="submit"
                     disabled={progressMutation.isPending}
@@ -310,10 +321,7 @@ export const InternTaskDetailPage = () => {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const fd = new FormData();
-                  Object.entries(submitForm).forEach(([k, v]) => fd.append(k, v));
-                  submitFiles.forEach((f) => fd.append('attachments', f));
-                  submitMutation.mutate(fd);
+                  setConfirmSubmitOpen(true);
                 }}
                 className="space-y-3"
               >
@@ -471,6 +479,18 @@ export const InternTaskDetailPage = () => {
           <DashboardCard title="Schedule & Metadata">
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between">
+                <dt className="text-slate-500">Department</dt>
+                <dd className="font-medium">{task.departmentId?.name || '—'}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Priority</dt>
+                <dd><StatusBadge status={task.priority} /></dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Assigned Date</dt>
+                <dd className="font-medium tabular-nums">{formatDate(task.createdAt)}</dd>
+              </div>
+              <div className="flex justify-between">
                 <dt className="text-slate-500">Start Date</dt>
                 <dd className="font-medium tabular-nums">{formatDate(task.startDate)}</dd>
               </div>
@@ -517,6 +537,15 @@ export const InternTaskDetailPage = () => {
                     </div>
                     <p className="mt-1 text-slate-700 dark:text-zinc-300">{u.workCompleted}</p>
                     {u.challengesFaced && <p className="mt-1 text-rose-500">Blocker: {u.challengesFaced}</p>}
+                    {u.attachments?.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-2">
+                        {u.attachments.map((att, aIdx) => (
+                          <a key={aIdx} href={att.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400">
+                            <Paperclip className="h-3 w-3" /> {att.name}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -577,6 +606,21 @@ export const InternTaskDetailPage = () => {
           </DashboardCard>
         </div>
       </div>
+
+      <ConfirmationDialog
+        open={confirmSubmitOpen}
+        onClose={() => setConfirmSubmitOpen(false)}
+        title="Submit Task for Review"
+        description="Are you sure you want to submit this work for mentor review? Previous submissions will be preserved in version history."
+        confirmLabel="Submit for Review"
+        onConfirm={() => {
+          setConfirmSubmitOpen(false);
+          const fd = new FormData();
+          Object.entries(submitForm).forEach(([k, v]) => fd.append(k, v));
+          submitFiles.forEach((f) => fd.append('attachments', f));
+          submitMutation.mutate(fd);
+        }}
+      />
     </div>
   );
 };

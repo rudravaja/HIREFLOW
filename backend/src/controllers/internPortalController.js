@@ -460,6 +460,27 @@ export const getInternDashboard = asyncHandler(async (req, res) => {
     .filter((t) => !['Approved', 'Completed'].includes(t.status))
     .slice(0, 6);
 
+  const recentActivity = [
+    ...enrichedTasks.flatMap((t) =>
+      (t.history || []).map((h, idx) => ({
+        id: `${t._id}-h-${idx}`,
+        title: `${t.taskCode} · ${t.title}`,
+        detail: h.details || h.action,
+        at: h.createdAt || t.updatedAt,
+        taskId: t._id,
+      }))
+    ),
+    ...reviewedSubmissions.map((s) => ({
+      id: `sub-${s._id}`,
+      title: `${s.taskId?.taskCode || ''} · ${s.reviewStatus}`,
+      detail: s.mentorFeedback,
+      at: s.reviewedAt || s.updatedAt,
+      taskId: s.taskId?._id,
+    })),
+  ]
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 6);
+
   const recentFeedback = [
     ...reviewedSubmissions.map((s) => ({
       id: s._id,
@@ -490,12 +511,14 @@ export const getInternDashboard = asyncHandler(async (req, res) => {
       kpis: {
         totalAssignedTasks: enrichedTasks.length,
         pendingTasks: enrichedTasks.filter((t) => ['Assigned', 'Revision Requested'].includes(t.status)).length,
-        inProgressTasks: enrichedTasks.filter((t) => ['Accepted', 'In Progress', 'Resubmitted'].includes(t.status)).length,
-        submittedTasks: enrichedTasks.filter((t) => t.status === 'Submitted for Review').length,
+        inProgressTasks: enrichedTasks.filter((t) => ['Accepted', 'In Progress'].includes(t.status)).length,
+        submittedTasks: enrichedTasks.filter((t) => ['Submitted for Review', 'Resubmitted'].includes(t.status)).length,
         completedTasks: enrichedTasks.filter((t) => ['Approved', 'Completed'].includes(t.status)).length,
         overdueTasks: enrichedTasks.filter((t) => t.isOverdue).length,
       },
+      tasks: enrichedTasks,
       upcomingDeadlines,
+      recentActivity,
       recentFeedback,
       recentEvaluations: evaluations,
     },
@@ -720,7 +743,7 @@ export const createTask = asyncHandler(async (req, res) => {
       .lean();
     assertInternshipAccess(req.user, internship);
 
-    const taskCode = await getNextCode('TASK', 'TSK', 4);
+    const taskCode = await getNextCode('TSK', 'intern_task_code');
     const task = await InternTask.create({
       taskCode,
       title: body.title,
@@ -758,7 +781,7 @@ export const createTask = asyncHandler(async (req, res) => {
         title: `New Task Assigned: ${task.taskCode}`,
         message: `${task.title} (Due ${getLocalYMD(task.dueDate)})`,
         type: 'task',
-        link: `/intern-tasks/${task._id}`,
+        link: `/intern-management/intern/tasks/${task._id}`,
         relatedEntity: { entityType: 'InternTask', entityId: task._id },
       });
     }
@@ -771,16 +794,20 @@ export const createTask = asyncHandler(async (req, res) => {
         introText: `${req.user.name} has assigned you a new task.`,
         taskCode: task.taskCode,
         taskTitle: task.title,
+        taskDescription: task.description,
         priority: task.priority,
+        assignedAt: task.createdAt,
         dueDate: task.dueDate,
         mentorName: req.user.name,
-        dashboardUrl: `${getClientBaseUrl()}/intern-tasks/${task._id}`,
+        dashboardUrl: `${getClientBaseUrl()}/intern-management/intern/tasks/${task._id}`,
       });
       sendEmail({
         to: internEmail,
         ...emailPayload,
         eventType: 'TASK_ASSIGNED',
-        relatedEntity: { entityType: 'InternTask', entityId: task._id },
+        entityType: 'InternTask',
+        entityId: task._id,
+        dedupeKey: `task_assigned:${task._id}`,
       }).catch(() => {});
     }
 
@@ -838,6 +865,15 @@ export const updateTask = asyncHandler(async (req, res) => {
   await task.save();
 
   const newDue = task.dueDate ? getLocalYMD(task.dueDate) : '';
+  if (oldDue !== newDue) {
+    task.history.push({
+      action: 'DEADLINE_UPDATED',
+      actorId: req.user._id,
+      actorName: req.user.name,
+      details: `Deadline updated from ${oldDue || '—'} to ${newDue}`,
+    });
+    await task.save();
+  }
   if (oldDue !== newDue && task.internId) {
     await createNotification({
       recipientId: task.internId,
@@ -873,15 +909,19 @@ export const internUpdateTaskStatus = asyncHandler(async (req, res) => {
   if (!task) throw new AppError('Task not found', 404);
   assertInternshipAccess(req.user, task.internshipId);
 
-  task.status = req.body.status;
+  if (!['Assigned', 'Accepted'].includes(task.status)) {
+    throw new AppError(`Task is already ${task.status}`, 400);
+  }
+
+  task.status = 'In Progress';
   task.history.push({
-    action: 'STATUS_CHANGED',
+    action: 'STARTED_WORKING',
     actorId: req.user._id,
     actorName: req.user.name,
-    details: `Intern updated status to ${req.body.status}`,
+    details: 'Intern started working on the task',
   });
   await task.save();
-  return sendSuccess(res, { message: `Task marked as ${task.status}`, data: enrichTask(task.toObject()) });
+  return sendSuccess(res, { message: 'Task started — now In Progress', data: enrichTask(task.toObject()) });
 });
 
 export const addTaskComment = asyncHandler(async (req, res) => {

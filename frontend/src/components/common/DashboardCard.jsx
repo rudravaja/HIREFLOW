@@ -9,6 +9,8 @@ export const DashboardCard = ({
   trendLabel = 'vs last 30d',
   accentColor = 'indigo',
   onClick,
+  children,
+  subtitle,
 }) => {
   const colorMap = {
     indigo: 'bg-indigo-50 text-indigo-600 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
@@ -18,6 +20,27 @@ export const DashboardCard = ({
     violet: 'bg-violet-50 text-violet-600 dark:bg-[#818CF8]/15 dark:text-[#818CF8]',
     rose: 'bg-rose-50 text-rose-600 dark:bg-[#FB7185]/15 dark:text-[#FB7185]',
   };
+
+  if (children) {
+    return (
+      <div
+        data-typo="card"
+        className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none"
+      >
+        {(title || subtitle) && (
+          <div className="mb-4">
+            {title && (
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">{title}</h2>
+            )}
+            {subtitle && (
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-[#A1A1AA]">{subtitle}</p>
+            )}
+          </div>
+        )}
+        {children}
+      </div>
+    );
+  }
 
   return (
     <motion.div

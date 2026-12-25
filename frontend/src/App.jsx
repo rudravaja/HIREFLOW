@@ -88,6 +88,7 @@ export function App() {
                   <Route path="/intern-management/guide/submissions" element={<SubmissionsReviewsPage />} />
                   <Route path="/intern-management/guide/performance" element={<AdminInternshipWorkspacePage defaultSection="reports" />} />
                   <Route path="/intern-management/guide/activity" element={<InternshipActivityPage />} />
+                  <Route path="/intern-management/guide/profile" element={<ProfilePage />} />
                 </Route>
 
                 {/* Mentor Portal */}
@@ -100,6 +101,7 @@ export function App() {
                   <Route path="/intern-management/mentor/reviews" element={<SubmissionsReviewsPage />} />
                   <Route path="/intern-management/mentor/reports" element={<DailyWorkLogsPage />} />
                   <Route path="/intern-management/mentor/evaluations" element={<EvaluationsPage />} />
+                  <Route path="/intern-management/mentor/profile" element={<ProfilePage />} />
                 </Route>
 
                 {/* Intern Portal */}
@@ -111,6 +113,7 @@ export function App() {
                   <Route path="/intern-management/intern/reports" element={<DailyWorkLogsPage />} />
                   <Route path="/intern-management/intern/submissions" element={<SubmissionsReviewsPage />} />
                   <Route path="/intern-management/intern/feedback" element={<EvaluationsPage />} />
+                  <Route path="/intern-management/intern/profile" element={<ProfilePage />} />
                 </Route>
               </Route>
 

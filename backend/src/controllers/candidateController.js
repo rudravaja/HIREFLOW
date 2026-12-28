@@ -112,27 +112,18 @@ export const listCandidates = asyncHandler(async (req, res) => {
   ]);
 
   const candidateIds = candidates.map((c) => c._id);
-  const [
-    internshipCandIds,
-    employeeCandIds,
-    onboardingCandIds,
-    interviewCandIds,
-    feedbackCandIds,
-  ] = candidateIds.length
-    ? await Promise.all([
-        Internship.distinct('candidateId', { candidateId: { $in: candidateIds } }),
-        Employee.distinct('candidateId', { candidateId: { $in: candidateIds } }),
-        Onboarding.distinct('candidateId', { candidateId: { $in: candidateIds } }),
-        Interview.distinct('candidateId', { candidateId: { $in: candidateIds } }),
-        Feedback.distinct('candidateId', { candidateId: { $in: candidateIds } }),
-      ])
-    : [[], [], [], [], []];
+  const [internshipCandIds, employeeCandIds, interviewCandIds, feedbackCandIds] =
+    candidateIds.length
+      ? await Promise.all([
+          Internship.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+          Employee.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+          Interview.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+          Feedback.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+        ])
+      : [[], [], [], []];
 
-  const protectedHistorySet = new Set([
-    ...internshipCandIds.map(String),
-    ...employeeCandIds.map(String),
-    ...onboardingCandIds.map(String),
-  ]);
+  const internshipHistorySet = new Set(internshipCandIds.map(String));
+  const employeeHistorySet = new Set(employeeCandIds.map(String));
   const interviewHistorySet = new Set([
     ...interviewCandIds.map(String),
     ...feedbackCandIds.map(String),
@@ -140,13 +131,17 @@ export const listCandidates = asyncHandler(async (req, res) => {
 
   const enrichedCandidates = candidates.map((c) => {
     const cid = String(c._id);
-    const hasProtectedHistory = protectedHistorySet.has(cid);
+    const hasInternshipHistory = internshipHistorySet.has(cid);
+    const hasEmployeeHistory = employeeHistorySet.has(cid);
+    const hasProtectedHistory = hasInternshipHistory || hasEmployeeHistory;
     const hasInterviewHistory = interviewHistorySet.has(cid);
     return {
       ...c,
+      hasInternshipHistory,
+      hasEmployeeHistory,
       hasProtectedHistory,
       hasInterviewHistory,
-      canPermanentlyDelete: !hasProtectedHistory && !hasInterviewHistory,
+      canPermanentlyDelete: !hasProtectedHistory,
     };
   });
 
@@ -461,25 +456,14 @@ export const archiveOrDeleteCandidate = asyncHandler(async (req, res) => {
         throw new AppError('Candidate not found', 404);
       }
 
-      const [hasInternships, hasEmployees, hasOnboardings, hasInterviews, hasFeedbacks] =
-        await Promise.all([
-          Internship.exists({ candidateId: id }),
-          Employee.exists({ candidateId: id }),
-          Onboarding.exists({ candidateId: id }),
-          Interview.exists({ candidateId: id }),
-          Feedback.exists({ candidateId: id }),
-        ]);
+      const [hasInternships, hasEmployees] = await Promise.all([
+        Internship.exists({ candidateId: id }),
+        Employee.exists({ candidateId: id }),
+      ]);
 
-      if (hasInternships || hasEmployees || hasOnboardings) {
+      if (hasInternships || hasEmployees) {
         throw new AppError(
           'This candidate has internship or employee history and cannot be permanently deleted. You can archive or unarchive this candidate instead.',
-          400
-        );
-      }
-
-      if (hasInterviews || hasFeedbacks) {
-        throw new AppError(
-          'This candidate has interview or feedback history and cannot be permanently deleted to preserve historical records. You can archive or unarchive this candidate instead.',
           400
         );
       }
@@ -487,6 +471,11 @@ export const archiveOrDeleteCandidate = asyncHandler(async (req, res) => {
       if (existing.resumePublicId) {
         await deleteResumeFile(existing.resumePublicId);
       }
+      // Clean up linked interview/feedback records for this unprotected candidate so nothing is orphaned
+      await Promise.all([
+        Feedback.deleteMany({ candidateId: id }),
+        Interview.deleteMany({ candidateId: id }),
+      ]);
       await Candidate.findByIdAndDelete(id);
       return existing;
     });

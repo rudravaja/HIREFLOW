@@ -273,11 +273,9 @@ export const CandidatesPage = () => {
                 </button>
               )}
               {(() => {
-                const isProtected = row.canPermanentlyDelete === false;
-                const tooltip = row.hasProtectedHistory
+                const isProtected = Boolean(row.hasProtectedHistory);
+                const tooltip = isProtected
                   ? 'This candidate has internship or employee history and cannot be permanently deleted. You can archive or unarchive this candidate instead.'
-                  : row.hasInterviewHistory
-                  ? 'This candidate has interview or feedback history and cannot be permanently deleted to preserve historical records. You can archive or unarchive this candidate instead.'
                   : 'Delete Permanently';
                 return (
                   <button

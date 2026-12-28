@@ -301,15 +301,16 @@ test('Strict Candidate Data Protection covers all history types, API bypass atte
   assert.equal(delArchEmp.body.message, PROTECTED_MSG);
   assert.ok(await Employee.findById(employee._id));
 
-  // 6. Candidate with interview history (no internship/employee) -> protected from permanent deletion
+  // 6. Rejected & archived candidate with interview/feedback history (NO internship/employee) -> delete allowed & cleans up orphaned records
   const withInt = await Candidate.create({
     candidateCode: 'CAN-4004',
-    fullName: 'Interview History',
+    fullName: 'Rejected Intern Applicant',
     email: 'int4@test.example',
     phone: '9000000404',
     jobId,
     departmentId: deptId,
-    stage: 'Interview',
+    stage: 'Rejected',
+    isArchived: true,
   });
   const interview = await Interview.create({
     candidateId: withInt._id,
@@ -333,23 +334,23 @@ test('Strict Candidate Data Protection covers all history types, API bypass atte
       practicalSkills: 4,
       overallPerformance: 4,
     },
-    recommendation: 'Hire',
-    notes: 'Solid fundamentals',
+    recommendation: 'No Hire',
+    notes: 'Not a fit',
   });
   const listWithInt = await adminAgent
-    .get('/api/candidates?search=CAN-4004')
+    .get('/api/candidates?archived=true&search=CAN-4004')
     .set('Cookie', adminAgent.cookie);
   assert.equal(listWithInt.body.data[0].hasProtectedHistory, false);
   assert.equal(listWithInt.body.data[0].hasInterviewHistory, true);
-  assert.equal(listWithInt.body.data[0].canPermanentlyDelete, false);
+  assert.equal(listWithInt.body.data[0].canPermanentlyDelete, true);
 
   const delWithInt = await adminAgent
     .delete(`/api/candidates/${withInt._id}?permanent=true`)
     .set('Cookie', adminAgent.cookie);
-  assert.equal(delWithInt.status, 400);
-  assert.equal(delWithInt.body.message, INTERVIEW_MSG);
-  assert.ok(await Interview.findById(interview._id));
-  assert.ok(await Feedback.findById(feedback._id));
+  assert.equal(delWithInt.status, 200);
+  assert.equal(await Candidate.findById(withInt._id), null);
+  assert.equal(await Interview.findById(interview._id), null);
+  assert.equal(await Feedback.findById(feedback._id), null);
 
   // 7. Unauthorized user (recruiter) cannot permanently delete
   const recDel = await recruiterAgent

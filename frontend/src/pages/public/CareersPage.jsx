@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -26,9 +25,24 @@ const TYPE_TABS = [
 
 export const CareersPage = () => {
   const { theme, toggleTheme } = useTheme();
-  const [type, setType] = useState('all');
-  const [departmentId, setDepartmentId] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const type = searchParams.get('type') || 'all';
+  const departmentId = searchParams.get('departmentId') || '';
+  const search = searchParams.get('search') || '';
+
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || (key === 'type' && value === 'all')) {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const setType = (v) => updateFilter('type', v);
+  const setDepartmentId = (v) => updateFilter('departmentId', v);
+  const setSearch = (v) => updateFilter('search', v);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['public-departments'],

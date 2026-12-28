@@ -139,7 +139,13 @@ export const CandidateDetailPage = () => {
               {nextStage && (
                 <button
                   type="button"
-                  onClick={() => stageMutation.mutate({ stage: nextStage })}
+                  onClick={() => {
+                    if (nextStage === 'Interview') {
+                      navigate(`/interviews?scheduleFor=${candidate._id}`);
+                      return;
+                    }
+                    stageMutation.mutate({ stage: nextStage });
+                  }}
                   disabled={stageMutation.isPending}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
                 >

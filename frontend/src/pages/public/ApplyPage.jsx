@@ -70,6 +70,8 @@ export const ApplyPage = () => {
     queryFn: async () => (await api.get(`/public/jobs/${jobId}`)).data.data,
   });
 
+  const draftKey = `hf_apply_draft_${jobId}`;
+
   const {
     register,
     handleSubmit,
@@ -79,11 +81,39 @@ export const ApplyPage = () => {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(applySchema),
-    defaultValues: {
-      experienceLevel: 'Fresher',
-      availability: 'Immediate',
-    },
+    defaultValues: (() => {
+      try {
+        const saved = sessionStorage.getItem(draftKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            experienceLevel: 'Fresher',
+            availability: 'Immediate',
+            ...parsed,
+          };
+        }
+      } catch {
+        // ignore invalid stored draft
+      }
+      return {
+        experienceLevel: 'Fresher',
+        availability: 'Immediate',
+      };
+    })(),
   });
+
+  // Persist application form draft across page refreshes
+  useEffect(() => {
+    const subscription = watch((values) => {
+      try {
+        const { website, ...draft } = values;
+        sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      } catch {
+        // ignore storage quota errors
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, draftKey]);
 
   const watchEmail = (watch('email') || '').trim().toLowerCase();
   const isEmailVerified = otpStage === 'verified' && Boolean(watchEmail) && verifiedEmail === watchEmail;
@@ -218,7 +248,24 @@ export const ApplyPage = () => {
       ).data;
     },
     onSuccess: (res) => {
-      reset();
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {
+        // ignore
+      }
+      reset({
+        fullName: '',
+        email: '',
+        phone: '',
+        location: '',
+        education: '',
+        college: '',
+        skills: '',
+        experienceLevel: 'Fresher',
+        availability: 'Immediate',
+        coverNote: '',
+        website: '',
+      });
       setResumeFile(null);
       triggerParticles({
         mode: 'success',

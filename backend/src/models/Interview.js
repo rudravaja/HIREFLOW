@@ -82,6 +82,7 @@ const interviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-interviewSchema.index({ interviewerId: 1, scheduledAt: 1, endAt: 1 });
+interviewSchema.index({ interviewerId: 1, status: 1, scheduledAt: 1, endAt: 1 });
+interviewSchema.index({ candidateId: 1, status: 1, scheduledAt: 1, endAt: 1 });
 
 export const Interview = mongoose.model('Interview', interviewSchema);

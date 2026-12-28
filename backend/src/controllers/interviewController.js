@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Interview } from '../models/Interview.js';
 import { Feedback } from '../models/Feedback.js';
 import { Candidate } from '../models/Candidate.js';
@@ -8,6 +9,11 @@ import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification } from '../services/notificationService.js';
 import { getSignedResumeUrl } from '../services/storageService.js';
+import {
+  detectInterviewConflicts,
+  buildConflictLockKeys,
+  withSchedulingLocks,
+} from '../services/interviewConflictService.js';
 import { env } from '../config/env.js';
 import {
   sendEmail,
@@ -87,9 +93,18 @@ export const listInterviews = asyncHandler(async (req, res) => {
 });
 
 export const checkInterviewerConflict = asyncHandler(async (req, res) => {
-  const { interviewerId, scheduledAt, endAt, excludeInterviewId } = req.query;
-  if (!interviewerId || !scheduledAt || !endAt) {
-    throw new AppError('interviewerId, scheduledAt, and endAt are required', 400);
+  const { interviewerId, candidateId, scheduledAt, endAt, excludeInterviewId, timeZone } = req.query;
+  if ((!interviewerId && !candidateId) || !scheduledAt || !endAt) {
+    throw new AppError('At least one of interviewerId or candidateId, plus scheduledAt and endAt, are required', 400);
+  }
+  if (interviewerId && !mongoose.Types.ObjectId.isValid(interviewerId)) {
+    throw new AppError('Invalid interviewer ID', 400);
+  }
+  if (candidateId && !mongoose.Types.ObjectId.isValid(candidateId)) {
+    throw new AppError('Invalid candidate ID', 400);
+  }
+  if (excludeInterviewId && !mongoose.Types.ObjectId.isValid(excludeInterviewId)) {
+    throw new AppError('Invalid interview ID', 400);
   }
 
   const start = new Date(scheduledAt);
@@ -98,33 +113,25 @@ export const checkInterviewerConflict = asyncHandler(async (req, res) => {
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     throw new AppError('Invalid interview date or time', 400);
   }
-  if (start <= new Date()) {
-    throw new AppError('Please select a future date and time for the meeting.', 400);
-  }
   if (end <= start) {
     throw new AppError('End time must be after start time', 400);
   }
 
-  const filter = {
-    interviewerId,
-    status: 'scheduled',
-    scheduledAt: { $lt: end },
-    endAt: { $gt: start },
-  };
-  if (excludeInterviewId) {
-    filter._id = { $ne: excludeInterviewId };
-  }
+  const interviewer =
+    interviewerId ? await User.findById(interviewerId).select('name').lean() : null;
 
-  const conflicts = await Interview.find(filter)
-    .populate('candidateId', 'fullName candidateCode')
-    .select('roundName scheduledAt endAt candidateId')
-    .lean();
+  const conflictReport = await detectInterviewConflicts({
+    interviewerId,
+    candidateId,
+    scheduledAt: start,
+    endAt: end,
+    excludeInterviewId,
+    interviewerName: interviewer?.name,
+    timeZone,
+  });
 
   return sendSuccess(res, {
-    data: {
-      hasConflict: conflicts.length > 0,
-      conflicts,
-    },
+    data: conflictReport,
   });
 });
 
@@ -140,15 +147,23 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     meetingPlatform,
     meetingLink,
     notes,
-    ignoreConflict,
+    timeZone,
   } = req.body;
 
-  const candidate = await Candidate.findById(candidateId);
+  if (!mongoose.Types.ObjectId.isValid(candidateId)) {
+    throw new AppError('Invalid candidate ID', 400);
+  }
+  if (!mongoose.Types.ObjectId.isValid(interviewerId)) {
+    throw new AppError('Invalid interviewer ID', 400);
+  }
+
+  const [candidate, interviewer] = await Promise.all([
+    Candidate.findById(candidateId),
+    User.findById(interviewerId),
+  ]);
   if (!candidate) {
     throw new AppError('Candidate not found', 404);
   }
-
-  const interviewer = await User.findById(interviewerId);
   if (!interviewer || !interviewer.isActive) {
     throw new AppError('Selected interviewer not found or inactive', 404);
   }
@@ -166,41 +181,54 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     throw new AppError('End time must be after start time', 400);
   }
 
-  if (!ignoreConflict) {
-    const conflicts = await Interview.find({
-      interviewerId,
-      status: 'scheduled',
-      scheduledAt: { $lt: end },
-      endAt: { $gt: start },
-    })
-      .populate('candidateId', 'fullName')
-      .lean();
-
-    if (conflicts.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: 'Interviewer has a scheduling conflict during this time slot',
-        data: { conflicts },
-      });
-    }
-  }
-
   const normalizedMeetingLink = resolveMeetingUrl(meetingPlatform, meetingLink);
 
-  const interview = await Interview.create({
-    candidateId,
-    jobId: jobId || candidate.jobId,
-    departmentId: candidate.departmentId,
-    interviewerId,
-    roundName,
-    customRoundName,
-    scheduledAt: start,
-    endAt: end,
-    meetingPlatform,
-    meetingLink: normalizedMeetingLink,
-    notes,
-    createdBy: req.user._id,
+  const lockKeys = buildConflictLockKeys({
+    interviewerIds: [interviewerId],
+    candidateIds: [candidateId],
   });
+
+  const lockResult = await withSchedulingLocks(lockKeys, async () => {
+    const conflictReport = await detectInterviewConflicts({
+      interviewerId,
+      candidateId,
+      scheduledAt: start,
+      endAt: end,
+      interviewerName: interviewer.name,
+      timeZone,
+    });
+
+    if (conflictReport.hasConflict) {
+      return { conflictReport, interview: null };
+    }
+
+    const created = await Interview.create({
+      candidateId,
+      jobId: jobId || candidate.jobId,
+      departmentId: candidate.departmentId,
+      interviewerId,
+      roundName,
+      customRoundName,
+      scheduledAt: start,
+      endAt: end,
+      meetingPlatform,
+      meetingLink: normalizedMeetingLink,
+      notes,
+      createdBy: req.user._id,
+    });
+
+    return { conflictReport: null, interview: created };
+  });
+
+  if (lockResult.conflictReport) {
+    return res.status(409).json({
+      success: false,
+      message: lockResult.conflictReport.message,
+      data: lockResult.conflictReport,
+    });
+  }
+
+  const interview = lockResult.interview;
 
   if (candidate.stage === 'Applied' || candidate.stage === 'Screening') {
     candidate.stage = 'Interview';
@@ -310,26 +338,73 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
 
 export const updateInterview = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid interview ID', 400);
+  }
+
   const existing = await Interview.findById(id);
   if (!existing) {
     throw new AppError('Interview not found', 404);
   }
 
-  const updates = { ...req.body };
-  if (updates.scheduledAt) updates.scheduledAt = new Date(updates.scheduledAt);
-  if (updates.endAt) updates.endAt = new Date(updates.endAt);
+  const { timeZone, ...bodyUpdates } = req.body;
+  const updates = { ...bodyUpdates };
+
+  if (updates.scheduledAt !== undefined) updates.scheduledAt = new Date(updates.scheduledAt);
+  if (updates.endAt !== undefined) updates.endAt = new Date(updates.endAt);
+
+  const nextStart = updates.scheduledAt || existing.scheduledAt;
+  const nextEnd = updates.endAt || existing.endAt;
+  const nextStatus = updates.status || existing.status;
+  const nextCandidateId = updates.candidateId || String(existing.candidateId);
+  const nextInterviewerId = updates.interviewerId || String(existing.interviewerId);
+
+  if (Number.isNaN(new Date(nextStart).getTime()) || Number.isNaN(new Date(nextEnd).getTime())) {
+    throw new AppError('Invalid interview date or time', 400);
+  }
+  if (new Date(nextEnd) <= new Date(nextStart)) {
+    throw new AppError('End time must be after start time', 400);
+  }
 
   const isReschedulingTime =
     updates.scheduledAt &&
     updates.scheduledAt.getTime() !== new Date(existing.scheduledAt).getTime();
   if (
     isReschedulingTime &&
-    updates.status !== 'completed' &&
-    updates.status !== 'cancelled' &&
+    nextStatus !== 'completed' &&
+    nextStatus !== 'cancelled' &&
     updates.scheduledAt <= new Date()
   ) {
     throw new AppError('Please select a future date and time for the meeting.', 400);
   }
+
+  let nextInterviewerName;
+  if (updates.interviewerId && String(updates.interviewerId) !== String(existing.interviewerId)) {
+    if (!mongoose.Types.ObjectId.isValid(updates.interviewerId)) {
+      throw new AppError('Invalid interviewer ID', 400);
+    }
+    const newInterviewer = await User.findById(updates.interviewerId).select('name isActive').lean();
+    if (!newInterviewer || !newInterviewer.isActive) {
+      throw new AppError('Selected interviewer not found or inactive', 404);
+    }
+    nextInterviewerName = newInterviewer.name;
+  } else {
+    const curInterviewer = await User.findById(nextInterviewerId).select('name').lean();
+    nextInterviewerName = curInterviewer?.name;
+  }
+
+  if (updates.candidateId && String(updates.candidateId) !== String(existing.candidateId)) {
+    if (!mongoose.Types.ObjectId.isValid(updates.candidateId)) {
+      throw new AppError('Invalid candidate ID', 400);
+    }
+    const newCandidate = await Candidate.findById(updates.candidateId).select('jobId departmentId').lean();
+    if (!newCandidate) {
+      throw new AppError('Selected candidate not found', 404);
+    }
+    if (!updates.jobId) updates.jobId = newCandidate.jobId;
+    updates.departmentId = newCandidate.departmentId;
+  }
+
   if (updates.meetingLink !== undefined || updates.meetingPlatform !== undefined) {
     updates.meetingLink = resolveMeetingUrl(
       updates.meetingPlatform || existing.meetingPlatform,
@@ -337,12 +412,48 @@ export const updateInterview = asyncHandler(async (req, res) => {
     );
   }
 
-  const updated = await Interview.findByIdAndUpdate(id, updates, { new: true })
-    .populate('candidateId', 'candidateCode fullName email')
-    .populate('jobId', 'title')
-    .populate('departmentId', 'name code')
-    .populate('interviewerId', 'name email')
-    .lean();
+  const lockKeys = buildConflictLockKeys({
+    interviewerIds: [existing.interviewerId, nextInterviewerId],
+    candidateIds: [existing.candidateId, nextCandidateId],
+  });
+
+  const lockResult = await withSchedulingLocks(lockKeys, async () => {
+    // Only active 'scheduled' interviews need overlap validation; cancelling/completing never conflicts.
+    if (nextStatus === 'scheduled') {
+      const conflictReport = await detectInterviewConflicts({
+        interviewerId: nextInterviewerId,
+        candidateId: nextCandidateId,
+        scheduledAt: nextStart,
+        endAt: nextEnd,
+        excludeInterviewId: existing._id,
+        interviewerName: nextInterviewerName,
+        timeZone,
+      });
+
+      if (conflictReport.hasConflict) {
+        return { conflictReport, updated: null };
+      }
+    }
+
+    const updatedDoc = await Interview.findByIdAndUpdate(id, updates, { new: true })
+      .populate('candidateId', 'candidateCode fullName email')
+      .populate('jobId', 'title')
+      .populate('departmentId', 'name code')
+      .populate('interviewerId', 'name email')
+      .lean();
+
+    return { conflictReport: null, updated: updatedDoc };
+  });
+
+  if (lockResult.conflictReport) {
+    return res.status(409).json({
+      success: false,
+      message: lockResult.conflictReport.message,
+      data: lockResult.conflictReport,
+    });
+  }
+
+  const updated = lockResult.updated;
 
   await recordActivity({
     actor: req.user,

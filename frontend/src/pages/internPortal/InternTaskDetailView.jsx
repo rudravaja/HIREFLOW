@@ -429,8 +429,8 @@ export const InternTaskDetailView = ({
                     {submitMutation.isPending
                       ? 'Submitting...'
                       : isChangesRequested
-                      ? 'Resubmit Work'
-                      : 'Submit Work for Review'}
+                        ? 'Resubmit Work'
+                        : 'Submit Work for Review'}
                   </button>
                 </div>
               </form>
@@ -626,9 +626,8 @@ export const InternTaskDetailView = ({
             </div>
             <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#27272A]">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  isCompleted ? 'bg-emerald-500' : isChangesRequested ? 'bg-amber-500' : 'bg-indigo-600'
-                }`}
+                className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-500' : isChangesRequested ? 'bg-amber-500' : 'bg-indigo-600'
+                  }`}
                 style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
               />
             </div>

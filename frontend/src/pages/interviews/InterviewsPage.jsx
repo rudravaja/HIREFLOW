@@ -1,11 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, Video, ClipboardCheck, XCircle, AlertTriangle, Eye } from 'lucide-react';
+import {
+  Plus,
+  Video,
+  ClipboardCheck,
+  XCircle,
+  AlertTriangle,
+  Eye,
+  Pencil,
+  CheckCircle2,
+  Loader2,
+} from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -42,51 +52,83 @@ const getDefaultScheduleValues = () => {
   };
 };
 
-const scheduleSchema = z
-  .object({
-    candidateId: z.string().min(1, 'Candidate is required'),
-    interviewerId: z.string().min(1, 'Interviewer is required'),
-    roundName: z.enum([
-      'HR Round',
-      'Technical Round',
-      'Practical Round',
-      'Managerial Round',
-      'Final Round',
-      'Custom Round',
-    ]),
-    date: z.string().min(1, 'Date is required'),
-    startTime: z.string().min(1, 'Start time is required'),
-    endTime: z.string().min(1, 'End time is required'),
-    meetingPlatform: z.enum(['Google Meet', 'Zoom', 'Microsoft Teams', 'Other']),
-    meetingLink: z.string().optional(),
-    notes: z.string().optional(),
-  })
-  .superRefine((d, ctx) => {
-    const todayYMD = getLocalYMD();
-    if (d.date && d.date < todayYMD) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Please select a future date and time for the meeting.',
-        path: ['date'],
-      });
-    } else if (d.date && d.startTime) {
-      const startDt = new Date(`${d.date}T${d.startTime}`);
-      if (Number.isNaN(startDt.getTime()) || startDt <= new Date()) {
+const createScheduleSchema = (editingInterview) =>
+  z
+    .object({
+      candidateId: z.string().min(1, 'Candidate is required'),
+      interviewerId: z.string().min(1, 'Interviewer is required'),
+      roundName: z.enum([
+        'HR Round',
+        'Technical Round',
+        'Practical Round',
+        'Managerial Round',
+        'Final Round',
+        'Custom Round',
+      ]),
+      customRoundName: z.string().max(100).optional(),
+      date: z.string().min(1, 'Date is required'),
+      startTime: z.string().min(1, 'Start time is required'),
+      endTime: z.string().min(1, 'End time is required'),
+      meetingPlatform: z.enum(['Google Meet', 'Zoom', 'Microsoft Teams', 'Other']),
+      meetingLink: z.string().optional(),
+      notes: z.string().optional(),
+    })
+    .superRefine((d, ctx) => {
+      const todayYMD = getLocalYMD();
+      const unchangedExistingStart =
+        editingInterview &&
+        d.date === getLocalYMD(new Date(editingInterview.scheduledAt)) &&
+        d.startTime ===
+          `${pad2(new Date(editingInterview.scheduledAt).getHours())}:${pad2(
+            new Date(editingInterview.scheduledAt).getMinutes()
+          )}`;
+
+      if (!unchangedExistingStart) {
+        if (d.date && d.date < todayYMD) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Please select a future date and time for the meeting.',
+            path: ['date'],
+          });
+        } else if (d.date && d.startTime) {
+          const startDt = new Date(`${d.date}T${d.startTime}`);
+          if (Number.isNaN(startDt.getTime()) || startDt <= new Date()) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: 'Please select a future date and time for the meeting.',
+              path: ['startTime'],
+            });
+          }
+        }
+      }
+
+      if (d.startTime && d.endTime && d.endTime <= d.startTime) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Please select a future date and time for the meeting.',
-          path: ['startTime'],
+          message: 'End time must be after start time',
+          path: ['endTime'],
         });
       }
-    }
-    if (d.startTime && d.endTime && d.endTime <= d.startTime) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'End time must be after start time',
-        path: ['endTime'],
-      });
-    }
-  });
+    });
+
+const EMPTY_CONFLICT_STATE = {
+  checking: false,
+  checked: false,
+  hasConflict: false,
+  conflictType: 'none',
+  message: '',
+  interviewerConflicts: [],
+  candidateConflicts: [],
+  conflicts: [],
+};
+
+const getBrowserTimeZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+  } catch {
+    return 'Asia/Kolkata';
+  }
+};
 
 const feedbackSchema = z.object({
   technicalKnowledge: z.coerce.number().int().min(1).max(5),
@@ -107,7 +149,8 @@ export const InterviewsPage = () => {
   const [tab, setTab] = useState(searchParams.get('tab') || 'all');
   const [page, setPage] = useState(1);
   const [scheduleOpen, setScheduleOpen] = useState(Boolean(searchParams.get('scheduleFor')));
-  const [conflictWarning, setConflictWarning] = useState(null);
+  const [editingInterview, setEditingInterview] = useState(null);
+  const [conflictState, setConflictState] = useState(EMPTY_CONFLICT_STATE);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [feedbackTarget, setFeedbackTarget] = useState(null);
   const [viewFeedbackTarget, setViewFeedbackTarget] = useState(null);
@@ -142,7 +185,11 @@ export const InterviewsPage = () => {
     return () => clearInterval(timer);
   }, [scheduleOpen]);
 
-  const initialSchedule = getDefaultScheduleValues();
+  const initialSchedule = useMemo(() => getDefaultScheduleValues(), []);
+  const resolver = useMemo(
+    () => zodResolver(createScheduleSchema(editingInterview)),
+    [editingInterview]
+  );
 
   const {
     register,
@@ -153,69 +200,162 @@ export const InterviewsPage = () => {
     reset,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(scheduleSchema),
+    resolver,
     defaultValues: {
       candidateId: searchParams.get('scheduleFor') || '',
+      interviewerId: '',
       roundName: 'Technical Round',
+      customRoundName: '',
       meetingPlatform: 'Google Meet',
+      meetingLink: '',
+      notes: '',
       date: initialSchedule.date,
       startTime: initialSchedule.startTime,
       endTime: initialSchedule.endTime,
     },
   });
 
+  const watchCandidate = watch('candidateId');
   const watchInterviewer = watch('interviewerId');
+  const watchRoundName = watch('roundName');
   const watchDate = watch('date');
   const watchStart = watch('startTime');
   const watchEnd = watch('endTime');
 
   const todayYMD = getLocalYMD(now);
   const isTodaySelected = watchDate === todayYMD;
-  const isPastDate = Boolean(watchDate && watchDate < todayYMD);
+  const isUnchangedEditingStart = Boolean(
+    editingInterview &&
+      watchDate === getLocalYMD(new Date(editingInterview.scheduledAt)) &&
+      watchStart ===
+        `${pad2(new Date(editingInterview.scheduledAt).getHours())}:${pad2(
+          new Date(editingInterview.scheduledAt).getMinutes()
+        )}`
+  );
+  const isPastDate = Boolean(!isUnchangedEditingStart && watchDate && watchDate < todayYMD);
   const minStartTime = (() => {
-    if (!isTodaySelected) return undefined;
+    if (!isTodaySelected || isUnchangedEditingStart) return undefined;
     const nextMin = new Date(now.getTime() + 60 * 1000);
     if (getLocalYMD(nextMin) !== todayYMD) return '23:59';
     return `${pad2(nextMin.getHours())}:${pad2(nextMin.getMinutes())}`;
   })();
   const isPastTime = Boolean(
-    watchDate &&
+    !isUnchangedEditingStart &&
+      watchDate &&
       watchStart &&
       !isPastDate &&
       new Date(`${watchDate}T${watchStart}`) <= now
   );
 
+  const closeScheduleModal = () => {
+    setScheduleOpen(false);
+    setEditingInterview(null);
+    setConflictState(EMPTY_CONFLICT_STATE);
+  };
+
+  const openCreateModal = () => {
+    const defaults = getDefaultScheduleValues();
+    setEditingInterview(null);
+    setConflictState(EMPTY_CONFLICT_STATE);
+    reset({
+      candidateId: '',
+      interviewerId: '',
+      roundName: 'Technical Round',
+      customRoundName: '',
+      meetingPlatform: 'Google Meet',
+      meetingLink: '',
+      notes: '',
+      date: defaults.date,
+      startTime: defaults.startTime,
+      endTime: defaults.endTime,
+    });
+    setScheduleOpen(true);
+  };
+
+  const openEditModal = (row) => {
+    const startDt = new Date(row.scheduledAt);
+    const endDt = new Date(row.endAt);
+    setEditingInterview(row);
+    setConflictState(EMPTY_CONFLICT_STATE);
+    reset({
+      candidateId: String(row.candidateId?._id || row.candidateId || ''),
+      interviewerId: String(row.interviewerId?._id || row.interviewerId || ''),
+      roundName: row.roundName || 'Technical Round',
+      customRoundName: row.customRoundName || '',
+      date: getLocalYMD(startDt),
+      startTime: `${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}`,
+      endTime: `${pad2(endDt.getHours())}:${pad2(endDt.getMinutes())}`,
+      meetingPlatform: row.meetingPlatform || 'Google Meet',
+      meetingLink: row.meetingLink || '',
+      notes: row.notes || '',
+    });
+    setScheduleOpen(true);
+  };
+
   useEffect(() => {
-    const checkConflict = async () => {
-      if (
-        !watchInterviewer ||
-        !watchDate ||
-        !watchStart ||
-        !watchEnd ||
-        watchEnd <= watchStart ||
-        isPastDate ||
-        isPastTime
-      ) {
-        setConflictWarning(null);
-        return;
-      }
+    if (!scheduleOpen) return undefined;
+
+    if (
+      (!watchInterviewer && !watchCandidate) ||
+      !watchDate ||
+      !watchStart ||
+      !watchEnd ||
+      watchEnd <= watchStart ||
+      isPastDate ||
+      isPastTime
+    ) {
+      setConflictState(EMPTY_CONFLICT_STATE);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setConflictState((prev) => ({ ...prev, checking: true }));
+
+    const timer = setTimeout(async () => {
       try {
-        const scheduledAt = new Date(`${watchDate}T${watchStart}`).toISOString();
-        const endAt = new Date(`${watchDate}T${watchEnd}`).toISOString();
-        const res = await api.get(
-          `/interviews/check-conflict?interviewerId=${watchInterviewer}&scheduledAt=${scheduledAt}&endAt=${endAt}`
-        );
-        if (res.data.data.hasConflict) {
-          setConflictWarning(res.data.data.conflicts);
-        } else {
-          setConflictWarning(null);
-        }
+        const params = new URLSearchParams({
+          scheduledAt: new Date(`${watchDate}T${watchStart}`).toISOString(),
+          endAt: new Date(`${watchDate}T${watchEnd}`).toISOString(),
+          timeZone: getBrowserTimeZone(),
+        });
+        if (watchInterviewer) params.set('interviewerId', watchInterviewer);
+        if (watchCandidate) params.set('candidateId', watchCandidate);
+        if (editingInterview?._id) params.set('excludeInterviewId', editingInterview._id);
+
+        const res = await api.get(`/interviews/check-conflict?${params.toString()}`);
+        if (cancelled) return;
+        const report = res.data.data || {};
+        setConflictState({
+          checking: false,
+          checked: true,
+          hasConflict: Boolean(report.hasConflict),
+          conflictType: report.conflictType || 'none',
+          message: report.message || '',
+          interviewerConflicts: report.interviewerConflicts || [],
+          candidateConflicts: report.candidateConflicts || [],
+          conflicts: report.conflicts || [],
+        });
       } catch {
-        setConflictWarning(null);
+        if (cancelled) return;
+        setConflictState(EMPTY_CONFLICT_STATE);
       }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
-    if (scheduleOpen) checkConflict();
-  }, [watchInterviewer, watchDate, watchStart, watchEnd, scheduleOpen]);
+  }, [
+    watchCandidate,
+    watchInterviewer,
+    watchDate,
+    watchStart,
+    watchEnd,
+    isPastDate,
+    isPastTime,
+    scheduleOpen,
+    editingInterview?._id,
+  ]);
 
   const scheduleMutation = useMutation({
     mutationFn: async (values) => {
@@ -223,49 +363,86 @@ export const InterviewsPage = () => {
         candidateId: values.candidateId,
         interviewerId: values.interviewerId,
         roundName: values.roundName,
+        customRoundName: values.roundName === 'Custom Round' ? values.customRoundName || '' : '',
         scheduledAt: new Date(`${values.date}T${values.startTime}`).toISOString(),
         endAt: new Date(`${values.date}T${values.endTime}`).toISOString(),
         meetingPlatform: values.meetingPlatform,
         meetingLink: values.meetingLink,
         notes: values.notes,
-        ignoreConflict: Boolean(conflictWarning),
+        timeZone: getBrowserTimeZone(),
       };
-      return (await api.post('/interviews', payload)).data;
+      if (editingInterview?._id) {
+        return {
+          isEdit: true,
+          res: (await api.patch(`/interviews/${editingInterview._id}`, payload)).data,
+        };
+      }
+      return {
+        isEdit: false,
+        res: (await api.post('/interviews', payload)).data,
+      };
     },
-    onSuccess: (res) => {
-      const emailInfo = res?.data?.emailNotification;
-      const candSent = emailInfo?.candidate?.sent;
-      const intSent = emailInfo?.interviewer?.sent;
-
-      if (candSent && intSent) {
-        toast.success('Interview scheduled & emails sent to Candidate and Interviewer');
-      } else if (candSent || intSent) {
-        const skippedWho = candSent ? 'Interviewer' : 'Candidate';
-        const skipReason = candSent
-          ? emailInfo?.interviewer?.reason
-          : emailInfo?.candidate?.reason;
-        toast.warning(
-          `Interview scheduled. ${candSent ? 'Candidate' : 'Interviewer'} email sent; ${skippedWho} email skipped (${skipReason || 'unavailable'}).`
-        );
+    onSuccess: ({ isEdit, res }) => {
+      if (isEdit) {
+        toast.success('Interview updated successfully');
       } else {
-        toast.warning(
-          `Interview scheduled (Emails not sent: ${emailInfo?.reason || 'SMTP unavailable'})`
-        );
+        const emailInfo = res?.data?.emailNotification;
+        const candSent = emailInfo?.candidate?.sent;
+        const intSent = emailInfo?.interviewer?.sent;
+
+        if (candSent && intSent) {
+          toast.success('Interview scheduled & emails sent to Candidate and Interviewer');
+        } else if (candSent || intSent) {
+          const skippedWho = candSent ? 'Interviewer' : 'Candidate';
+          const skipReason = candSent
+            ? emailInfo?.interviewer?.reason
+            : emailInfo?.candidate?.reason;
+          toast.warning(
+            `Interview scheduled. ${candSent ? 'Candidate' : 'Interviewer'} email sent; ${skippedWho} email skipped (${skipReason || 'unavailable'}).`
+          );
+        } else {
+          toast.warning(
+            `Interview scheduled (Emails not sent: ${emailInfo?.reason || 'SMTP unavailable'})`
+          );
+        }
       }
       queryClient.invalidateQueries({ queryKey: ['interviews'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      setScheduleOpen(false);
+      closeScheduleModal();
+      const defaults = getDefaultScheduleValues();
       reset({
         candidateId: '',
         interviewerId: '',
         roundName: 'Technical Round',
+        customRoundName: '',
         meetingPlatform: 'Google Meet',
         meetingLink: '',
         notes: '',
-        ...getDefaultScheduleValues(),
+        ...defaults,
       });
     },
-    onError: (err) => toast.error(getErrorMessage(err)),
+    onError: (err) => {
+      if (err?.response?.status === 409) {
+        const report = err.response.data?.data || {};
+        const message =
+          err.response.data?.message ||
+          report.message ||
+          'Scheduling conflict detected. Please choose another time slot.';
+        setConflictState({
+          checking: false,
+          checked: true,
+          hasConflict: true,
+          conflictType: report.conflictType || 'both',
+          message,
+          interviewerConflicts: report.interviewerConflicts || [],
+          candidateConflicts: report.candidateConflicts || [],
+          conflicts: report.conflicts || [],
+        });
+        toast.error(message);
+        return;
+      }
+      toast.error(getErrorMessage(err));
+    },
   });
 
   const cancelMutation = useMutation({
@@ -420,6 +597,16 @@ export const InterviewsPage = () => {
             {canSchedule && row.status === 'scheduled' && (
               <button
                 type="button"
+                onClick={() => openEditModal(row)}
+                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                title="Edit / Reschedule Interview"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            )}
+            {canSchedule && row.status === 'scheduled' && (
+              <button
+                type="button"
                 onClick={() => setCancelTarget(row)}
                 className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
                 title="Cancel Interview"
@@ -437,13 +624,13 @@ export const InterviewsPage = () => {
     <div className="space-y-6">
       <PageHeader
         title="Interviews"
-        subtitle="Schedule rounds, detect interviewer conflicts, and capture structured scorecards"
+        subtitle="Schedule rounds, prevent interviewer & candidate conflicts, and capture structured scorecards"
         breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Interviews' }]}
         actions={
           canSchedule && (
             <button
               type="button"
-              onClick={() => setScheduleOpen(true)}
+              onClick={openCreateModal}
               className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" /> Schedule Interview
@@ -482,23 +669,59 @@ export const InterviewsPage = () => {
         emptyDescription="Scheduled interviews will appear here."
       />
 
-      {/* Schedule Modal */}
+      {/* Schedule / Edit Interview Modal */}
       <FormModal
         open={scheduleOpen}
-        onClose={() => setScheduleOpen(false)}
-        title="Schedule Interview"
+        onClose={closeScheduleModal}
+        title={editingInterview ? 'Edit / Reschedule Interview' : 'Schedule Interview'}
+        subtitle={
+          editingInterview
+            ? `Update time, interviewer, candidate, or details for ${editingInterview.roundName}`
+            : 'Availability is verified automatically for both interviewer and candidate'
+        }
       >
         <form onSubmit={handleSubmit((v) => scheduleMutation.mutate(v))} className="space-y-4">
-          {conflictWarning && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div>
-                <p className="font-semibold">Potential Interviewer Scheduling Conflict</p>
-                <p className="mt-0.5">
-                  Overlaps with {conflictWarning.length} existing interview(s) (e.g.,{' '}
-                  {conflictWarning[0]?.candidateId?.fullName}). Submitting will override the conflict warning.
+          {conflictState.checking && (
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
+              <span>Checking interviewer and candidate availability...</span>
+            </div>
+          )}
+
+          {!conflictState.checking && conflictState.hasConflict && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="font-semibold">
+                  {conflictState.conflictType === 'both'
+                    ? 'Interviewer & Candidate Scheduling Conflict'
+                    : conflictState.conflictType === 'candidate'
+                    ? 'Candidate Scheduling Conflict'
+                    : 'Interviewer Scheduling Conflict'}
                 </p>
+                <p>{conflictState.message}</p>
+                {conflictState.conflicts?.length > 0 && (
+                  <ul className="mt-1 space-y-1 border-t border-rose-200/80 pt-1.5 text-[11px] dark:border-rose-500/20">
+                    {conflictState.conflicts.map((c) => (
+                      <li key={c._id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium">
+                          {c.roundName}
+                          {c.candidate?.fullName ? ` · ${c.candidate.fullName}` : ''}
+                          {c.interviewer?.name ? ` with ${c.interviewer.name}` : ''}
+                        </span>
+                        <span className="tabular-nums opacity-90">{c.timeRange}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
+            </div>
+          )}
+
+          {!conflictState.checking && conflictState.checked && !conflictState.hasConflict && watchCandidate && watchInterviewer && (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Both interviewer and candidate are available for this time slot.</span>
             </div>
           )}
 
@@ -562,6 +785,19 @@ export const InterviewsPage = () => {
                 ]}
               />
             </div>
+
+            {watchRoundName === 'Custom Round' && (
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Custom Round Name
+                </label>
+                <input
+                  placeholder="e.g. System Design Round"
+                  {...register('customRoundName')}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                />
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -663,17 +899,27 @@ export const InterviewsPage = () => {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setScheduleOpen(false)}
+              onClick={closeScheduleModal}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={scheduleMutation.isPending}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              disabled={
+                scheduleMutation.isPending || conflictState.checking || conflictState.hasConflict
+              }
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {scheduleMutation.isPending ? 'Scheduling...' : 'Confirm Interview'}
+              {scheduleMutation.isPending
+                ? editingInterview
+                  ? 'Saving...'
+                  : 'Scheduling...'
+                : conflictState.checking
+                ? 'Checking...'
+                : editingInterview
+                ? 'Save Changes'
+                : 'Confirm Interview'}
             </button>
           </div>
         </form>

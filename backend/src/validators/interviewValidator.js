@@ -19,7 +19,7 @@ export const createInterviewSchema = z
     meetingPlatform: z.enum(['Google Meet', 'Zoom', 'Microsoft Teams', 'Other']).optional().default('Google Meet'),
     meetingLink: z.string().trim().max(500).optional().default(''),
     notes: z.string().trim().max(2000).optional().default(''),
-    ignoreConflict: z.boolean().optional().default(false),
+    timeZone: z.string().trim().max(64).optional(),
   })
   .refine(
     (data) => {
@@ -38,6 +38,8 @@ export const createInterviewSchema = z
 
 export const updateInterviewSchema = z
   .object({
+    candidateId: z.string().optional(),
+    jobId: z.string().optional(),
     interviewerId: z.string().optional(),
     roundName: z
       .enum(['HR Round', 'Technical Round', 'Practical Round', 'Managerial Round', 'Final Round', 'Custom Round'])
@@ -49,6 +51,7 @@ export const updateInterviewSchema = z
     meetingLink: z.string().trim().max(500).optional(),
     notes: z.string().trim().max(2000).optional(),
     status: z.enum(['scheduled', 'completed', 'cancelled']).optional(),
+    timeZone: z.string().trim().max(64).optional(),
   })
   .refine(
     (data) => {

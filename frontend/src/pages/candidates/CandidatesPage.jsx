@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Download, Edit2, Trash2, Archive, Eye } from 'lucide-react';
+import { Plus, Download, Edit2, Trash2, Archive, ArchiveRestore, Eye } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -19,12 +19,13 @@ const STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired', 'Rejected
 export const CandidatesPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
   const canManage = user?.role === 'admin' || user?.role === 'recruiter';
   const isAdmin = user?.role === 'admin';
 
+  const activeTab = searchParams.get('tab') === 'archived' ? 'archived' : 'active';
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [departmentId, setDepartmentId] = useState('');
   const [jobId, setJobId] = useState('');
@@ -39,6 +40,17 @@ export const CandidatesPage = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editingCandidate, setEditingCandidate] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null);
+
+  const handleTabChange = (nextTab) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextTab === 'archived') {
+      next.set('tab', 'archived');
+    } else {
+      next.delete('tab');
+    }
+    setSearchParams(next, { replace: true });
+    setPage(1);
+  };
 
   useEffect(() => {
     const q = searchParams.get('search');
@@ -59,10 +71,23 @@ export const CandidatesPage = () => {
   const { data: candidatesRes, isLoading } = useQuery({
     queryKey: [
       'candidates',
-      { search, departmentId, jobId, stage, source, dateFrom, dateTo, page, sortBy, sortOrder },
+      {
+        activeTab,
+        search,
+        departmentId,
+        jobId,
+        stage,
+        source,
+        dateFrom,
+        dateTo,
+        page,
+        sortBy,
+        sortOrder,
+      },
     ],
     queryFn: async () => {
       const params = new URLSearchParams({ page, limit: 15, sortBy, sortOrder });
+      if (activeTab === 'archived') params.set('archived', 'true');
       if (search) params.set('search', search);
       if (departmentId) params.set('departmentId', departmentId);
       if (jobId) params.set('jobId', jobId);
@@ -75,8 +100,11 @@ export const CandidatesPage = () => {
   });
 
   const archiveMutation = useMutation({
-    mutationFn: ({ id, permanent }) =>
-      api.delete(`/candidates/${id}${permanent ? '?permanent=true' : ''}`),
+    mutationFn: ({ id, action }) => {
+      if (action === 'restore') return api.patch(`/candidates/${id}/restore`);
+      if (action === 'delete') return api.delete(`/candidates/${id}?permanent=true`);
+      return api.delete(`/candidates/${id}`);
+    },
     onSuccess: (res) => {
       toast.success(res?.data?.message || 'Candidate updated');
       queryClient.invalidateQueries({ queryKey: ['candidates'] });
@@ -85,10 +113,17 @@ export const CandidatesPage = () => {
     },
     onError: (err, variables) => {
       const msg = getErrorMessage(err);
-      if (variables?.permanent && err?.response?.status === 400 && /archive instead/i.test(msg)) {
-        toast.info('This candidate has internship/employee history — you can archive them instead.');
+      const isAlreadyArchived =
+        activeTab === 'archived' || Boolean(confirmTarget?.candidate?.isArchived);
+      if (
+        !isAlreadyArchived &&
+        variables?.action === 'delete' &&
+        err?.response?.status === 400 &&
+        /archive|unarchive|history/i.test(msg)
+      ) {
+        toast.info(msg);
         setConfirmTarget((prev) =>
-          prev ? { ...prev, permanent: false, archiveFallback: true } : null
+          prev ? { ...prev, action: 'archive', archiveFallback: true } : null
         );
         return;
       }
@@ -218,22 +253,51 @@ export const CandidatesPage = () => {
           )}
           {isAdmin && (
             <>
-              <button
-                type="button"
-                onClick={() => setConfirmTarget({ candidate: row, permanent: false })}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800"
-                title="Archive"
-              >
-                <Archive className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmTarget({ candidate: row, permanent: true })}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
-                title="Delete Permanently"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {activeTab === 'archived' || row.isArchived ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget({ candidate: row, action: 'restore' })}
+                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                  title="Unarchive"
+                >
+                  <ArchiveRestore className="h-3.5 w-3.5" /> Unarchive
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget({ candidate: row, action: 'archive' })}
+                  className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                  title="Archive"
+                >
+                  <Archive className="h-3.5 w-3.5" /> Archive
+                </button>
+              )}
+              {(() => {
+                const isProtected = row.canPermanentlyDelete === false;
+                const tooltip = row.hasProtectedHistory
+                  ? 'This candidate has internship or employee history and cannot be permanently deleted. You can archive or unarchive this candidate instead.'
+                  : row.hasInterviewHistory
+                  ? 'This candidate has interview or feedback history and cannot be permanently deleted to preserve historical records. You can archive or unarchive this candidate instead.'
+                  : 'Delete Permanently';
+                return (
+                  <button
+                    type="button"
+                    disabled={isProtected}
+                    onClick={() => {
+                      if (isProtected) return;
+                      setConfirmTarget({ candidate: row, action: 'delete' });
+                    }}
+                    className={
+                      isProtected
+                        ? 'cursor-not-allowed rounded-md p-1.5 text-slate-300 opacity-50 dark:text-zinc-600'
+                        : 'rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800'
+                    }
+                    title={tooltip}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                );
+              })()}
             </>
           )}
         </div>
@@ -275,6 +339,50 @@ export const CandidatesPage = () => {
           )
         }
       />
+
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2 dark:border-[#27272A]">
+        <button
+          type="button"
+          onClick={() => handleTabChange('active')}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+            activeTab === 'active'
+              ? 'bg-indigo-600 text-white dark:bg-[#818CF8]/20 dark:text-[#818CF8] dark:ring-1 dark:ring-[#818CF8]/30'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
+          }`}
+        >
+          <span>Active Candidates</span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${
+              activeTab === 'active'
+                ? 'bg-white/20 text-white dark:bg-[#818CF8]/25 dark:text-[#C7D2FE]'
+                : 'bg-slate-100 text-slate-600 dark:bg-[#18181B] dark:text-[#A1A1AA]'
+            }`}
+          >
+            {candidatesRes?.meta?.counts?.active ?? 0}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange('archived')}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+            activeTab === 'archived'
+              ? 'bg-indigo-600 text-white dark:bg-[#818CF8]/20 dark:text-[#818CF8] dark:ring-1 dark:ring-[#818CF8]/30'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
+          }`}
+        >
+          <span>Archived Candidates</span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${
+              activeTab === 'archived'
+                ? 'bg-white/20 text-white dark:bg-[#818CF8]/25 dark:text-[#C7D2FE]'
+                : 'bg-slate-100 text-slate-600 dark:bg-[#18181B] dark:text-[#A1A1AA]'
+            }`}
+          >
+            {candidatesRes?.meta?.counts?.archived ?? 0}
+          </span>
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <SearchBar
@@ -368,8 +476,12 @@ export const CandidatesPage = () => {
           setSortOrder(order);
         }}
         onRowClick={(row) => navigate(`/candidates/${row._id}`)}
-        emptyTitle="No candidates found"
-        emptyDescription="Add a candidate or adjust your filters."
+        emptyTitle={activeTab === 'archived' ? 'No archived candidates' : 'No candidates found'}
+        emptyDescription={
+          activeTab === 'archived'
+            ? 'Archived candidates will appear here.'
+            : 'Add a candidate or adjust your filters.'
+        }
       />
 
       <CandidateFormModal
@@ -387,25 +499,35 @@ export const CandidatesPage = () => {
         onConfirm={() =>
           archiveMutation.mutate({
             id: confirmTarget.candidate._id,
-            permanent: confirmTarget.permanent,
+            action: confirmTarget.action,
           })
         }
         loading={archiveMutation.isPending}
         title={
-          confirmTarget?.permanent
+          confirmTarget?.action === 'delete'
             ? 'Delete Candidate Permanently'
+            : confirmTarget?.action === 'restore'
+            ? 'Unarchive Candidate'
             : confirmTarget?.archiveFallback
             ? 'Archive Candidate Instead'
             : 'Archive Candidate'
         }
         message={
-          confirmTarget?.permanent
+          confirmTarget?.action === 'delete'
             ? `Permanently delete ${confirmTarget?.candidate?.fullName}? This cannot be undone.`
+            : confirmTarget?.action === 'restore'
+            ? `Restore ${confirmTarget?.candidate?.fullName} back to Active Candidates?`
             : confirmTarget?.archiveFallback
             ? `${confirmTarget?.candidate?.fullName} has internship or employee history and cannot be permanently deleted. Archive them instead? (You can restore archived candidates later.)`
             : `Archive ${confirmTarget?.candidate?.fullName}? You can restore archived candidates later.`
         }
-        confirmText={confirmTarget?.permanent ? 'Delete Permanently' : 'Archive'}
+        confirmText={
+          confirmTarget?.action === 'delete'
+            ? 'Delete Permanently'
+            : confirmTarget?.action === 'restore'
+            ? 'Unarchive'
+            : 'Archive'
+        }
       />
     </div>
   );

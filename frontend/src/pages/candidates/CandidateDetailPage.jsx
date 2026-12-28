@@ -14,6 +14,7 @@ import {
   XCircle,
   GraduationCap,
   ExternalLink,
+  ArchiveRestore,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -37,6 +38,7 @@ export const CandidateDetailPage = () => {
 
   const [editOpen, setEditOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [resumeLoading, setResumeLoading] = useState(false);
 
   const { data, isLoading } = useQuery({
@@ -66,6 +68,21 @@ export const CandidateDetailPage = () => {
         queryClient.setQueryData(['candidate-detail', id], context.previous);
       }
       toast.error(getErrorMessage(err));
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: () => api.patch(`/candidates/${id}/restore`),
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || 'Candidate restored to Active Candidates');
+      setRestoreConfirmOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['candidate-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err));
+      setRestoreConfirmOpen(false);
     },
   });
 
@@ -112,16 +129,37 @@ export const CandidateDetailPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={candidate.fullName}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>{candidate.fullName}</span>
+            {candidate.isArchived && (
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-300">
+                Archived
+              </span>
+            )}
+          </span>
+        }
         subtitle={`${candidate.candidateCode} · Applied for ${candidate.jobId?.title || 'Position'} (${candidate.departmentId?.name || ''})`}
         breadcrumbs={[
           { label: 'Dashboard', to: '/' },
-          { label: 'Candidates', to: '/candidates' },
+          {
+            label: candidate.isArchived ? 'Archived Candidates' : 'Candidates',
+            to: candidate.isArchived ? '/candidates?tab=archived' : '/candidates',
+          },
           { label: candidate.candidateCode },
         ]}
         actions={
           canManage && (
             <>
+              {isAdmin && candidate.isArchived && (
+                <button
+                  type="button"
+                  onClick={() => setRestoreConfirmOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+                >
+                  <ArchiveRestore className="h-3.5 w-3.5" /> Unarchive
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
@@ -495,6 +533,16 @@ export const CandidateDetailPage = () => {
         title="Reject Candidate"
         message={`Are you sure you want to move ${candidate.fullName} to Rejected?`}
         confirmText="Reject Candidate"
+      />
+
+      <ConfirmationDialog
+        open={restoreConfirmOpen}
+        onClose={() => setRestoreConfirmOpen(false)}
+        onConfirm={() => restoreMutation.mutate()}
+        loading={restoreMutation.isPending}
+        title="Unarchive Candidate"
+        message={`Restore ${candidate.fullName} back to Active Candidates?`}
+        confirmText="Unarchive"
       />
     </div>
   );

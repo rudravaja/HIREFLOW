@@ -1,10 +1,13 @@
+import mongoose from 'mongoose';
 import fs from 'fs';
 import { Candidate, CANDIDATE_STAGES } from '../models/Candidate.js';
 import { Interview } from '../models/Interview.js';
 import { Feedback } from '../models/Feedback.js';
 import { Internship } from '../models/Internship.js';
 import { Employee } from '../models/Employee.js';
+import { Onboarding } from '../models/Onboarding.js';
 import { ActivityLog } from '../models/ActivityLog.js';
+import { withSchedulingLocks } from '../services/interviewConflictService.js';
 import { getNextCode } from '../models/Counter.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -32,10 +35,13 @@ const buildCandidateFilter = async (req) => {
     dateFrom,
     dateTo,
     includeArchived,
+    archived,
   } = req.query;
 
   const filter = {};
-  if (includeArchived !== 'true') {
+  if (archived === 'true') {
+    filter.isArchived = true;
+  } else if (includeArchived !== 'true') {
     filter.isArchived = false;
   }
 
@@ -89,7 +95,9 @@ export const listCandidates = asyncHandler(async (req, res) => {
   const limitNum = Math.min(200, Math.max(1, Number(limit)));
   const skip = (pageNum - 1) * limitNum;
 
-  const [candidates, total] = await Promise.all([
+  const scopeFilter = filter._id ? { _id: filter._id } : {};
+
+  const [candidates, total, activeCount, archivedCount] = await Promise.all([
     Candidate.find(filter)
       .populate('departmentId', 'name code')
       .populate('jobId', 'title employmentType')
@@ -99,15 +107,60 @@ export const listCandidates = asyncHandler(async (req, res) => {
       .limit(limitNum)
       .lean(),
     Candidate.countDocuments(filter),
+    Candidate.countDocuments({ ...scopeFilter, isArchived: false }),
+    Candidate.countDocuments({ ...scopeFilter, isArchived: true }),
   ]);
 
+  const candidateIds = candidates.map((c) => c._id);
+  const [
+    internshipCandIds,
+    employeeCandIds,
+    onboardingCandIds,
+    interviewCandIds,
+    feedbackCandIds,
+  ] = candidateIds.length
+    ? await Promise.all([
+        Internship.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+        Employee.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+        Onboarding.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+        Interview.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+        Feedback.distinct('candidateId', { candidateId: { $in: candidateIds } }),
+      ])
+    : [[], [], [], [], []];
+
+  const protectedHistorySet = new Set([
+    ...internshipCandIds.map(String),
+    ...employeeCandIds.map(String),
+    ...onboardingCandIds.map(String),
+  ]);
+  const interviewHistorySet = new Set([
+    ...interviewCandIds.map(String),
+    ...feedbackCandIds.map(String),
+  ]);
+
+  const enrichedCandidates = candidates.map((c) => {
+    const cid = String(c._id);
+    const hasProtectedHistory = protectedHistorySet.has(cid);
+    const hasInterviewHistory = interviewHistorySet.has(cid);
+    return {
+      ...c,
+      hasProtectedHistory,
+      hasInterviewHistory,
+      canPermanentlyDelete: !hasProtectedHistory && !hasInterviewHistory,
+    };
+  });
+
   return sendSuccess(res, {
-    data: candidates,
+    data: enrichedCandidates,
     meta: {
       total,
       page: pageNum,
       limit: limitNum,
       totalPages: Math.ceil(total / limitNum),
+      counts: {
+        active: activeCount,
+        archived: archivedCount,
+      },
     },
   });
 });
@@ -397,34 +450,80 @@ export const archiveOrDeleteCandidate = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { permanent } = req.query;
 
-  const existing = await Candidate.findById(id);
-  if (!existing) {
-    throw new AppError('Candidate not found', 404);
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid candidate ID', 400);
   }
 
   if (permanent === 'true') {
-    const [hasInternships, hasEmployees] = await Promise.all([
-      Internship.exists({ candidateId: id }),
-      Employee.exists({ candidateId: id }),
-    ]);
-    if (hasInternships || hasEmployees) {
-      throw new AppError(
-        'Cannot permanently delete a candidate with internship or employee history. Archive instead.',
-        400
-      );
-    }
-    if (existing.resumePublicId) {
-      await deleteResumeFile(existing.resumePublicId);
-    }
-    await Candidate.findByIdAndDelete(id);
+    const deletedCandidate = await withSchedulingLocks([`candidate:${id}`], async () => {
+      const existing = await Candidate.findById(id);
+      if (!existing) {
+        throw new AppError('Candidate not found', 404);
+      }
+
+      const [hasInternships, hasEmployees, hasOnboardings, hasInterviews, hasFeedbacks] =
+        await Promise.all([
+          Internship.exists({ candidateId: id }),
+          Employee.exists({ candidateId: id }),
+          Onboarding.exists({ candidateId: id }),
+          Interview.exists({ candidateId: id }),
+          Feedback.exists({ candidateId: id }),
+        ]);
+
+      if (hasInternships || hasEmployees || hasOnboardings) {
+        throw new AppError(
+          'This candidate has internship or employee history and cannot be permanently deleted. You can archive or unarchive this candidate instead.',
+          400
+        );
+      }
+
+      if (hasInterviews || hasFeedbacks) {
+        throw new AppError(
+          'This candidate has interview or feedback history and cannot be permanently deleted to preserve historical records. You can archive or unarchive this candidate instead.',
+          400
+        );
+      }
+
+      if (existing.resumePublicId) {
+        await deleteResumeFile(existing.resumePublicId);
+      }
+      await Candidate.findByIdAndDelete(id);
+      return existing;
+    });
+
     await recordActivity({
       actor: req.user,
       action: 'CANDIDATE_DELETED',
       entityType: 'Candidate',
       entityId: id,
-      oldValue: { fullName: existing.fullName, candidateCode: existing.candidateCode },
+      oldValue: {
+        fullName: deletedCandidate.fullName,
+        candidateCode: deletedCandidate.candidateCode,
+      },
     });
     return sendSuccess(res, { message: 'Candidate deleted permanently' });
+  }
+
+  const existing = await Candidate.findById(id);
+  if (!existing) {
+    throw new AppError('Candidate not found', 404);
+  }
+
+  if (existing.isArchived) {
+    const activeDuplicate = await Candidate.findOne({
+      _id: { $ne: existing._id },
+      email: existing.email,
+      jobId: existing.jobId,
+      isArchived: false,
+    })
+      .select('candidateCode')
+      .lean();
+    if (activeDuplicate) {
+      throw new AppError(
+        `An active candidate (${activeDuplicate.candidateCode}) with this email and job position already exists. Cannot restore duplicate.`,
+        409
+      );
+    }
   }
 
   existing.isArchived = !existing.isArchived;
@@ -439,6 +538,54 @@ export const archiveOrDeleteCandidate = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: existing.isArchived ? 'Candidate archived' : 'Candidate restored',
+    data: existing,
+  });
+});
+
+export const restoreCandidate = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid candidate ID', 400);
+  }
+  const existing = await Candidate.findById(id);
+  if (!existing) {
+    throw new AppError('Candidate not found', 404);
+  }
+  if (!existing.isArchived) {
+    return sendSuccess(res, {
+      message: 'Candidate is already active',
+      data: existing,
+    });
+  }
+
+  const activeDuplicate = await Candidate.findOne({
+    _id: { $ne: existing._id },
+    email: existing.email,
+    jobId: existing.jobId,
+    isArchived: false,
+  })
+    .select('candidateCode')
+    .lean();
+
+  if (activeDuplicate) {
+    throw new AppError(
+      `An active candidate (${activeDuplicate.candidateCode}) with this email and job position already exists. Cannot restore duplicate.`,
+      409
+    );
+  }
+
+  existing.isArchived = false;
+  await existing.save();
+
+  await recordActivity({
+    actor: req.user,
+    action: 'CANDIDATE_RESTORED',
+    entityType: 'Candidate',
+    entityId: existing._id,
+  });
+
+  return sendSuccess(res, {
+    message: 'Candidate restored to Active Candidates',
     data: existing,
   });
 });

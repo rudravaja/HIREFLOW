@@ -6,6 +6,7 @@ import {
   updateCandidate,
   updateCandidateStage,
   archiveOrDeleteCandidate,
+  restoreCandidate,
   serveResumeFile,
   getCandidateResume,
   exportCandidatesCsv,
@@ -53,6 +54,7 @@ router.patch(
   updateCandidateStage
 );
 
+router.patch('/:id/restore', authorize('admin'), restoreCandidate);
 router.delete('/:id', authorize('admin'), archiveOrDeleteCandidate);
 
 export default router;

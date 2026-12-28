@@ -42,6 +42,7 @@ import { EvaluationsPage } from './pages/internPortal/EvaluationsPage';
 import { InternshipActivityPage } from './pages/internPortal/InternshipActivityPage';
 import { InternManagementPortalPage } from './pages/internPortal/InternManagementPortalPage';
 import { InternManagementLoginPage } from './pages/internPortal/InternManagementLoginPage';
+import { InternForcePasswordChangePage } from './pages/internPortal/InternForcePasswordChangePage';
 
 function HomeRedirect() {
   return <Navigate to="/admin/dashboard" replace />;
@@ -72,8 +73,15 @@ export function App() {
               <Route path="/apply/:jobId" element={<ApplyPage />} />
 
               {/* Separate Intern Management System */}
+              <Route path="/intern/login" element={<Navigate to="/intern-management/login/intern" replace />} />
+              <Route path="/intern/dashboard" element={<Navigate to="/intern-management/intern/dashboard" replace />} />
               <Route path="/intern-management" element={<InternManagementPortalPage />} />
               <Route path="/intern-management/login/:portalRole" element={<InternManagementLoginPage />} />
+
+              {/* Forced first-login password change for newly created intern accounts */}
+              <Route element={<InternPortalProtectedRoute allowedRoles={['intern']} allowMustChangePassword />}>
+                <Route path="/intern-management/intern/change-password" element={<InternForcePasswordChangePage />} />
+              </Route>
 
               {/* Protected Intern Management Portals */}
               <Route element={<InternshipPortalLayout />}>

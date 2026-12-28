@@ -38,6 +38,24 @@ const internshipSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    accountCreatedAt: {
+      type: Date,
+      default: null,
+    },
+    credentialsEmailStatus: {
+      type: String,
+      enum: ['not_sent', 'sent', 'failed'],
+      default: 'not_sent',
+    },
+    credentialsEmailSentAt: {
+      type: Date,
+      default: null,
+    },
+    credentialsEmailError: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     startDate: {
       type: Date,
       required: true,

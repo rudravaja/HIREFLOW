@@ -35,11 +35,38 @@ export const createInternshipSchema = z
     notes: z.string().trim().max(2000).optional().default(''),
     createInternAccount: z.boolean().optional().default(true),
     sendWelcomeEmail: z.boolean().optional().default(true),
+    temporaryPassword: z
+      .string()
+      .trim()
+      .min(8, 'Temporary password must be at least 8 characters')
+      .max(64, 'Temporary password is too long')
+      .optional()
+      .or(z.literal('')),
   })
   .refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
     message: 'End date must be on or after start date',
     path: ['endDate'],
   });
+
+export const createInternAccountSchema = z.object({
+  temporaryPassword: z
+    .string()
+    .trim()
+    .min(8, 'Temporary password must be at least 8 characters')
+    .max(64, 'Temporary password is too long')
+    .optional()
+    .or(z.literal('')),
+});
+
+export const resendInternCredentialsSchema = z.object({
+  temporaryPassword: z
+    .string()
+    .trim()
+    .min(8, 'Temporary password must be at least 8 characters')
+    .max(64, 'Temporary password is too long')
+    .optional()
+    .or(z.literal('')),
+});
 
 export const updateInternshipSchema = z.object({
   departmentId: z.string().optional(),

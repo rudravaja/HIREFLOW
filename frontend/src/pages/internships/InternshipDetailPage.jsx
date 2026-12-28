@@ -12,7 +12,34 @@ import {
   UserPlus,
   AlertTriangle,
   Star,
+  KeyRound,
+  Mail,
+  RefreshCw,
+  ShieldOff,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
+import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
+
+const generateStrongPassword = (length = 12) => {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const buf = new Uint32Array(length);
+  window.crypto.getRandomValues(buf);
+  const chars = [
+    upper[buf[0] % upper.length],
+    lower[buf[1] % lower.length],
+    digits[buf[2] % digits.length],
+    symbols[buf[3] % symbols.length],
+  ];
+  for (let i = 4; i < length; i += 1) {
+    chars.push(all[buf[i] % all.length]);
+  }
+  return chars.join('');
+};
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -48,6 +75,11 @@ export const InternshipDetailPage = () => {
   const [newEndDate, setNewEndDate] = useState('');
   const [terminationReason, setTerminationReason] = useState('');
   const [convertOpen, setConvertOpen] = useState(false);
+
+  const [accountModalMode, setAccountModalMode] = useState(null); // 'create' | 'resend' | null
+  const [accountTempPassword, setAccountTempPassword] = useState('');
+  const [showAccountTempPwd, setShowAccountTempPwd] = useState(false);
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['internship-detail', id],
@@ -130,6 +162,66 @@ export const InternshipDetailPage = () => {
       queryClient.invalidateQueries({ queryKey: ['internship-detail', id] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const createAccountMutation = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post(`/internships/${id}/create-account`, {
+          temporaryPassword: accountTempPassword.trim() || '',
+        })
+      ).data,
+    onSuccess: (res) => {
+      const emailStatus = res?.data?.credentialsEmailStatus;
+      if (emailStatus === 'failed') {
+        toast.warning(res?.message || 'Account created, but sending credentials email failed.');
+      } else {
+        toast.success(res?.message || 'Intern account created and credentials sent.');
+      }
+      setAccountModalMode(null);
+      setAccountTempPassword('');
+      setShowAccountTempPwd(false);
+      queryClient.invalidateQueries({ queryKey: ['internship-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const resendCredentialsMutation = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post(`/internships/${id}/resend-credentials`, {
+          temporaryPassword: accountTempPassword.trim() || '',
+        })
+      ).data,
+    onSuccess: (res) => {
+      const emailStatus = res?.data?.credentialsEmailStatus;
+      if (emailStatus === 'failed') {
+        toast.warning(res?.message || 'Password reset, but email delivery failed.');
+      } else {
+        toast.success(res?.message || 'New temporary password sent via email.');
+      }
+      setAccountModalMode(null);
+      setAccountTempPassword('');
+      setShowAccountTempPwd(false);
+      queryClient.invalidateQueries({ queryKey: ['internship-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const deactivateAccountMutation = useMutation({
+    mutationFn: async () => (await api.patch(`/internships/${id}/deactivate-account`)).data,
+    onSuccess: (res) => {
+      toast.success(res?.message || 'Intern account deactivated.');
+      setDeactivateOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['internship-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -241,7 +333,8 @@ export const InternshipDetailPage = () => {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left: Overview */}
+        {/* Left: Overview & Account Management */}
+        <div className="space-y-6">
         <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
@@ -287,6 +380,121 @@ export const InternshipDetailPage = () => {
               </div>
             )}
           </dl>
+        </div>
+
+        {/* Intern Login Account Card */}
+        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              <KeyRound className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+              Intern Login Account
+            </h2>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                intern.internUserId
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+                  : 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400'
+              }`}
+            >
+              {intern.internUserId ? 'Created' : 'Not Created'}
+            </span>
+          </div>
+
+          <dl className="space-y-2.5 text-xs">
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-400 dark:text-[#71717A]">Login Email</dt>
+              <dd className="truncate font-medium text-slate-800 dark:text-[#F1F5F9]">
+                {intern.internUserId?.email || intern.candidateId?.email || '—'}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-400 dark:text-[#71717A]">Password Setup</dt>
+              <dd className="font-medium text-slate-800 dark:text-[#F1F5F9]">
+                {intern.internUserId
+                  ? intern.internUserId.mustChangePassword
+                    ? 'Change Required'
+                    : 'Password Set'
+                  : '—'}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-400 dark:text-[#71717A]">Activation</dt>
+              <dd className="font-medium">
+                {intern.internUserId ? (
+                  <span
+                    className={
+                      intern.internUserId.isActive
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }
+                  >
+                    {intern.internUserId.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                ) : (
+                  <span className="text-slate-400">—</span>
+                )}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-400 dark:text-[#71717A]">Credentials Email</dt>
+              <dd className="font-medium">
+                {intern.credentialsEmailStatus === 'sent' ? (
+                  <span className="text-emerald-600 dark:text-emerald-400">Sent</span>
+                ) : intern.credentialsEmailStatus === 'failed' ? (
+                  <span className="text-rose-600 dark:text-rose-400">Failed</span>
+                ) : (
+                  <span className="text-slate-400">Not Sent</span>
+                )}
+              </dd>
+            </div>
+            {intern.credentialsEmailStatus === 'failed' && intern.credentialsEmailError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                {intern.credentialsEmailError}
+              </div>
+            )}
+          </dl>
+
+          {isAdmin && (
+            <div className="flex flex-col gap-2 pt-1">
+              {!intern.internUserId ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountTempPassword('');
+                    setShowAccountTempPwd(false);
+                    setAccountModalMode('create');
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+                >
+                  <Mail className="h-3.5 w-3.5" /> Create Intern Account &amp; Send Login Credentials
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountTempPassword('');
+                      setShowAccountTempPwd(false);
+                      setAccountModalMode('resend');
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Resend Credentials / Reset Password
+                  </button>
+                  {intern.internUserId.isActive && (
+                    <button
+                      type="button"
+                      onClick={() => setDeactivateOpen(true)}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                    >
+                      <ShieldOff className="h-3.5 w-3.5" /> Deactivate Account
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
         </div>
 
         {/* Right: Progress Notes & Performance Reviews */}
@@ -588,6 +796,118 @@ export const InternshipDetailPage = () => {
           </div>
         </form>
       </FormModal>
+
+      {/* Create Intern Account / Resend Credentials Modal */}
+      <FormModal
+        open={Boolean(accountModalMode)}
+        onClose={() => setAccountModalMode(null)}
+        title={
+          accountModalMode === 'create'
+            ? 'Create Intern Account & Send Login Credentials'
+            : 'Resend Login Credentials / Reset Password'
+        }
+        subtitle="Uses the candidate's existing registered email as login ID"
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-[#27272A] dark:bg-[#18181B]">
+            <p className="text-slate-700 dark:text-zinc-300">
+              <strong>Intern:</strong> {intern.candidateId?.fullName}
+            </p>
+            <p className="mt-0.5 text-slate-700 dark:text-zinc-300">
+              <strong>Mentor:</strong> {intern.mentorId?.name || 'Unassigned'}
+            </p>
+            <p className="mt-0.5 text-slate-700 dark:text-zinc-300">
+              <strong>Role:</strong> {intern.positionId?.title} ({intern.departmentId?.name})
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Intern Login Email (Read-only)
+            </label>
+            <input
+              type="email"
+              readOnly
+              value={intern.internUserId?.email || intern.candidateId?.email || ''}
+              className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:border-[#27272A] dark:bg-[#18181B]/70 dark:text-zinc-400"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Temporary Password (optional — auto-generates if empty)
+            </label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <input
+                  type={showAccountTempPwd ? 'text' : 'password'}
+                  value={accountTempPassword}
+                  onChange={(e) => setAccountTempPassword(e.target.value)}
+                  placeholder="Min 8 chars or leave blank"
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAccountTempPwd((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  {showAccountTempPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountTempPassword(generateStrongPassword(12));
+                  setShowAccountTempPwd(true);
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:hover:bg-[#27272A]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Generate
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Temporary password expires in 48 hours and forces a password change on first login.
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setAccountModalMode(null)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-[#27272A] dark:text-[#A1A1AA]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={createAccountMutation.isPending || resendCredentialsMutation.isPending}
+              onClick={() =>
+                accountModalMode === 'create'
+                  ? createAccountMutation.mutate()
+                  : resendCredentialsMutation.mutate()
+              }
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {createAccountMutation.isPending || resendCredentialsMutation.isPending
+                ? 'Sending...'
+                : accountModalMode === 'create'
+                  ? 'Create & Send Credentials'
+                  : 'Reset & Send Credentials'}
+            </button>
+          </div>
+        </div>
+      </FormModal>
+
+      <ConfirmationDialog
+        open={deactivateOpen}
+        onClose={() => setDeactivateOpen(false)}
+        onConfirm={() => deactivateAccountMutation.mutate()}
+        loading={deactivateAccountMutation.isPending}
+        title="Deactivate Intern Account"
+        message={`Deactivate the login account for ${intern.candidateId?.fullName} (${intern.internUserId?.email || intern.candidateId?.email})? They will no longer be able to sign in, while all internship history remains intact.`}
+        confirmText="Deactivate Account"
+      />
     </div>
   );
 };

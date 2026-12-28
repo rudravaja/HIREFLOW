@@ -67,6 +67,15 @@ const buildSafeUser = (user, portal = 'main') => ({
   designation: user.designation,
   avatarUrl: user.avatarUrl || '',
   isActive: user.isActive,
+  accountStatus:
+    user.accountStatus ||
+    (user.isActive
+      ? user.mustChangePassword
+        ? 'PASSWORD_CHANGE_REQUIRED'
+        : 'ACTIVE'
+      : 'INACTIVE'),
+  mustChangePassword: Boolean(user.mustChangePassword),
+  passwordChangedAt: user.passwordChangedAt || null,
   lastLoginAt: user.lastLoginAt,
 });
 
@@ -155,6 +164,17 @@ export const login = asyncHandler(async (req, res) => {
     throw new AppError('Invalid email or password', 401);
   }
 
+  if (
+    user.mustChangePassword &&
+    user.tempPasswordExpiresAt &&
+    new Date(user.tempPasswordExpiresAt) < new Date()
+  ) {
+    throw new AppError(
+      'Your temporary password has expired. Please contact HR Admin to resend login credentials.',
+      401
+    );
+  }
+
   const targetPortal = portalRole ? 'intern_portal' : portal || 'main';
 
   if (targetPortal === 'main') {
@@ -224,6 +244,19 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
     record.consumed = true;
     await record.save();
     throw new AppError('User account is unavailable or deactivated', 403);
+  }
+
+  if (
+    user.mustChangePassword &&
+    user.tempPasswordExpiresAt &&
+    new Date(user.tempPasswordExpiresAt) < new Date()
+  ) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError(
+      'Your temporary password has expired. Please contact HR Admin to resend login credentials.',
+      401
+    );
   }
 
   // Invalidate OTP immediately to prevent reuse
@@ -436,18 +469,33 @@ export const serveAvatarFile = asyncHandler(async (req, res) => {
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
-  if (req.user.role === 'intern') {
-    throw new AppError('Intern accounts cannot change their password. Please contact HR or your mentor.', 403);
-  }
   const { currentPassword, newPassword } = req.body;
   const user = await User.findById(req.user._id).select('+passwordHash');
+  if (!user) {
+    throw new AppError('User account not found', 404);
+  }
+
+  if (req.user.role === 'intern' && !user.mustChangePassword) {
+    throw new AppError(
+      'Intern accounts cannot change their password here. Please use Forgot Password or contact HR Admin.',
+      403
+    );
+  }
 
   const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!isMatch) {
     throw new AppError('Current password is incorrect', 400);
   }
 
+  if (currentPassword === newPassword) {
+    throw new AppError('New password must be different from your temporary password', 400);
+  }
+
   user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.mustChangePassword = false;
+  user.tempPasswordExpiresAt = null;
+  user.passwordChangedAt = new Date();
+  user.accountStatus = 'ACTIVE';
   await user.save();
 
   await recordActivity({
@@ -457,7 +505,10 @@ export const changePassword = asyncHandler(async (req, res) => {
     entityId: user._id,
   });
 
-  return sendSuccess(res, { message: 'Password updated successfully' });
+  return sendSuccess(res, {
+    message: 'Password updated successfully',
+    data: { user: buildSafeUser(user, req.user.portal || 'main') },
+  });
 });
 
 export const requestForgotPassword = asyncHandler(async (req, res) => {
@@ -651,6 +702,10 @@ export const resetForgotPassword = asyncHandler(async (req, res) => {
   }
 
   user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.mustChangePassword = false;
+  user.tempPasswordExpiresAt = null;
+  user.passwordChangedAt = new Date();
+  user.accountStatus = 'ACTIVE';
   await user.save();
 
   record.consumed = true;

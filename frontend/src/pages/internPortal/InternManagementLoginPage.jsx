@@ -99,6 +99,11 @@ export const InternManagementLoginPage = () => {
         return;
       }
       if (res?.user) {
+        if (res.user.role === 'intern' && res.user.mustChangePassword) {
+          toast.info('Please set a new password before opening your dashboard.');
+          navigate('/intern-management/intern/change-password', { replace: true });
+          return;
+        }
         toast.success(`Welcome back, ${res.user.name}`);
         navigate(config.redirect, { replace: true });
       }
@@ -149,6 +154,11 @@ export const InternManagementLoginPage = () => {
         otp,
         portal: 'intern_portal',
       });
+      if (verifiedUser.role === 'intern' && verifiedUser.mustChangePassword) {
+        toast.info('Please change your temporary password to continue.');
+        navigate('/intern-management/intern/change-password', { replace: true });
+        return;
+      }
       toast.success(`Welcome back, ${verifiedUser.name}`);
       navigate(config.redirect, { replace: true });
     } catch (err) {

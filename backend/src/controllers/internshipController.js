@@ -21,7 +21,80 @@ import {
   buildInternshipUpdateEmail,
   buildFullTimeOfferEmail,
   buildMentorAssignmentEmail,
+  buildInternAccountCredentialsEmail,
 } from '../services/emailService.js';
+
+const TEMP_PASSWORD_EXPIRY_HOURS = 48;
+
+const generateSecureTempPassword = (length = 12) => {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const chars = [
+    upper[crypto.randomInt(upper.length)],
+    lower[crypto.randomInt(lower.length)],
+    digits[crypto.randomInt(digits.length)],
+    symbols[crypto.randomInt(symbols.length)],
+  ];
+  while (chars.length < length) {
+    chars.push(all[crypto.randomInt(all.length)]);
+  }
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+};
+
+const getInternPortalLoginUrl = () => {
+  const baseUrl = env.clientUrl.split(',')[0].trim().replace(/\/$/, '');
+  return `${baseUrl}/intern-management/login/intern`;
+};
+
+const sendInternCredentialsNotification = async ({
+  internship,
+  internName,
+  email,
+  temporaryPassword,
+  mentorName,
+  positionTitle,
+  departmentName,
+  isResend = false,
+}) => {
+  const emailPayload = buildInternAccountCredentialsEmail({
+    internName,
+    email,
+    temporaryPassword,
+    tempPasswordExpiresHours: TEMP_PASSWORD_EXPIRY_HOURS,
+    mentorName,
+    positionTitle,
+    departmentName,
+    loginUrl: getInternPortalLoginUrl(),
+    isResend,
+  });
+
+  const emailResult = await sendEmail({
+    to: email,
+    ...emailPayload,
+    eventType: isResend ? 'INTERN_CREDENTIALS_RESENT' : 'INTERN_ACCOUNT_CREATED',
+    entityType: 'Internship',
+    entityId: internship._id,
+  });
+
+  if (emailResult.sent) {
+    internship.credentialsEmailStatus = 'sent';
+    internship.credentialsEmailSentAt = new Date();
+    internship.credentialsEmailError = '';
+  } else {
+    internship.credentialsEmailStatus = 'failed';
+    internship.credentialsEmailError = emailResult.reason || 'Email delivery failed';
+  }
+  await internship.save();
+
+  return emailResult;
+};
 
 const resolveLinkedInternUser = async (internship) => {
   if (internship.internUserId) {
@@ -164,6 +237,10 @@ export const listInternships = asyncHandler(async (req, res) => {
       .populate('departmentId', 'name code')
       .populate('positionId', 'title')
       .populate('mentorId', 'name email')
+      .populate(
+        'internUserId',
+        'name email role isActive accountStatus mustChangePassword tempPasswordExpiresAt passwordChangedAt lastLoginAt'
+      )
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limitNum)
@@ -213,6 +290,10 @@ export const getInternship = asyncHandler(async (req, res) => {
     .populate('departmentId', 'name code')
     .populate('positionId', 'title description')
     .populate('mentorId', 'name email designation')
+    .populate(
+      'internUserId',
+      'name email role isActive accountStatus mustChangePassword tempPasswordExpiresAt passwordChangedAt lastLoginAt'
+    )
     .populate('progressNotes.addedBy', 'name')
     .populate('performanceReviews.reviewedBy', 'name')
     .populate('completionReview.approvedBy', 'name')
@@ -241,40 +322,79 @@ export const createInternship = asyncHandler(async (req, res) => {
     status,
     notes,
     createInternAccount = true,
+    temporaryPassword = '',
   } = req.body;
 
   const candidate = await Candidate.findById(candidateId);
   if (!candidate) throw new AppError('Candidate not found', 404);
 
+  const existingActiveInternship = await Internship.findOne({
+    candidateId,
+    status: { $in: ['Upcoming', 'Active', 'On Leave'] },
+  }).lean();
+  if (existingActiveInternship) {
+    throw new AppError(
+      `This candidate already has an active internship profile (${existingActiveInternship.internshipCode}).`,
+      409
+    );
+  }
+
+  // Always use the candidate's existing registered email address
+  const candidateEmail = String(candidate.email || '').trim().toLowerCase();
+  if (!candidateEmail) {
+    throw new AppError('Selected candidate does not have a valid registered email address.', 400);
+  }
+
   // Link or create User account for the intern without duplicating User records
   let internUserId = null;
-  let temporaryCredentials = null;
-  if (candidate.email) {
-    let existingUser = await User.findOne({ email: candidate.email.toLowerCase() });
-    if (!existingUser && createInternAccount !== false) {
-      const tempPassword = `HF${crypto.randomBytes(5).toString('hex')}!`;
-      const passwordHash = await bcrypt.hash(tempPassword, 10);
-      existingUser = await User.create({
+  let newTempPassword = null;
+  let accountCreatedNow = false;
+
+  const existingUser = await User.findOne({ email: candidateEmail });
+  if (createInternAccount !== false) {
+    if (existingUser) {
+      if (existingUser.role !== 'intern') {
+        throw new AppError(
+          'A staff account already exists with this email address. Cannot create a duplicate intern login.',
+          409
+        );
+      }
+      if (!existingUser.isActive) {
+        existingUser.isActive = true;
+        existingUser.accountStatus = existingUser.mustChangePassword
+          ? 'PASSWORD_CHANGE_REQUIRED'
+          : 'ACTIVE';
+      }
+      if (!existingUser.candidateId) {
+        existingUser.candidateId = candidate._id;
+      }
+      await existingUser.save();
+      internUserId = existingUser._id;
+    } else {
+      newTempPassword =
+        temporaryPassword && temporaryPassword.trim().length >= 8
+          ? temporaryPassword.trim()
+          : generateSecureTempPassword(12);
+      const passwordHash = await bcrypt.hash(newTempPassword, 10);
+      const expiresAt = new Date(Date.now() + TEMP_PASSWORD_EXPIRY_HOURS * 60 * 60 * 1000);
+      const createdUser = await User.create({
         name: candidate.fullName,
-        email: candidate.email.toLowerCase(),
+        email: candidateEmail,
         passwordHash,
         role: 'intern',
         departmentId,
         designation: 'Intern',
         isActive: true,
+        accountStatus: 'PASSWORD_CHANGE_REQUIRED',
+        mustChangePassword: true,
+        tempPasswordExpiresAt: expiresAt,
+        candidateId: candidate._id,
       });
-      temporaryCredentials = {
-        email: existingUser.email,
-        password: tempPassword,
-      };
+      internUserId = createdUser._id;
+      accountCreatedNow = true;
     }
-    if (existingUser) {
-      if (!existingUser.isActive) {
-        existingUser.isActive = true;
-        await existingUser.save();
-      }
-      internUserId = existingUser._id;
-    }
+  } else if (existingUser && existingUser.role === 'intern') {
+    internUserId = existingUser._id;
   }
 
   const internshipCode = await getNextCode('INT', 'internship_code');
@@ -286,6 +406,8 @@ export const createInternship = asyncHandler(async (req, res) => {
     positionId,
     mentorId: mentorId || null,
     internUserId,
+    accountCreatedAt: accountCreatedNow ? new Date() : internUserId ? new Date() : null,
+    credentialsEmailStatus: 'not_sent',
     startDate: new Date(startDate),
     endDate: new Date(endDate),
     duration,
@@ -308,6 +430,8 @@ export const createInternship = asyncHandler(async (req, res) => {
     newValue: {
       internshipCode: internship.internshipCode,
       candidate: candidate.fullName,
+      email: candidateEmail,
+      accountCreated: accountCreatedNow,
       status: internship.status,
     },
   });
@@ -317,29 +441,50 @@ export const createInternship = asyncHandler(async (req, res) => {
     .populate('departmentId', 'name code')
     .populate('positionId', 'title')
     .populate('mentorId', 'name email')
+    .populate(
+      'internUserId',
+      'name email role isActive accountStatus mustChangePassword tempPasswordExpiresAt passwordChangedAt lastLoginAt'
+    )
     .lean();
 
-  const candEmail = buildInternshipAssignedEmail({
-    recipientName: populated.candidateId?.fullName || candidate.fullName,
-    isCandidate: true,
-    candidateName: populated.candidateId?.fullName || candidate.fullName,
-    departmentName: populated.departmentId?.name || '',
-    roleTitle: populated.positionId?.title || 'Intern',
-    startDate: populated.startDate,
-    endDate: populated.endDate,
-    duration: populated.duration,
-    stipend: populated.stipend,
-    workMode: populated.workMode,
-  });
+  let credentialsEmailResult = null;
+  if (accountCreatedNow && newTempPassword) {
+    credentialsEmailResult = await sendInternCredentialsNotification({
+      internship,
+      internName: candidate.fullName,
+      email: candidateEmail,
+      temporaryPassword: newTempPassword,
+      mentorName: populated.mentorId?.name || '',
+      positionTitle: populated.positionId?.title || 'Intern',
+      departmentName: populated.departmentId?.name || '',
+      isResend: false,
+    });
+    populated.credentialsEmailStatus = internship.credentialsEmailStatus;
+    populated.credentialsEmailSentAt = internship.credentialsEmailSentAt;
+    populated.credentialsEmailError = internship.credentialsEmailError;
+  } else {
+    const candEmail = buildInternshipAssignedEmail({
+      recipientName: populated.candidateId?.fullName || candidate.fullName,
+      isCandidate: true,
+      candidateName: populated.candidateId?.fullName || candidate.fullName,
+      departmentName: populated.departmentId?.name || '',
+      roleTitle: populated.positionId?.title || 'Intern',
+      startDate: populated.startDate,
+      endDate: populated.endDate,
+      duration: populated.duration,
+      stipend: populated.stipend,
+      workMode: populated.workMode,
+    });
 
-  await sendEmail({
-    to: populated.candidateId?.email,
-    ...candEmail,
-    eventType: 'INTERNSHIP_ASSIGNED_CANDIDATE',
-    entityType: 'Internship',
-    entityId: populated._id,
-    dedupeKey: `internship_assigned_cand:${populated._id}`,
-  });
+    await sendEmail({
+      to: populated.candidateId?.email,
+      ...candEmail,
+      eventType: 'INTERNSHIP_ASSIGNED_CANDIDATE',
+      entityType: 'Internship',
+      entityId: populated._id,
+      dedupeKey: `internship_assigned_cand:${populated._id}`,
+    });
+  }
 
   if (populated.mentorId?.email) {
     const mentorEmail = buildInternshipAssignedEmail({
@@ -364,11 +509,21 @@ export const createInternship = asyncHandler(async (req, res) => {
     });
   }
 
+  const emailFailed = credentialsEmailResult && !credentialsEmailResult.sent;
+
   return sendSuccess(res, {
     statusCode: 201,
-    message: 'Internship created successfully',
+    message: accountCreatedNow
+      ? emailFailed
+        ? 'Intern account created, but sending login credentials email failed. You can retry from Manage Intern.'
+        : 'Intern account created and login credentials sent to registered email.'
+      : 'Internship created successfully',
     data: populated,
-    meta: temporaryCredentials ? { temporaryCredentials } : undefined,
+    meta: {
+      accountCreated: accountCreatedNow,
+      credentialsEmailStatus: populated.credentialsEmailStatus,
+      credentialsEmailError: populated.credentialsEmailError || '',
+    },
   });
 });
 
@@ -725,10 +880,6 @@ export const convertInternToEmployee = asyncHandler(async (req, res) => {
       await internship.save({ session });
     } else {
       await internship.save();
-
-  if (action === 'terminate') {
-    await deactivateLinkedInternUser(internship);
-  }
     }
 
     await recordActivity(
@@ -797,5 +948,221 @@ export const convertInternToEmployee = asyncHandler(async (req, res) => {
     statusCode: 201,
     message: 'Intern converted to employee and onboarding initiated',
     data: result,
+  });
+});
+
+export const createInternAccount = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid internship ID', 400);
+  }
+
+  const internship = await Internship.findById(id)
+    .populate('candidateId', 'fullName email')
+    .populate('departmentId', 'name')
+    .populate('positionId', 'title')
+    .populate('mentorId', 'name email');
+
+  if (!internship) throw new AppError('Internship record not found', 404);
+
+  const candidateEmail = String(internship.candidateId?.email || '').trim().toLowerCase();
+  if (!candidateEmail) {
+    throw new AppError('Candidate does not have a valid registered email address.', 400);
+  }
+
+  if (internship.internUserId) {
+    const linkedUser = await User.findById(internship.internUserId);
+    if (linkedUser) {
+      throw new AppError(
+        'An intern login account is already linked to this internship. Use Resend Credentials / Reset Password instead.',
+        409
+      );
+    }
+  }
+
+  const existingUser = await User.findOne({ email: candidateEmail });
+  if (existingUser) {
+    throw new AppError(
+      'An account with this candidate email already exists. Cannot create a duplicate account.',
+      409
+    );
+  }
+
+  const rawTempPassword = String(req.body?.temporaryPassword || '').trim();
+  const tempPassword =
+    rawTempPassword.length >= 8 ? rawTempPassword : generateSecureTempPassword(12);
+  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const expiresAt = new Date(Date.now() + TEMP_PASSWORD_EXPIRY_HOURS * 60 * 60 * 1000);
+
+  const createdUser = await User.create({
+    name: internship.candidateId?.fullName || 'Intern',
+    email: candidateEmail,
+    passwordHash,
+    role: 'intern',
+    departmentId: internship.departmentId?._id || internship.departmentId,
+    designation: 'Intern',
+    isActive: true,
+    accountStatus: 'PASSWORD_CHANGE_REQUIRED',
+    mustChangePassword: true,
+    tempPasswordExpiresAt: expiresAt,
+    candidateId: internship.candidateId?._id || internship.candidateId,
+  });
+
+  internship.internUserId = createdUser._id;
+  internship.accountCreatedAt = new Date();
+  await internship.save();
+
+  const emailResult = await sendInternCredentialsNotification({
+    internship,
+    internName: internship.candidateId?.fullName || 'Intern',
+    email: candidateEmail,
+    temporaryPassword: tempPassword,
+    mentorName: internship.mentorId?.name || '',
+    positionTitle: internship.positionId?.title || 'Intern',
+    departmentName: internship.departmentId?.name || '',
+    isResend: false,
+  });
+
+  await recordActivity({
+    actor: req.user,
+    action: 'INTERN_ACCOUNT_CREATED',
+    entityType: 'Internship',
+    entityId: internship._id,
+    newValue: {
+      internUserId: createdUser._id,
+      email: candidateEmail,
+      credentialsEmailStatus: internship.credentialsEmailStatus,
+    },
+  });
+
+  const populated = await Internship.findById(internship._id)
+    .populate('candidateId')
+    .populate('departmentId', 'name code')
+    .populate('positionId', 'title description')
+    .populate('mentorId', 'name email designation')
+    .populate(
+      'internUserId',
+      'name email role isActive accountStatus mustChangePassword tempPasswordExpiresAt passwordChangedAt lastLoginAt'
+    )
+    .lean();
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: emailResult.sent
+      ? 'Intern account created and login credentials sent via email.'
+      : 'Intern account created, but email delivery failed. Please retry sending credentials.',
+    data: {
+      internship: populated,
+      credentialsEmailStatus: internship.credentialsEmailStatus,
+      credentialsEmailError: internship.credentialsEmailError || '',
+    },
+  });
+});
+
+export const resendInternCredentials = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid internship ID', 400);
+  }
+
+  const internship = await Internship.findById(id)
+    .populate('candidateId', 'fullName email')
+    .populate('departmentId', 'name')
+    .populate('positionId', 'title')
+    .populate('mentorId', 'name email');
+
+  if (!internship) throw new AppError('Internship record not found', 404);
+
+  const user = await resolveLinkedInternUser(internship);
+  if (!user || user.role !== 'intern') {
+    throw new AppError('No intern login account exists for this internship yet. Create an account first.', 404);
+  }
+
+  const rawTempPassword = String(req.body?.temporaryPassword || '').trim();
+  const tempPassword =
+    rawTempPassword.length >= 8 ? rawTempPassword : generateSecureTempPassword(12);
+  const expiresAt = new Date(Date.now() + TEMP_PASSWORD_EXPIRY_HOURS * 60 * 60 * 1000);
+
+  user.passwordHash = await bcrypt.hash(tempPassword, 10);
+  user.mustChangePassword = true;
+  user.tempPasswordExpiresAt = expiresAt;
+  user.accountStatus = 'PASSWORD_CHANGE_REQUIRED';
+  user.isActive = true;
+  await user.save();
+
+  await LoginOtp.updateMany(
+    { userId: user._id, consumed: false },
+    { $set: { consumed: true } }
+  );
+
+  const emailResult = await sendInternCredentialsNotification({
+    internship,
+    internName: internship.candidateId?.fullName || user.name,
+    email: user.email,
+    temporaryPassword: tempPassword,
+    mentorName: internship.mentorId?.name || '',
+    positionTitle: internship.positionId?.title || 'Intern',
+    departmentName: internship.departmentId?.name || '',
+    isResend: true,
+  });
+
+  await recordActivity({
+    actor: req.user,
+    action: 'INTERN_CREDENTIALS_RESENT',
+    entityType: 'Internship',
+    entityId: internship._id,
+    newValue: {
+      internUserId: user._id,
+      email: user.email,
+      credentialsEmailStatus: internship.credentialsEmailStatus,
+    },
+  });
+
+  return sendSuccess(res, {
+    message: emailResult.sent
+      ? 'New temporary password generated and emailed to the intern.'
+      : 'Password was reset, but email delivery failed. Please verify SMTP settings and retry.',
+    data: {
+      credentialsEmailStatus: internship.credentialsEmailStatus,
+      credentialsEmailError: internship.credentialsEmailError || '',
+      tempPasswordExpiresAt: expiresAt,
+    },
+  });
+});
+
+export const deactivateInternAccount = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid internship ID', 400);
+  }
+
+  const internship = await Internship.findById(id).populate('candidateId', 'fullName email');
+  if (!internship) throw new AppError('Internship record not found', 404);
+
+  const user = await resolveLinkedInternUser(internship);
+  if (!user || user.role !== 'intern') {
+    throw new AppError('No linked intern login account found for this internship.', 404);
+  }
+
+  user.isActive = false;
+  user.accountStatus = 'INACTIVE';
+  await user.save();
+
+  await LoginOtp.updateMany(
+    { userId: user._id, consumed: false },
+    { $set: { consumed: true } }
+  );
+
+  await recordActivity({
+    actor: req.user,
+    action: 'INTERN_ACCOUNT_DEACTIVATED',
+    entityType: 'Internship',
+    entityId: internship._id,
+    newValue: { internUserId: user._id, email: user.email },
+  });
+
+  return sendSuccess(res, {
+    message: 'Intern login account deactivated successfully.',
+    data: { internUserId: user._id, isActive: false, accountStatus: 'INACTIVE' },
   });
 });

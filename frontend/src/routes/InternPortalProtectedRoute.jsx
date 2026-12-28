@@ -1,8 +1,9 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-export const InternPortalProtectedRoute = ({ allowedRoles }) => {
+export const InternPortalProtectedRoute = ({ allowedRoles, allowMustChangePassword = false }) => {
   const { getPortalUser, isPortalLoading } = useAuth();
+  const location = useLocation();
   const user = getPortalUser('intern_portal');
   const loading = isPortalLoading('intern_portal');
 
@@ -26,6 +27,15 @@ export const InternPortalProtectedRoute = ({ allowedRoles }) => {
     if (user.role === 'intern') return <Navigate to="/intern-management/intern/dashboard" replace />;
     if (user.role === 'guide') return <Navigate to="/intern-management/guide/dashboard" replace />;
     return <Navigate to="/intern-management" replace />;
+  }
+
+  if (
+    !allowMustChangePassword &&
+    user.role === 'intern' &&
+    user.mustChangePassword &&
+    location.pathname !== '/intern-management/intern/change-password'
+  ) {
+    return <Navigate to="/intern-management/intern/change-password" replace />;
   }
 
   return <Outlet />;

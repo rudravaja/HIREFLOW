@@ -50,6 +50,30 @@ const userSchema = new mongoose.Schema(
       default: true,
       index: true,
     },
+    accountStatus: {
+      type: String,
+      enum: ['ACTIVE', 'PASSWORD_CHANGE_REQUIRED', 'INACTIVE'],
+      default: 'ACTIVE',
+      index: true,
+    },
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
+    tempPasswordExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    candidateId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Candidate',
+      default: null,
+      index: true,
+    },
     lastLoginAt: {
       type: Date,
       default: null,

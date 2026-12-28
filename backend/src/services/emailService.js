@@ -997,3 +997,86 @@ export const buildMentorTaskEventEmail = ({
     text,
   };
 };
+
+/* 12. Intern Login Account Credentials Email */
+export const buildInternAccountCredentialsEmail = ({
+  internName,
+  email,
+  temporaryPassword,
+  tempPasswordExpiresHours = 48,
+  mentorName,
+  positionTitle,
+  departmentName,
+  loginUrl,
+  isResend = false,
+}) => {
+  const bannerHtml = `
+    <div style="margin:0 0 20px;padding:16px 18px;border-radius:12px;background-color:#eef2ff;border:1px solid #c7d2fe;">
+      <p style="margin:0 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#4338ca;">
+        Temporary Login Credentials
+      </p>
+      <p style="margin:0 0 6px;font-size:13px;color:#1e293b;">
+        <strong>Login Email:</strong> ${escapeHtml(email)}
+      </p>
+      <p style="margin:0;font-size:13px;color:#1e293b;">
+        <strong>Temporary Password:</strong>
+        <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:6px;background-color:#ffffff;border:1px solid #cbd5e1;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14px;font-weight:700;color:#4f46e5;">
+          ${escapeHtml(temporaryPassword)}
+        </span>
+      </p>
+      <p style="margin:10px 0 0;font-size:12px;color:#475569;">
+        This temporary password expires in <strong>${tempPasswordExpiresHours} hours</strong>. For your security, you will be required to set a new password immediately after your first login.
+      </p>
+    </div>
+  `;
+
+  const html = wrapEmailLayout({
+    badgeLabel: isResend ? 'Credentials Reset' : 'Welcome Intern',
+    greeting: `Welcome to HireFlow, ${internName}!`,
+    introHtml: isResend
+      ? `Your Intern Management Portal login credentials have been reset. Use the temporary password below to sign in and set a new password.`
+      : `Congratulations and welcome aboard! Your Intern Management Portal account has been created so you can view assigned tasks, submit deliverables, track progress, and collaborate with your mentor.`,
+    bannerHtml,
+    rowsHtml: [
+      detailRow('Intern Name', internName),
+      detailRow('Registered Email (Login ID)', email),
+      positionTitle ? detailRow('Internship Position', positionTitle) : '',
+      departmentName ? detailRow('Department', departmentName) : '',
+      detailRow('Assigned Mentor', mentorName || 'To be assigned'),
+      detailRow('Portal Login URL', loginUrl),
+    ].join(''),
+    ctaUrl: loginUrl,
+    ctaLabel: 'Open Intern Login Portal',
+    footerNote:
+      'Security Notice: Never share your temporary password with anyone. Change your password immediately after signing in. If you did not expect this email, contact HR Admin.',
+  });
+
+  const text = [
+    `Welcome to HireFlow, ${internName}!`,
+    '',
+    isResend
+      ? 'Your Intern Management Portal login credentials have been reset.'
+      : 'Your Intern Management Portal account has been created.',
+    '',
+    `Intern Name: ${internName}`,
+    `Portal Login URL: ${loginUrl}`,
+    `Registered Email: ${email}`,
+    `Temporary Password: ${temporaryPassword}`,
+    `Assigned Mentor: ${mentorName || 'To be assigned'}`,
+    positionTitle ? `Internship Position: ${positionTitle}` : '',
+    departmentName ? `Department: ${departmentName}` : '',
+    '',
+    `Important: This temporary password expires in ${tempPasswordExpiresHours} hours.`,
+    'Please change your password immediately after your first login.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    subject: isResend
+      ? 'HireFlow — Updated Intern Portal Login Credentials'
+      : 'Welcome to HireFlow — Your Intern Portal Login Credentials',
+    html,
+    text,
+  };
+};

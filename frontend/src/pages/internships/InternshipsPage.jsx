@@ -15,6 +15,10 @@ import {
   Briefcase,
   Eye,
   Trash2,
+  KeyRound,
+  RefreshCw,
+  Mail,
+  EyeOff,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -41,7 +45,29 @@ const internshipSchema = z.object({
   workMode: z.enum(['Onsite', 'Remote', 'Hybrid']),
   status: z.enum(['Upcoming', 'Active', 'Completed', 'Terminated']),
   notes: z.string().optional(),
+  createInternAccount: z.boolean().optional(),
+  temporaryPassword: z.string().optional(),
 });
+
+const generateStrongPassword = (length = 12) => {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const buf = new Uint32Array(length);
+  window.crypto.getRandomValues(buf);
+  const chars = [
+    upper[buf[0] % upper.length],
+    lower[buf[1] % lower.length],
+    digits[buf[2] % digits.length],
+    symbols[buf[3] % symbols.length],
+  ];
+  for (let i = 4; i < length; i += 1) {
+    chars.push(all[buf[i] % all.length]);
+  }
+  return chars.join('');
+};
 
 const positionSchema = z.object({
   title: z.string().min(2, 'Position title is required'),
@@ -96,6 +122,7 @@ export const InternshipsPage = () => {
   const [createOpen, setCreateOpen] = useState(Boolean(searchParams.get('createFor')));
   const [posModalOpen, setPosModalOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
+  const [showTempPassword, setShowTempPassword] = useState(false);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['departments-active'],
@@ -138,9 +165,14 @@ export const InternshipsPage = () => {
       status: 'Active',
       startDate: new Date().toISOString().split('T')[0],
       duration: '3 Months',
+      createInternAccount: true,
+      temporaryPassword: '',
     },
   });
 
+  const selectedCandidateId = internForm.watch('candidateId');
+  const selectedCandidate = candidates.find((c) => c._id === selectedCandidateId) || null;
+  const createAccountEnabled = internForm.watch('createInternAccount') !== false;
   const selectedDept = internForm.watch('departmentId');
   const filteredPositions = selectedDept
     ? positions.filter((p) => String(p.departmentId?._id || p.departmentId) === selectedDept)
@@ -151,17 +183,38 @@ export const InternshipsPage = () => {
       const payload = {
         ...values,
         stipend: values.stipend ? Number(values.stipend) : null,
+        createInternAccount: values.createInternAccount !== false,
+        temporaryPassword: values.temporaryPassword?.trim() || '',
       };
       return (await api.post('/internships', payload)).data;
     },
-    onSuccess: () => {
-      toast.success('Internship record created');
+    onSuccess: (res) => {
+      const emailStatus = res?.meta?.credentialsEmailStatus;
+      if (emailStatus === 'failed') {
+        toast.warning(
+          res?.message ||
+            'Intern account created, but email delivery failed. Retry from Manage Intern.'
+        );
+      } else {
+        toast.success(
+          res?.message || 'Intern account created and login credentials sent.'
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['internships'] });
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setCreateOpen(false);
-      internForm.reset();
+      setShowTempPassword(false);
+      internForm.reset({
+        candidateId: '',
+        workMode: 'Hybrid',
+        status: 'Active',
+        startDate: new Date().toISOString().split('T')[0],
+        duration: '3 Months',
+        createInternAccount: true,
+        temporaryPassword: '',
+      });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -245,6 +298,36 @@ export const InternshipsPage = () => {
       key: 'status',
       label: 'Status',
       render: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: 'accountStatus',
+      label: 'Account',
+      render: (row) => {
+        const u = row.internUserId;
+        if (!u) {
+          return (
+            <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">
+              Not Created
+            </span>
+          );
+        }
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span
+              className={`inline-flex w-fit rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                u.isActive
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+                  : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400'
+              }`}
+            >
+              {u.isActive ? 'Active' : 'Inactive'}
+            </span>
+            <span className="text-[10px] text-slate-500 dark:text-zinc-400">
+              {u.mustChangePassword ? 'Password Reset Pending' : 'Password Set'}
+            </span>
+          </div>
+        );
+      },
     },
     {
       key: 'actions',
@@ -568,6 +651,94 @@ export const InternshipsPage = () => {
             </div>
           </div>
 
+          {/* Intern Login Account Creation Section */}
+          <div className="space-y-3 rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 dark:border-indigo-500/25 dark:bg-indigo-500/5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+                <span className="text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                  Intern Login Account
+                </span>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={createAccountEnabled}
+                  onChange={(e) =>
+                    internForm.setValue('createInternAccount', e.target.checked, {
+                      shouldDirty: true,
+                    })
+                  }
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                Create account &amp; send email
+              </label>
+            </div>
+
+            {createAccountEnabled && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Intern Login Email (Read-only)
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="email"
+                      readOnly
+                      value={selectedCandidate?.email || ''}
+                      placeholder="Select a candidate above"
+                      className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 py-2 pl-8 pr-3 text-xs text-slate-600 dark:border-[#27272A] dark:bg-[#18181B]/70 dark:text-zinc-400"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Temporary Password
+                  </label>
+                  <div className="flex gap-1.5">
+                    <div className="relative flex-1">
+                      <input
+                        type={showTempPassword ? 'text' : 'password'}
+                        {...internForm.register('temporaryPassword')}
+                        placeholder="Auto-generate if empty"
+                        className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-8 text-xs dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowTempPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        title={showTempPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showTempPassword ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pwd = generateStrongPassword(12);
+                        internForm.setValue('temporaryPassword', pwd, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                        setShowTempPassword(true);
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:hover:bg-[#27272A]"
+                      title="Generate strong temporary password"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" /> Generate
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -579,9 +750,13 @@ export const InternshipsPage = () => {
             <button
               type="submit"
               disabled={createInternMutation.isPending}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
             >
-              {createInternMutation.isPending ? 'Creating...' : 'Create Internship'}
+              {createInternMutation.isPending
+                ? 'Creating...'
+                : createAccountEnabled
+                  ? 'Create Intern Account & Send Login Credentials'
+                  : 'Create Internship'}
             </button>
           </div>
         </form>

@@ -78,6 +78,7 @@ test('Intern deletion from Intern Management deactivates linked User, blocks log
     stage: 'Offer',
   });
 
+  const tempPassword = 'InternTempPassword@123';
   // 1. Create internship (auto-creates linked intern User)
   const createRes = await adminAgent
     .post('/api/internships')
@@ -92,13 +93,14 @@ test('Intern deletion from Intern Management deactivates linked User, blocks log
       duration: '3 Months',
       workMode: 'Hybrid',
       status: 'Active',
+      temporaryPassword: tempPassword,
     });
   assert.equal(createRes.status, 201);
   const internshipId = createRes.body.data._id;
-  const internUserId = createRes.body.data.internUserId;
-  const tempPassword = createRes.body.meta?.temporaryCredentials?.password;
+  const internUserId =
+    createRes.body.data.internUserId?._id || createRes.body.data.internUserId;
   assert.ok(internUserId);
-  assert.ok(tempPassword);
+  assert.equal(JSON.stringify(createRes.body).includes(tempPassword), false);
 
   // 2. Verify intern appears in both Intern Management and User Management
   const listInternsBefore = await adminAgent
@@ -267,7 +269,8 @@ test('Deleting an intern directly from User Management safely deactivates User a
     });
   assert.equal(createRes.status, 201);
   const internshipId = createRes.body.data._id;
-  const internUserId = createRes.body.data.internUserId;
+  const internUserId =
+    createRes.body.data.internUserId?._id || createRes.body.data.internUserId;
 
   const delUserRes = await adminAgent
     .delete(`/api/users/${internUserId}`)

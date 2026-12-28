@@ -12,12 +12,31 @@ export const getActivePortal = (pathname) => {
   return path.startsWith('/intern-management') ? 'intern_portal' : 'main';
 };
 
+export const getActivePortalRole = (pathname) => {
+  const path =
+    typeof pathname === 'string'
+      ? pathname
+      : typeof window !== 'undefined'
+      ? window.location.pathname
+      : '/';
+  if (path.startsWith('/intern-management/guide') || path.startsWith('/intern-management/login/guide')) {
+    return 'guide';
+  }
+  if (path.startsWith('/intern-management/mentor') || path.startsWith('/intern-management/login/mentor')) {
+    return 'mentor';
+  }
+  if (path.startsWith('/intern-management/intern') || path.startsWith('/intern-management/login/intern')) {
+    return 'intern';
+  }
+  return null;
+};
+
 export const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
 });
 
-// Always tag requests with the active portal so the backend reads the right portal cookies.
+// Always tag requests with the active portal (and intern-management role) so the backend reads the right cookies.
 api.interceptors.request.use((config) => {
   config.headers = config.headers || {};
   if (!config.headers['X-HireFlow-Portal'] && !config.headers['x-hireflow-portal']) {
@@ -26,6 +45,14 @@ api.interceptors.request.use((config) => {
     config._portal = portal;
   } else {
     config._portal = config.headers['X-HireFlow-Portal'] || config.headers['x-hireflow-portal'];
+  }
+
+  if (config._portal === 'intern_portal' && !config.headers['X-HireFlow-Role'] && !config.headers['x-hireflow-role']) {
+    const role = config._portalRole || getActivePortalRole();
+    if (role) {
+      config.headers['X-HireFlow-Role'] = role;
+      config._portalRole = role;
+    }
   }
   return config;
 });
@@ -86,12 +113,17 @@ api.interceptors.response.use(
       state.isRefreshing = true;
 
       try {
+        const portalRole = originalRequest._portalRole || (portal === 'intern_portal' ? getActivePortalRole() : null);
         await api.post(
           '/auth/refresh',
-          { portal },
+          portalRole ? { portal, portalRole } : { portal },
           {
             _portal: portal,
-            headers: { 'X-HireFlow-Portal': portal },
+            _portalRole: portalRole || undefined,
+            headers: {
+              'X-HireFlow-Portal': portal,
+              ...(portalRole ? { 'X-HireFlow-Role': portalRole } : {}),
+            },
           }
         );
         processQueue(portal, null);

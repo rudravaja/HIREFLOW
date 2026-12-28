@@ -19,6 +19,25 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : '—';
 
+const formatExternalUrl = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^(javascript|data|vbscript):/i.test(s)) return '#';
+  if (/^https?:\/\//i.test(s)) return s;
+  return `https://${s}`;
+};
+
+const getAttachmentHref = (att) => {
+  if (!att?.url) return '#';
+  if (att.url.startsWith('/api/')) return att.url;
+  const params = new URLSearchParams();
+  if (att.publicId) params.set('publicId', att.publicId);
+  params.set('url', att.url);
+  if (att.name) params.set('name', att.name);
+  if (att.mimeType) params.set('mimeType', att.mimeType);
+  return `/api/intern-portal/attachments/view?${params.toString()}`;
+};
+
 const formatDateTime = (d) => {
   if (!d) return '—';
   const dt = new Date(d);
@@ -201,10 +220,10 @@ export const InternTaskDetailView = ({
                 {task.referenceLinks?.map((link, i) => (
                   <a
                     key={i}
-                    href={link}
+                    href={formatExternalUrl(link)}
                     target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-3 py-1.5 font-medium text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-3 py-1.5 font-medium text-indigo-600 transition hover:bg-indigo-100 hover:text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-200"
                   >
                     Reference Link {i + 1} <ExternalLink className="h-3 w-3" />
                   </a>
@@ -212,10 +231,10 @@ export const InternTaskDetailView = ({
                 {task.attachments?.map((att, i) => (
                   <a
                     key={i}
-                    href={att.url}
+                    href={getAttachmentHref(att)}
                     target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-white"
                   >
                     <Paperclip className="h-3 w-3" /> {att.name}
                   </a>
@@ -484,9 +503,9 @@ export const InternTaskDetailView = ({
                           {u.attachments.map((att, aIdx) => (
                             <a
                               key={aIdx}
-                              href={att.url}
+                              href={getAttachmentHref(att)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 rounded bg-white px-2 py-1 text-slate-700 ring-1 ring-slate-200 hover:underline dark:bg-zinc-900 dark:text-zinc-200 dark:ring-zinc-700"
                             >
                               <Paperclip className="h-3 w-3" /> {att.name}
@@ -540,9 +559,9 @@ export const InternTaskDetailView = ({
                       <div className="mt-2 flex flex-wrap gap-3">
                         {s.githubUrl && (
                           <a
-                            href={s.githubUrl}
+                            href={formatExternalUrl(s.githubUrl)}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-300"
                           >
                             Attached Link <ExternalLink className="h-3 w-3" />
@@ -550,9 +569,9 @@ export const InternTaskDetailView = ({
                         )}
                         {s.liveUrl && (
                           <a
-                            href={s.liveUrl}
+                            href={formatExternalUrl(s.liveUrl)}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-300"
                           >
                             Live Link <ExternalLink className="h-3 w-3" />
@@ -561,9 +580,9 @@ export const InternTaskDetailView = ({
                         {s.attachments?.map((a, idx) => (
                           <a
                             key={idx}
-                            href={a.url}
+                            href={getAttachmentHref(a)}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-zinc-300"
                           >
                             <Paperclip className="h-3 w-3" /> {a.name}

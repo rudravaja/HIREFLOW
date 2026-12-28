@@ -489,7 +489,8 @@ export const updateInterview = asyncHandler(async (req, res) => {
       endAt: updated.endAt,
     });
 
-    await Promise.all([
+    // Dispatch cancellation emails in the background so cancelling responds immediately
+    void Promise.all([
       sendEmail({
         to: updated.candidateId?.email,
         ...candCancel,
@@ -506,7 +507,9 @@ export const updateInterview = asyncHandler(async (req, res) => {
         entityId: updated._id,
         dedupeKey: `interview_cancelled_int:${updated._id}`,
       }),
-    ]);
+    ]).catch((err) => {
+      console.error('Background interview cancel email error:', err.message);
+    });
   } else {
     const startChanged =
       updates.scheduledAt &&

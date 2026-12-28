@@ -1,16 +1,23 @@
 import { z } from 'zod';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../models/InternTask.js';
 
+const normalizeUrl = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^(javascript|data|vbscript):/i.test(s)) return '';
+  return `https://${s}`;
+};
+
 const stringList = z
   .union([z.array(z.string()), z.string()])
   .optional()
   .transform((val) => {
     if (!val) return [];
-    if (Array.isArray(val)) return val.map((s) => String(s).trim()).filter(Boolean);
-    return val
-      .split(/[\n,]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const items = Array.isArray(val)
+      ? val.map((s) => String(s).trim())
+      : val.split(/[\n,]/).map((s) => s.trim());
+    return items.map(normalizeUrl).filter(Boolean);
   });
 
 export const createTaskSchema = z.object({

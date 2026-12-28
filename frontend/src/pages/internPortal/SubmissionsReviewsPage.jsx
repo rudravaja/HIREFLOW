@@ -10,6 +10,28 @@ import { Select } from '../../components/common/Select';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 
+const formatExternalUrl = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^(javascript|data|vbscript):/i.test(s)) return '#';
+  if (/^https?:\/\//i.test(s)) return s;
+  return `https://${s}`;
+};
+
+const getAttachmentHref = (att) => {
+  if (!att?.url) return '#';
+  if (att.url.startsWith('/api/')) return att.url;
+  const params = new URLSearchParams();
+  if (att.publicId) params.set('publicId', att.publicId);
+  params.set('url', att.url);
+  if (att.name) params.set('name', att.name);
+  if (att.mimeType) params.set('mimeType', att.mimeType);
+  return `/api/intern-portal/attachments/view?${params.toString()}`;
+};
+
+const isImageAttachment = (att) =>
+  /\.(png|jpe?g|webp|gif)$/i.test(att?.name || '') || att?.mimeType?.startsWith('image/');
+
 export const SubmissionsReviewsPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -90,23 +112,54 @@ export const SubmissionsReviewsPage = () => {
 
               <p className="mt-3 text-sm text-slate-700 dark:text-zinc-300">{sub.completionDescription}</p>
 
-              <div className="mt-2 flex flex-wrap gap-3 text-xs">
+              <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 {sub.githubUrl && (
-                  <a href={sub.githubUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400">
+                  <a
+                    href={formatExternalUrl(sub.githubUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2 py-1 text-indigo-600 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                  >
                     GitHub <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
                 {sub.liveUrl && (
-                  <a href={sub.liveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400">
+                  <a
+                    href={formatExternalUrl(sub.liveUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2 py-1 text-indigo-600 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                  >
                     Live URL <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
                 {sub.attachments?.map((a, idx) => (
-                  <a key={idx} href={a.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-600 hover:underline dark:text-zinc-300">
+                  <a
+                    key={idx}
+                    href={getAttachmentHref(a)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                  >
                     <Paperclip className="h-3 w-3" /> {a.name}
                   </a>
                 ))}
               </div>
+              {sub.attachments?.some(isImageAttachment) && (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {sub.attachments.filter(isImageAttachment).map((a, idx) => (
+                    <a
+                      key={idx}
+                      href={getAttachmentHref(a)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block overflow-hidden rounded-lg border border-slate-200 dark:border-zinc-700"
+                    >
+                      <img src={getAttachmentHref(a)} alt={a.name} className="h-20 w-28 object-cover transition hover:opacity-90" />
+                    </a>
+                  ))}
+                </div>
+              )}
 
               {sub.mentorFeedback && (
                 <p className="mt-3 rounded-lg bg-slate-100 p-2.5 text-xs text-slate-700 dark:bg-[#18181B] dark:text-zinc-300">

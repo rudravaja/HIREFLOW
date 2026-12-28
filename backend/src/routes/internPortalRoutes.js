@@ -41,6 +41,7 @@ import {
   createEvaluation,
   exportInternshipReportCsv,
   serveAttachmentFile,
+  serveAttachmentProxy,
   getPortalFormOptions,
   getPortalActivity,
 } from '../controllers/internPortalController.js';
@@ -88,6 +89,7 @@ router.post('/daily-logs/:id/review', authorize('mentor', 'guide'), validate(rev
 router.get('/evaluations', authorize('guide', 'mentor', 'intern'), listEvaluations);
 router.post('/evaluations', authorize('mentor', 'guide'), validate(evaluationSchema), createEvaluation);
 router.get('/export/csv', authorize('guide'), exportInternshipReportCsv);
+router.get('/attachments/view', authorize('guide', 'mentor', 'intern'), serveAttachmentProxy);
 router.get('/attachments/:fileName', authorize('guide', 'mentor', 'intern'), serveAttachmentFile);
 
 export default router;

@@ -17,7 +17,8 @@ export const errorHandler = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'File size exceeds the 5 MB limit';
+      const limitLabel = req.originalUrl?.startsWith('/api/intern-portal') ? '10 MB' : '5 MB';
+      message = `File size exceeds the ${limitLabel} limit`;
     } else {
       message = err.message;
     }

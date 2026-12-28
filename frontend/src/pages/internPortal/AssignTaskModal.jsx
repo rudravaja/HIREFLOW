@@ -24,7 +24,7 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
 
   const mutation = useMutation({
     mutationFn: async (formData) =>
-      (await api.post('/intern-portal/tasks', formData, { headers: { 'Content-Type': 'multipart/form-data' } })).data,
+      (await api.post('/intern-portal/tasks', formData)).data,
     onSuccess: (res) => {
       toast.success(res.message || 'Task assigned successfully');
       setTitle('');
@@ -44,6 +44,23 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
 
   const toggleIntern = (id) => {
     setSelectedInternIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+  const handleFileSelect = (e) => {
+    const picked = Array.from(e.target.files || []);
+    const oversized = picked.find((f) => f.size > MAX_FILE_BYTES);
+    if (oversized) {
+      toast.error(`"${oversized.name}" exceeds the 10 MB limit.`);
+      e.target.value = '';
+      return;
+    }
+    if (picked.length > 5) {
+      toast.error('You can attach up to 5 files per task.');
+      setFiles(picked.slice(0, 5));
+      return;
+    }
+    setFiles(picked);
   };
 
   const handleSubmit = (e) => {
@@ -251,7 +268,7 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">
-              Attachments (PDF, Images, DOC, ZIP up to 10MB)
+              Attachments (PDF, Images, DOC, PPT, XLS, TXT, ZIP up to 10MB)
             </label>
             <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2.5 text-xs text-slate-600 hover:border-indigo-500 dark:border-zinc-700 dark:text-zinc-400">
               <Upload className="h-4 w-4 text-indigo-500" />
@@ -259,8 +276,9 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
               <input
                 type="file"
                 multiple
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.zip"
                 className="hidden"
-                onChange={(e) => setFiles(Array.from(e.target.files || []))}
+                onChange={handleFileSelect}
               />
             </label>
             {files.length > 0 && (

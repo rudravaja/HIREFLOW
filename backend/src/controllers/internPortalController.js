@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 import mongoose from 'mongoose';
 import { Internship } from '../models/Internship.js';
 import { InternTask } from '../models/InternTask.js';
@@ -19,7 +20,11 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { createNotification, notifyRoles } from '../services/notificationService.js';
 import { recordActivity } from '../services/activityLogService.js';
-import { uploadAttachmentFile, getLocalAttachmentPath } from '../services/storageService.js';
+import {
+  uploadAttachmentFile,
+  getLocalAttachmentPath,
+  fetchCloudinaryResumeBuffer,
+} from '../services/storageService.js';
 import {
   sendEmail,
   buildMentorAssignmentEmail,
@@ -1464,6 +1469,66 @@ export const serveAttachmentFile = asyncHandler(async (req, res) => {
   const filePath = getLocalAttachmentPath(req.params.fileName);
   if (!fs.existsSync(filePath)) throw new AppError('Attachment not found', 404);
   return res.sendFile(filePath);
+});
+
+export const serveAttachmentProxy = asyncHandler(async (req, res) => {
+  const { publicId = '', url = '', name = 'attachment', mimeType = '' } = req.query;
+  const safeName = path.basename(String(name || 'attachment')).replace(/["\r\n]/g, '_');
+
+  // Local attachment URL fallback
+  if (typeof url === 'string' && url.startsWith('/api/intern-portal/attachments/')) {
+    const fileName = url.split('/').pop();
+    const filePath = getLocalAttachmentPath(fileName);
+    if (!fs.existsSync(filePath)) throw new AppError('Attachment not found', 404);
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+    return res.sendFile(filePath);
+  }
+
+  if (!publicId && !url) {
+    throw new AppError('Attachment identifier is required', 400);
+  }
+
+  const buffer = await fetchCloudinaryResumeBuffer(String(publicId), String(url));
+  if (!buffer) {
+    throw new AppError('Unable to retrieve attachment file', 404);
+  }
+
+  const ext = path.extname(safeName).toLowerCase();
+  const inferredMime =
+    mimeType ||
+    (ext === '.pdf'
+      ? 'application/pdf'
+      : ext === '.png'
+      ? 'image/png'
+      : ext === '.jpg' || ext === '.jpeg'
+      ? 'image/jpeg'
+      : ext === '.webp'
+      ? 'image/webp'
+      : ext === '.gif'
+      ? 'image/gif'
+      : ext === '.txt'
+      ? 'text/plain'
+      : ext === '.csv'
+      ? 'text/csv'
+      : ext === '.zip'
+      ? 'application/zip'
+      : ext === '.pptx'
+      ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      : ext === '.ppt'
+      ? 'application/vnd.ms-powerpoint'
+      : ext === '.docx'
+      ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      : ext === '.doc'
+      ? 'application/msword'
+      : ext === '.xlsx'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : ext === '.xls'
+      ? 'application/vnd.ms-excel'
+      : 'application/octet-stream');
+
+  res.setHeader('Content-Type', inferredMime);
+  res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+  return res.send(buffer);
 });
 
 export const getPortalFormOptions = asyncHandler(async (req, res) => {

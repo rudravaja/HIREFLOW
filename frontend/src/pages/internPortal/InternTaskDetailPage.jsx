@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   RotateCcw,
   MessageSquare,
+  Pencil,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +21,26 @@ import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { Select } from '../../components/common/Select';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { InternTaskDetailView } from './InternTaskDetailView';
+import { EditTaskModal } from './EditTaskModal';
+
+const formatExternalUrl = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^(javascript|data|vbscript):/i.test(s)) return '#';
+  if (/^https?:\/\//i.test(s)) return s;
+  return `https://${s}`;
+};
+
+const getAttachmentHref = (att) => {
+  if (!att?.url) return '#';
+  if (att.url.startsWith('/api/')) return att.url;
+  const params = new URLSearchParams();
+  if (att.publicId) params.set('publicId', att.publicId);
+  params.set('url', att.url);
+  if (att.name) params.set('name', att.name);
+  if (att.mimeType) params.set('mimeType', att.mimeType);
+  return `/api/intern-portal/attachments/view?${params.toString()}`;
+};
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -31,6 +52,8 @@ export const InternTaskDetailPage = () => {
 
   const isIntern = user?.role === 'intern';
   const canReview = ['mentor', 'admin'].includes(user?.role);
+  const canEdit = ['mentor', 'guide', 'admin'].includes(user?.role);
+  const [editOpen, setEditOpen] = useState(false);
 
   const [progressForm, setProgressForm] = useState({
     workCompleted: '',
@@ -85,10 +108,7 @@ export const InternTaskDetailPage = () => {
   });
 
   const progressMutation = useMutation({
-    mutationFn: (fd) =>
-      api.post(`/intern-portal/tasks/${id}/progress`, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      }),
+    mutationFn: (fd) => api.post(`/intern-portal/tasks/${id}/progress`, fd),
     onSuccess: () => {
       toast.success('Daily progress recorded');
       setProgressForm({ workCompleted: '', progressPercent: 50, timeSpentHours: 2, challengesFaced: '', nextSteps: '', hasBlocker: false });
@@ -99,8 +119,7 @@ export const InternTaskDetailPage = () => {
   });
 
   const submitMutation = useMutation({
-    mutationFn: (fd) =>
-      api.post(`/intern-portal/tasks/${id}/submit`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+    mutationFn: (fd) => api.post(`/intern-portal/tasks/${id}/submit`, fd),
     onSuccess: () => {
       toast.success('Work submitted for mentor review');
       setSubmitForm({ completionDescription: '', workSummary: '', githubUrl: '', liveUrl: '', comments: '' });
@@ -205,6 +224,15 @@ export const InternTaskDetailPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={task.status} />
             <StatusBadge status={task.priority} />
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-medium text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit Task
+              </button>
+            )}
             {isIntern && ['Assigned', 'Accepted'].includes(task.status) && (
               <button
                 type="button"
@@ -249,14 +277,26 @@ export const InternTaskDetailPage = () => {
               </div>
             )}
             {(task.referenceLinks?.length > 0 || task.attachments?.length > 0) && (
-              <div className="mt-4 flex flex-wrap gap-3 text-xs">
+              <div className="mt-4 flex flex-wrap gap-2.5 text-xs">
                 {task.referenceLinks?.map((link, i) => (
-                  <a key={i} href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400">
+                  <a
+                    key={i}
+                    href={formatExternalUrl(link)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-3 py-1.5 font-medium text-indigo-600 transition hover:bg-indigo-100 hover:text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-200"
+                  >
                     Reference {i + 1} <ExternalLink className="h-3 w-3" />
                   </a>
                 ))}
                 {task.attachments?.map((att, i) => (
-                  <a key={i} href={att.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-slate-700 dark:bg-zinc-800 dark:text-zinc-200">
+                  <a
+                    key={i}
+                    href={getAttachmentHref(att)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-white"
+                  >
                     <Paperclip className="h-3 w-3" /> {att.name}
                   </a>
                 ))}
@@ -419,6 +459,46 @@ export const InternTaskDetailPage = () => {
           {/* Mentor/Admin Review Box */}
           {canReview && pendingSubmission && (
             <DashboardCard title={`Review Submission v${pendingSubmission.version}`} subtitle="Approve work or request revisions">
+              <div className="mb-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-zinc-800 dark:bg-[#18181B]">
+                <p className="font-medium text-slate-800 dark:text-zinc-200">
+                  {pendingSubmission.completionDescription}
+                </p>
+                {(pendingSubmission.githubUrl || pendingSubmission.liveUrl || pendingSubmission.attachments?.length > 0) && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {pendingSubmission.githubUrl && (
+                      <a
+                        href={formatExternalUrl(pendingSubmission.githubUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2.5 py-1 font-medium text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                      >
+                        <ExternalLink className="h-3 w-3" /> GitHub Repo
+                      </a>
+                    )}
+                    {pendingSubmission.liveUrl && (
+                      <a
+                        href={formatExternalUrl(pendingSubmission.liveUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2.5 py-1 font-medium text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                      >
+                        <ExternalLink className="h-3 w-3" /> Live Demo
+                      </a>
+                    )}
+                    {pendingSubmission.attachments?.map((a, idx) => (
+                      <a
+                        key={idx}
+                        href={getAttachmentHref(a)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                      >
+                        <Paperclip className="h-3 w-3" /> {a.name}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -493,23 +573,50 @@ export const InternTaskDetailPage = () => {
                       <StatusBadge status={s.reviewStatus} />
                     </div>
                     <p className="mt-1.5 text-xs text-slate-700 dark:text-zinc-300">{s.completionDescription}</p>
-                    <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs">
                       {s.githubUrl && (
-                        <a href={s.githubUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">
-                          GitHub Repo
+                        <a
+                          href={formatExternalUrl(s.githubUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2 py-1 text-indigo-600 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                        >
+                          <ExternalLink className="h-3 w-3" /> GitHub Repo
                         </a>
                       )}
                       {s.liveUrl && (
-                        <a href={s.liveUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">
-                          Live Demo
+                        <a
+                          href={formatExternalUrl(s.liveUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2 py-1 text-indigo-600 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                        >
+                          <ExternalLink className="h-3 w-3" /> Live Demo
                         </a>
                       )}
                       {s.attachments?.map((a, idx) => (
-                        <a key={idx} href={a.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-600 hover:underline dark:text-zinc-300">
+                        <a
+                          key={idx}
+                          href={getAttachmentHref(a)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                        >
                           <Paperclip className="h-3 w-3" /> {a.name}
                         </a>
                       ))}
                     </div>
+                    {s.attachments?.some((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.name || '') || a.mimeType?.startsWith('image/')) && (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {s.attachments
+                          .filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.name || '') || a.mimeType?.startsWith('image/'))
+                          .map((a, idx) => (
+                            <a key={idx} href={getAttachmentHref(a)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-slate-200 dark:border-zinc-700">
+                              <img src={getAttachmentHref(a)} alt={a.name} className="h-20 w-28 object-cover transition hover:opacity-90" />
+                            </a>
+                          ))}
+                      </div>
+                    )}
                     {s.mentorFeedback && (
                       <p className="mt-2 rounded bg-slate-100 p-2 text-xs text-slate-700 dark:bg-zinc-900 dark:text-zinc-300">
                         <strong>Feedback ({s.reviewedBy?.name || 'Mentor'}):</strong> {s.mentorFeedback}
@@ -586,12 +693,31 @@ export const InternTaskDetailPage = () => {
                     <p className="mt-1 text-slate-700 dark:text-zinc-300">{u.workCompleted}</p>
                     {u.challengesFaced && <p className="mt-1 text-rose-500">Blocker: {u.challengesFaced}</p>}
                     {u.attachments?.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-2">
-                        {u.attachments.map((att, aIdx) => (
-                          <a key={aIdx} href={att.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400">
-                            <Paperclip className="h-3 w-3" /> {att.name}
-                          </a>
-                        ))}
+                      <div className="mt-2 space-y-2">
+                        <div className="flex flex-wrap gap-2">
+                          {u.attachments.map((att, aIdx) => (
+                            <a
+                              key={aIdx}
+                              href={getAttachmentHref(att)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                            >
+                              <Paperclip className="h-3 w-3" /> {att.name}
+                            </a>
+                          ))}
+                        </div>
+                        {u.attachments.some((att) => /\.(png|jpe?g|webp|gif)$/i.test(att.name || '') || att.mimeType?.startsWith('image/')) && (
+                          <div className="flex flex-wrap gap-2">
+                            {u.attachments
+                              .filter((att) => /\.(png|jpe?g|webp|gif)$/i.test(att.name || '') || att.mimeType?.startsWith('image/'))
+                              .map((att, aIdx) => (
+                                <a key={aIdx} href={getAttachmentHref(att)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-slate-200 dark:border-zinc-700">
+                                  <img src={getAttachmentHref(att)} alt={att.name} className="h-16 w-24 object-cover transition hover:opacity-90" />
+                                </a>
+                              ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -654,6 +780,15 @@ export const InternTaskDetailPage = () => {
           </DashboardCard>
         </div>
       </div>
+
+      {canEdit && (
+        <EditTaskModal
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          task={task}
+          onSuccess={refreshAll}
+        />
+      )}
 
       {confirmDialog}
     </div>

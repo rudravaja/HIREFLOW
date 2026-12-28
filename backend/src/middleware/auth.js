@@ -15,6 +15,42 @@ export const PORTAL_COOKIES = {
   },
 };
 
+export const ROLE_COOKIES = {
+  guide: {
+    access: 'guideAccessToken',
+    refresh: 'guideRefreshToken',
+  },
+  mentor: {
+    access: 'mentorAccessToken',
+    refresh: 'mentorRefreshToken',
+  },
+  intern: {
+    access: 'internAccessToken',
+    refresh: 'internRefreshToken',
+  },
+};
+
+export const getCookieNames = (portal = 'main', portalRole = null) => {
+  const normalized = normalizePortal(portal);
+  if (normalized === 'intern_portal' && portalRole && ROLE_COOKIES[portalRole]) {
+    return ROLE_COOKIES[portalRole];
+  }
+  return PORTAL_COOKIES[normalized];
+};
+
+export const resolveRequestPortalRole = (req) => {
+  const raw =
+    req.headers?.['x-hireflow-role'] ||
+    req.body?.portalRole ||
+    req.query?.portalRole ||
+    '';
+  const role = String(raw).trim().toLowerCase();
+  if (role === 'guide' || role === 'mentor' || role === 'intern') {
+    return role;
+  }
+  return null;
+};
+
 export const normalizePortal = (portal) =>
   portal === 'intern_portal' ? 'intern_portal' : 'main';
 
@@ -91,9 +127,9 @@ export const clearLegacyAuthCookies = (res) => {
   res.clearCookie('refreshToken', baseCookieOptions);
 };
 
-export const setAuthCookies = (res, { accessToken, refreshToken }, portal = 'main') => {
+export const setAuthCookies = (res, { accessToken, refreshToken }, portal = 'main', portalRole = null) => {
   const normalized = normalizePortal(portal);
-  const names = PORTAL_COOKIES[normalized];
+  const names = getCookieNames(normalized, portalRole);
   const baseCookieOptions = getBaseCookieOptions();
   const accessMaxAge = parseDurationToMs(env.jwtAccessExpiresIn, 15 * 60 * 1000);
   const refreshMaxAge = parseDurationToMs(env.jwtRefreshExpiresIn, 7 * 24 * 60 * 60 * 1000);
@@ -112,9 +148,9 @@ export const setAuthCookies = (res, { accessToken, refreshToken }, portal = 'mai
   clearLegacyAuthCookies(res);
 };
 
-export const clearAuthCookies = (res, portal = 'main') => {
+export const clearAuthCookies = (res, portal = 'main', portalRole = null) => {
   const normalized = normalizePortal(portal);
-  const names = PORTAL_COOKIES[normalized];
+  const names = getCookieNames(normalized, portalRole);
   const baseCookieOptions = getBaseCookieOptions();
   res.clearCookie(names.access, baseCookieOptions);
   res.clearCookie(names.refresh, baseCookieOptions);
@@ -122,13 +158,19 @@ export const clearAuthCookies = (res, portal = 'main') => {
 
 export const authenticate = asyncHandler(async (req, res, next) => {
   const explicitPortal = resolveRequestPortal(req);
+  const explicitRole = resolveRequestPortalRole(req);
   let token = null;
   let tokenSourcePortal = null;
 
   if (explicitPortal) {
-    const names = PORTAL_COOKIES[explicitPortal];
+    const names = getCookieNames(explicitPortal, explicitRole);
     token = req.cookies?.[names.access] || null;
     if (token) tokenSourcePortal = explicitPortal;
+    // Backward compatibility: if no role-specific cookie is present on intern_portal, check legacy internAccessToken
+    if (!token && explicitPortal === 'intern_portal' && explicitRole && explicitRole !== 'intern') {
+      token = req.cookies?.[PORTAL_COOKIES.intern_portal.access] || null;
+      if (token) tokenSourcePortal = 'intern_portal';
+    }
   } else {
     // Shared routes called without an explicit portal header check main first, then intern_portal
     if (req.cookies?.[PORTAL_COOKIES.main.access]) {

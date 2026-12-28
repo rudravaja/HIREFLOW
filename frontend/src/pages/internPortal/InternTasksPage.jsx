@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, AlertTriangle, Eye } from 'lucide-react';
+import { Plus, Search, AlertTriangle, Eye, Pencil } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -10,6 +10,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { Select } from '../../components/common/Select';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { AssignTaskModal } from './AssignTaskModal';
+import { EditTaskModal } from './EditTaskModal';
 
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -19,6 +20,7 @@ export const InternTasksPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const canAssign = ['admin', 'mentor'].includes(user?.role);
+  const canEdit = ['mentor', 'guide', 'admin'].includes(user?.role);
   const taskBase =
     user?.role === 'intern'
       ? '/intern-management/intern/tasks'
@@ -30,6 +32,7 @@ export const InternTasksPage = () => {
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
   const [assignOpen, setAssignOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['intern-tasks', { search, status, priority }],
@@ -114,18 +117,26 @@ export const InternTasksPage = () => {
     },
     {
       key: 'actions',
-      label: 'Open',
+      label: 'Actions',
       render: (row) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`${taskBase}/${row._id}`);
-          }}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-        >
-          <Eye className="h-3.5 w-3.5" /> View
-        </button>
+        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setEditingTask(row)}
+              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-xs font-medium text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate(`${taskBase}/${row._id}`)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <Eye className="h-3.5 w-3.5" /> View
+          </button>
+        </div>
       ),
     },
   ];
@@ -206,6 +217,18 @@ export const InternTasksPage = () => {
           open={assignOpen}
           onClose={() => setAssignOpen(false)}
           internships={mentorData?.internships || []}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['intern-tasks'] });
+            queryClient.invalidateQueries({ queryKey: ['mentor-dashboard'] });
+          }}
+        />
+      )}
+
+      {canEdit && (
+        <EditTaskModal
+          open={Boolean(editingTask)}
+          onClose={() => setEditingTask(null)}
+          task={editingTask}
           onSuccess={() => {
             queryClient.invalidateQueries({ queryKey: ['intern-tasks'] });
             queryClient.invalidateQueries({ queryKey: ['mentor-dashboard'] });

@@ -79,7 +79,7 @@ before(async () => {
       phone: '9000000001',
       jobId,
       departmentId: deptId,
-      stage: 'Shortlisted',
+      stage: 'Screening',
     },
     {
       candidateCode: 'CAN-0002',
@@ -88,7 +88,7 @@ before(async () => {
       phone: '9000000002',
       jobId,
       departmentId: deptId,
-      stage: 'Shortlisted',
+      stage: 'Screening',
     },
     {
       candidateCode: 'CAN-0003',
@@ -97,7 +97,7 @@ before(async () => {
       phone: '9000000003',
       jobId,
       departmentId: deptId,
-      stage: 'Shortlisted',
+      stage: 'Screening',
     },
   ]);
   candA = a;

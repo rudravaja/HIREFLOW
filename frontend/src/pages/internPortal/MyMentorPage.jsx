@@ -62,10 +62,6 @@ export const MyMentorPage = () => {
             </div>
             <dl className="mt-4 space-y-2.5 text-xs">
               <div className="flex justify-between">
-                <dt className="text-slate-500">Internship Code</dt>
-                <dd className="font-mono font-medium text-slate-800 dark:text-zinc-200">{internship.internshipCode}</dd>
-              </div>
-              <div className="flex justify-between">
                 <dt className="text-slate-500">Position</dt>
                 <dd className="font-medium text-slate-800 dark:text-zinc-200">{internship.positionId?.title || 'Intern'}</dd>
               </div>

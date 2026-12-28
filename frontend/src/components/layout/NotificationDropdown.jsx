@@ -1,13 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { api } from '../../services/api';
+import { toast } from 'sonner';
+import { api, getErrorMessage } from '../../services/api';
 
 export const NotificationDropdown = () => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data } = useQuery({
     queryKey: ['notifications'],
@@ -18,14 +21,61 @@ export const NotificationDropdown = () => {
     refetchInterval: 60000,
   });
 
+  const invalidateNotificationQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    queryClient.invalidateQueries({ queryKey: ['internship-notifications'] });
+  };
+
   const markReadMutation = useMutation({
     mutationFn: (id) => api.patch(`/notifications/${id}/read`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const previous = queryClient.getQueryData(['notifications']);
+      queryClient.setQueryData(['notifications'], (old) => {
+        if (!old) return old;
+        const target = old.notifications?.find((n) => n._id === id);
+        const wasUnread = target && !target.isRead;
+        return {
+          ...old,
+          notifications: (old.notifications || []).map((n) =>
+            n._id === id ? { ...n, isRead: true } : n
+          ),
+          unreadCount: wasUnread ? Math.max(0, (old.unreadCount || 0) - 1) : old.unreadCount || 0,
+        };
+      });
+      return { previous };
+    },
+    onError: (err, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['notifications'], context.previous);
+      }
+      toast.error(getErrorMessage(err, 'Failed to mark notification as read'));
+    },
+    onSettled: invalidateNotificationQueries,
   });
 
   const markAllMutation = useMutation({
     mutationFn: () => api.post('/notifications/mark-all-read'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const previous = queryClient.getQueryData(['notifications']);
+      queryClient.setQueryData(['notifications'], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          notifications: (old.notifications || []).map((n) => ({ ...n, isRead: true })),
+          unreadCount: 0,
+        };
+      });
+      return { previous };
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['notifications'], context.previous);
+      }
+      toast.error(getErrorMessage(err, 'Failed to mark all notifications as read'));
+    },
+    onSettled: invalidateNotificationQueries,
   });
 
   useEffect(() => {
@@ -73,8 +123,9 @@ export const NotificationDropdown = () => {
               {unreadCount > 0 && (
                 <button
                   type="button"
+                  disabled={markAllMutation.isPending}
                   onClick={() => markAllMutation.mutate()}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-[#818CF8] dark:hover:text-indigo-300"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50 dark:text-[#818CF8] dark:hover:text-indigo-300"
                 >
                   <CheckCheck className="h-3.5 w-3.5" /> Mark all read
                 </button>
@@ -92,6 +143,10 @@ export const NotificationDropdown = () => {
                     key={n._id}
                     onClick={() => {
                       if (!n.isRead) markReadMutation.mutate(n._id);
+                      if (n.link) {
+                        setOpen(false);
+                        navigate(n.link);
+                      }
                     }}
                     className={`cursor-pointer px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-[#18181B] ${
                       !n.isRead ? 'bg-indigo-50/50 dark:bg-[#818CF8]/10' : ''

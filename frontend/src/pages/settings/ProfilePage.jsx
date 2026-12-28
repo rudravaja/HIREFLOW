@@ -212,7 +212,6 @@ export const ProfilePage = () => {
 
           {isIntern && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <ReadOnlyField label="Intern ID" value={roleProfile.internCode} />
               <ReadOnlyField label="Department" value={roleProfile.department} />
               <ReadOnlyField label="Internship Designation" value={roleProfile.internshipDesignation} />
               <ReadOnlyField label="Assigned Mentor" value={roleProfile.assignedMentor} />

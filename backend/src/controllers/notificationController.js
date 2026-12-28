@@ -1,6 +1,8 @@
+import mongoose from 'mongoose';
 import { Notification } from '../models/Notification.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+import { AppError } from '../utils/AppError.js';
 import { runAutomationChecks } from '../jobs/automationJob.js';
 
 export const listNotifications = asyncHandler(async (req, res) => {
@@ -19,21 +21,37 @@ export const listNotifications = asyncHandler(async (req, res) => {
 });
 
 export const markNotificationRead = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    throw new AppError('Invalid notification ID', 400);
+  }
+
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, recipientId: req.user._id },
-    { isRead: true },
+    { $set: { isRead: true } },
     { new: true }
   ).lean();
 
-  return sendSuccess(res, { data: notification });
+  if (!notification) {
+    throw new AppError('Notification not found', 404);
+  }
+
+  const unreadCount = await Notification.countDocuments({
+    recipientId: req.user._id,
+    isRead: false,
+  });
+
+  return sendSuccess(res, { data: { notification, unreadCount } });
 });
 
 export const markAllNotificationsRead = asyncHandler(async (req, res) => {
-  await Notification.updateMany(
+  const result = await Notification.updateMany(
     { recipientId: req.user._id, isRead: false },
-    { isRead: true }
+    { $set: { isRead: true } }
   );
-  return sendSuccess(res, { message: 'All notifications marked as read' });
+  return sendSuccess(res, {
+    message: 'All notifications marked as read',
+    data: { unreadCount: 0, modifiedCount: result.modifiedCount },
+  });
 });
 
 export const triggerAutomationChecks = asyncHandler(async (req, res) => {

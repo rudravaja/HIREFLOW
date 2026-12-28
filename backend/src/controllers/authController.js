@@ -150,10 +150,7 @@ export const login = asyncHandler(async (req, res) => {
 
   if (targetPortal === 'main') {
     if (!MAIN_PORTAL_ROLES.includes(user.role)) {
-      throw new AppError(
-        'This account does not have access to the Main Admin Portal. Please use the correct login page.',
-        403
-      );
+      throw new AppError('Invalid email or password', 401);
     }
   } else if (targetPortal === 'intern_portal') {
     const allowed = portalRole ? INTERN_PORTAL_ROLE_MAP[portalRole] || [] : [];

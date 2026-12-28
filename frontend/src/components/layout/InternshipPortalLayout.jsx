@@ -24,7 +24,6 @@ import {
   LogOut,
   Layers,
   Briefcase,
-  Rocket,
   Home,
   CheckSquare,
   Calendar,
@@ -107,6 +106,7 @@ export const InternshipPortalLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const portalHome =
     user?.role === 'mentor'
@@ -167,86 +167,80 @@ export const InternshipPortalLayout = () => {
 
   const canReturnToMainAdmin = false;
 
-  const internSidebarContent = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#16132B] text-indigo-100/85 dark:bg-[#0D0B1C] dark:text-indigo-100/85">
-      <div className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-[#5B4CE6]/25 blur-3xl" />
-
-      <div className="flex h-16 shrink-0 items-center justify-between px-5">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#635BFF] to-[#4B3DE0] text-sm font-bold text-white shadow-md shadow-indigo-950/50">
-            HF
-          </div>
-          <p className="truncate text-lg font-bold tracking-tight text-white">HireFlow</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          className="rounded-lg p-1.5 text-indigo-200/70 hover:bg-white/10 lg:hidden"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <nav className="relative z-10 flex-1 space-y-1.5 overflow-y-auto px-3.5 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {INTERN_SECTIONS[0].items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'bg-gradient-to-r from-[#5B4CE6] to-[#6E5FF5] text-white shadow-lg shadow-indigo-950/40'
-                    : 'text-indigo-100/75 hover:bg-white/[0.08] hover:text-white'
-                }`
-              }
-            >
-              <Icon className="h-[18px] w-[18px] shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      <div className="relative z-10 px-4 pb-6 pt-3 text-center">
-        <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400/20 to-indigo-500/20 ring-1 ring-white/10">
-          <Rocket className="h-5 w-5 text-amber-300" />
-        </div>
-        <p className="text-sm font-bold text-white">Keep Going!</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-indigo-200/75">
-          You&apos;re doing great
-          <br />
-          in your internship.
-        </p>
-      </div>
-    </div>
-  );
-
-  const defaultSidebarContent = (
+  const sidebarContent = (
     <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#27272A] dark:bg-[#0C0C0F] dark:text-[#A1A1AA]">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-[#1E1E22]">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
-            HF
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              HireFlow
-            </p>
-            <p className="truncate text-xs font-medium text-indigo-600 dark:text-[#A5B4FC]">
-              {portalTitle}
-            </p>
-          </div>
-        </div>
+      {/* Brand Header */}
+      <div
+        className={`flex h-16 shrink-0 items-center ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="group relative hidden h-9 w-9 items-center justify-center rounded-lg lg:flex"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm transition-opacity duration-150 group-hover:opacity-0">
+              HF
+            </div>
+            <div className="absolute inset-0 flex items-center justify-center rounded-lg text-slate-600 opacity-0 transition-opacity duration-150 hover:bg-slate-100 group-hover:opacity-100 dark:text-slate-300 dark:hover:bg-slate-800">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-[18px] w-[18px]"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <path d="M9 3v18" />
+                <path d="M14 9l3 3-3 3" />
+              </svg>
+            </div>
+          </button>
+        ) : (
+          <>
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
+                HF
+              </div>
+              <span className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                HireFlow
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              className="hidden shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white lg:block"
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-[18px] w-[18px]"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <path d="M9 3v18" />
+                <path d="M16 9l-3 3 3 3" />
+              </svg>
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden dark:hover:bg-zinc-800"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
@@ -257,18 +251,25 @@ export const InternshipPortalLayout = () => {
             onClick={() => navigate('/')}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-[#27272A] dark:bg-[#141418] dark:text-zinc-200 dark:hover:bg-[#1C1C22]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Main Admin
+            <ArrowLeft className="h-3.5 w-3.5" /> {!collapsed && 'Back to Main Admin'}
           </button>
         </div>
       )}
 
-      <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {sections.map((section) => (
+      {/* Navigation */}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {sections.map((section, sectionIdx) => (
           <div key={section.title}>
-            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              {section.title}
-            </p>
-            <div className="space-y-0.5">
+            {!collapsed ? (
+              <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1A1AA]">
+                {section.title}
+              </p>
+            ) : (
+              sectionIdx > 0 && (
+                <div className="mx-2 mb-2 border-t border-slate-200/80 dark:border-[#27272A]/80" />
+              )
+            )}
+            <div className="space-y-1">
               {section.items.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -278,15 +279,18 @@ export const InternshipPortalLayout = () => {
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                        collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                      } ${
                         isActive
-                          ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#A5B4FC] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/30'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-200 dark:hover:bg-[#18181B] dark:hover:text-white'
+                          ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
                       }`
                     }
+                    title={collapsed ? item.label : undefined}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    {!collapsed && <span className="truncate">{item.label}</span>}
                   </NavLink>
                 );
               })}
@@ -295,40 +299,73 @@ export const InternshipPortalLayout = () => {
         ))}
       </nav>
 
+      {/* Bottom User Card */}
       <div className="border-t border-slate-200 p-3 dark:border-[#27272A]">
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-[#141418]">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <UserAvatar user={user} size="sm" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">{user?.name}</p>
-              <StatusBadge status={user?.role} className="mt-0.5" />
+        {!collapsed ? (
+          <div
+            onClick={() => {
+              navigate(profilePath);
+              setMobileOpen(false);
+            }}
+            className="mb-2 cursor-pointer rounded-lg bg-slate-100/80 p-3 transition hover:bg-slate-100 dark:border dark:border-[#27272A]/70 dark:bg-[#121215] dark:hover:bg-[#18181B]"
+          >
+            <div className="flex items-center gap-2.5">
+              <UserAvatar user={user} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
+                  {user?.name}
+                </p>
+                <p className="truncate text-xs text-slate-500 dark:text-[#71717A]">{user?.email}</p>
+              </div>
+            </div>
+            <div className="mt-2">
+              <StatusBadge status={user?.role} />
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handlePortalLogout}
-            title="Sign out"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-rose-600 dark:hover:bg-zinc-800"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
+        ) : (
+          <div className="mb-2 flex justify-center">
+            <button
+              type="button"
+              onClick={() => navigate(profilePath)}
+              title={`${user?.name} (Profile)`}
+              className="rounded-full transition hover:ring-2 hover:ring-indigo-500"
+            >
+              <UserAvatar user={user} size="md" />
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handlePortalLogout}
+          className="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400"
+          title="Logout"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && <span>Logout</span>}
+        </button>
       </div>
     </div>
   );
 
-  const sidebarContent = isIntern ? internSidebarContent : defaultSidebarContent;
-
   return (
-    <div className={`flex min-h-screen ${isIntern ? 'bg-[#F5F6FA] dark:bg-[#0B0B10]' : 'bg-[#F8FAFC] dark:bg-[#09090B]'}`}>
+    <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#09090B]">
       {/* Desktop Sidebar */}
-      <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 lg:block">{sidebarContent}</aside>
+      <aside
+        className={`no-print hidden shrink-0 transition-all duration-200 lg:block ${
+          collapsed ? 'w-20' : 'w-64'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+      </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 w-64">{sidebarContent}</aside>
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="relative z-10 h-full w-64">{sidebarContent}</div>
         </div>
       )}
 
@@ -364,16 +401,14 @@ export const InternshipPortalLayout = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {!isIntern && (
-              <button
-                type="button"
-                onClick={(e) => toggleTheme(e)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
-                aria-label="Toggle theme"
-              >
-                {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={(e) => toggleTheme(e)}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
 
             <NotificationDropdown />
 
@@ -438,26 +473,6 @@ export const InternshipPortalLayout = () => {
               <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                 © {new Date().getFullYear()} HireFlow. All rights reserved.
               </p>
-              <button
-                type="button"
-                onClick={(e) => toggleTheme(e)}
-                aria-label="Toggle theme"
-                className="inline-flex items-center gap-2 rounded-full px-1.5 py-1 transition hover:bg-slate-100 dark:hover:bg-white/5"
-              >
-                <Sun className={`h-4 w-4 transition ${theme === 'light' ? 'text-amber-500' : 'text-slate-500'}`} />
-                <span
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    theme === 'dark' ? 'bg-[#5B4CE6]' : 'bg-indigo-500/80'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                      theme === 'dark' ? 'translate-x-4.5' : 'translate-x-1'
-                    }`}
-                  />
-                </span>
-                <Moon className={`h-4 w-4 transition ${theme === 'dark' ? 'text-indigo-400' : 'text-slate-400'}`} />
-              </button>
             </div>
           </footer>
         )}

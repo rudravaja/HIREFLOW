@@ -1,61 +1,178 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api } from '../services/api';
+import { api, getActivePortal } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Independent auth state per portal so Main Admin & Intern Management never overwrite each other.
+  const [sessions, setSessions] = useState({
+    main: null,
+    intern_portal: null,
+  });
+  const [loadingByPortal, setLoadingByPortal] = useState({
+    main: true,
+    intern_portal: true,
+  });
+  const [authErrors, setAuthErrors] = useState({
+    main: null,
+    intern_portal: null,
+  });
 
-  const fetchMe = useCallback(async () => {
+  const activePortal = getActivePortal();
+
+  const fetchMe = useCallback(async (portalArg) => {
+    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
     try {
-      const { data } = await api.get('/auth/me');
-      setUser(data.data.user);
-    } catch {
-      setUser(null);
+      const { data } = await api.get('/auth/me', {
+        _portal: targetPortal,
+        headers: { 'X-HireFlow-Portal': targetPortal },
+      });
+      const fetchedUser = data?.data?.user || null;
+      setSessions((prev) => ({ ...prev, [targetPortal]: fetchedUser }));
+      setAuthErrors((prev) => ({ ...prev, [targetPortal]: null }));
+      return fetchedUser;
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401) {
+        // Session is genuinely missing/expired after the refresh interceptor already ran.
+        setSessions((prev) => ({ ...prev, [targetPortal]: null }));
+        setAuthErrors((prev) => ({ ...prev, [targetPortal]: null }));
+      } else if (status === 403) {
+        // Keep session state intact on permission errors rather than logging the user out.
+        setAuthErrors((prev) => ({
+          ...prev,
+          [targetPortal]: err?.response?.data?.message || 'Access denied.',
+        }));
+      } else if (status === 429) {
+        setAuthErrors((prev) => ({
+          ...prev,
+          [targetPortal]: 'Too many requests. Please wait a moment and try again.',
+        }));
+      } else {
+        // Preserve existing user state on 5xx, timeout, or network disconnection.
+        setAuthErrors((prev) => ({
+          ...prev,
+          [targetPortal]: 'Temporary connection or server error. Your session has been preserved.',
+        }));
+      }
+      return null;
     } finally {
-      setLoading(false);
+      setLoadingByPortal((prev) => ({ ...prev, [targetPortal]: false }));
     }
   }, []);
 
   useEffect(() => {
-    fetchMe();
+    // Initialize both portals independently on mount so navigating between them is instant.
+    fetchMe('main');
+    fetchMe('intern_portal');
   }, [fetchMe]);
 
+  useEffect(() => {
+    const onAuthExpired = (event) => {
+      const expiredPortal = event?.detail?.portal === 'intern_portal' ? 'intern_portal' : 'main';
+      setSessions((prev) => ({ ...prev, [expiredPortal]: null }));
+      setAuthErrors((prev) => ({ ...prev, [expiredPortal]: null }));
+    };
+    window.addEventListener('hf:auth-expired', onAuthExpired);
+    return () => window.removeEventListener('hf:auth-expired', onAuthExpired);
+  }, []);
+
   const login = async (credentials) => {
-    const { data } = await api.post('/auth/login', credentials);
+    const portal = credentials?.portalRole || credentials?.portal === 'intern_portal' ? 'intern_portal' : 'main';
+    const { data } = await api.post('/auth/login', credentials, {
+      _portal: portal,
+      headers: { 'X-HireFlow-Portal': portal },
+    });
     if (data?.data?.user && !data?.data?.requiresOtp) {
-      setUser(data.data.user);
+      const sessionPortal = data.data.user.portal === 'intern_portal' ? 'intern_portal' : 'main';
+      setSessions((prev) => ({ ...prev, [sessionPortal]: data.data.user }));
+      setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
     }
     return data.data;
   };
 
-  const verifyLoginOtp = async ({ challengeToken, otp }) => {
-    const { data } = await api.post('/auth/verify-login-otp', { challengeToken, otp });
-    setUser(data.data.user);
-    return data.data.user;
+  const verifyLoginOtp = async ({ challengeToken, otp, portal: portalArg }) => {
+    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+    const { data } = await api.post(
+      '/auth/verify-login-otp',
+      { challengeToken, otp },
+      {
+        _portal: targetPortal,
+        headers: { 'X-HireFlow-Portal': targetPortal },
+      }
+    );
+    const verifiedUser = data.data.user;
+    const sessionPortal = verifiedUser?.portal === 'intern_portal' ? 'intern_portal' : 'main';
+    setSessions((prev) => ({ ...prev, [sessionPortal]: verifiedUser }));
+    setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
+    setLoadingByPortal((prev) => ({ ...prev, [sessionPortal]: false }));
+    return verifiedUser;
   };
 
-  const resendLoginOtp = async ({ challengeToken }) => {
-    const { data } = await api.post('/auth/resend-login-otp', { challengeToken });
+  const resendLoginOtp = async ({ challengeToken, portal: portalArg }) => {
+    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+    const { data } = await api.post(
+      '/auth/resend-login-otp',
+      { challengeToken },
+      {
+        _portal: targetPortal,
+        headers: { 'X-HireFlow-Portal': targetPortal },
+      }
+    );
     return data.data;
   };
 
-  const logout = async () => {
+  const logout = async (portalArg) => {
+    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
     try {
-      await api.post('/auth/logout');
+      await api.post(
+        '/auth/logout',
+        { portal: targetPortal },
+        {
+          _portal: targetPortal,
+          headers: { 'X-HireFlow-Portal': targetPortal },
+        }
+      );
     } finally {
-      setUser(null);
+      // Clear only the portal that logged out.
+      setSessions((prev) => ({ ...prev, [targetPortal]: null }));
+      setAuthErrors((prev) => ({ ...prev, [targetPortal]: null }));
     }
   };
 
-  const refreshUser = async () => {
-    await fetchMe();
+  const refreshUser = async (portalArg) => {
+    await fetchMe(portalArg || getActivePortal());
   };
+
+  const getPortalUser = useCallback(
+    (portal) => sessions[portal === 'intern_portal' ? 'intern_portal' : 'main'],
+    [sessions]
+  );
+
+  const isPortalLoading = useCallback(
+    (portal) => loadingByPortal[portal === 'intern_portal' ? 'intern_portal' : 'main'],
+    [loadingByPortal]
+  );
+
+  const user = sessions[activePortal];
+  const loading = loadingByPortal[activePortal];
+  const authError = authErrors[activePortal];
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, verifyLoginOtp, resendLoginOtp, logout, refreshUser }}
+      value={{
+        user,
+        loading,
+        authError,
+        sessions,
+        getPortalUser,
+        isPortalLoading,
+        login,
+        verifyLoginOtp,
+        resendLoginOtp,
+        logout,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -4,11 +4,74 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
+export const PORTAL_COOKIES = {
+  main: {
+    access: 'mainAccessToken',
+    refresh: 'mainRefreshToken',
+  },
+  intern_portal: {
+    access: 'internAccessToken',
+    refresh: 'internRefreshToken',
+  },
+};
+
+export const normalizePortal = (portal) =>
+  portal === 'intern_portal' ? 'intern_portal' : 'main';
+
+export const parseDurationToMs = (value, fallbackMs) => {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return value * 1000;
+  }
+  const str = String(value || '').trim();
+  const match = str.match(/^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d|w)?$/i);
+  if (!match) return fallbackMs;
+  const amount = Number(match[1]);
+  const unit = (match[2] || 's').toLowerCase();
+  const multipliers = {
+    ms: 1,
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+    w: 7 * 24 * 60 * 60 * 1000,
+  };
+  const ms = Math.round(amount * (multipliers[unit] || 1000));
+  return Number.isFinite(ms) && ms > 0 ? ms : fallbackMs;
+};
+
+export const getBaseCookieOptions = () => ({
+  httpOnly: true,
+  secure: env.isProd,
+  sameSite: env.isProd ? 'none' : 'lax',
+  path: '/',
+});
+
+export const resolveRequestPortal = (req) => {
+  const headerPortal = req.headers?.['x-hireflow-portal'];
+  if (headerPortal === 'intern_portal' || headerPortal === 'main') {
+    return headerPortal;
+  }
+  const bodyPortal = req.body?.portal;
+  if (bodyPortal === 'intern_portal' || bodyPortal === 'main') {
+    return bodyPortal;
+  }
+  const queryPortal = req.query?.portal;
+  if (queryPortal === 'intern_portal' || queryPortal === 'main') {
+    return queryPortal;
+  }
+  const url = req.originalUrl || req.baseUrl || req.path || '';
+  if (url.startsWith('/api/intern-portal')) {
+    return 'intern_portal';
+  }
+  return null;
+};
+
 export const generateTokens = (user, portal = 'main') => {
+  const normalized = normalizePortal(portal);
   const payload = {
     sub: user._id.toString(),
     role: user.role,
-    portal,
+    portal: normalized,
   };
 
   const accessToken = jwt.sign(payload, env.jwtAccessSecret, {
@@ -22,38 +85,60 @@ export const generateTokens = (user, portal = 'main') => {
   return { accessToken, refreshToken };
 };
 
-export const setAuthCookies = (res, { accessToken, refreshToken }) => {
-  const baseCookieOptions = {
-    httpOnly: true,
-    secure: env.isProd,
-    sameSite: env.isProd ? 'none' : 'lax',
-    path: '/',
-  };
-
-  res.cookie('accessToken', accessToken, {
-    ...baseCookieOptions,
-    maxAge: 15 * 60 * 1000, // 15 minutes
-  });
-
-  res.cookie('refreshToken', refreshToken, {
-    ...baseCookieOptions,
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  });
-};
-
-export const clearAuthCookies = (res) => {
-  const baseCookieOptions = {
-    httpOnly: true,
-    secure: env.isProd,
-    sameSite: env.isProd ? 'none' : 'lax',
-    path: '/',
-  };
+export const clearLegacyAuthCookies = (res) => {
+  const baseCookieOptions = getBaseCookieOptions();
   res.clearCookie('accessToken', baseCookieOptions);
   res.clearCookie('refreshToken', baseCookieOptions);
 };
 
+export const setAuthCookies = (res, { accessToken, refreshToken }, portal = 'main') => {
+  const normalized = normalizePortal(portal);
+  const names = PORTAL_COOKIES[normalized];
+  const baseCookieOptions = getBaseCookieOptions();
+  const accessMaxAge = parseDurationToMs(env.jwtAccessExpiresIn, 15 * 60 * 1000);
+  const refreshMaxAge = parseDurationToMs(env.jwtRefreshExpiresIn, 7 * 24 * 60 * 60 * 1000);
+
+  res.cookie(names.access, accessToken, {
+    ...baseCookieOptions,
+    maxAge: accessMaxAge,
+  });
+
+  res.cookie(names.refresh, refreshToken, {
+    ...baseCookieOptions,
+    maxAge: refreshMaxAge,
+  });
+
+  // Safe one-time cleanup of legacy shared cookies so they cannot shadow portal-specific cookies
+  clearLegacyAuthCookies(res);
+};
+
+export const clearAuthCookies = (res, portal = 'main') => {
+  const normalized = normalizePortal(portal);
+  const names = PORTAL_COOKIES[normalized];
+  const baseCookieOptions = getBaseCookieOptions();
+  res.clearCookie(names.access, baseCookieOptions);
+  res.clearCookie(names.refresh, baseCookieOptions);
+};
+
 export const authenticate = asyncHandler(async (req, res, next) => {
-  let token = req.cookies?.accessToken;
+  const explicitPortal = resolveRequestPortal(req);
+  let token = null;
+  let tokenSourcePortal = null;
+
+  if (explicitPortal) {
+    const names = PORTAL_COOKIES[explicitPortal];
+    token = req.cookies?.[names.access] || null;
+    if (token) tokenSourcePortal = explicitPortal;
+  } else {
+    // Shared routes called without an explicit portal header check main first, then intern_portal
+    if (req.cookies?.[PORTAL_COOKIES.main.access]) {
+      token = req.cookies[PORTAL_COOKIES.main.access];
+      tokenSourcePortal = 'main';
+    } else if (req.cookies?.[PORTAL_COOKIES.intern_portal.access]) {
+      token = req.cookies[PORTAL_COOKIES.intern_portal.access];
+      tokenSourcePortal = 'intern_portal';
+    }
+  }
 
   if (!token && req.headers.authorization?.startsWith('Bearer ')) {
     token = req.headers.authorization.split(' ')[1];
@@ -73,6 +158,11 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new AppError('Invalid authentication token', 401);
   }
 
+  const tokenPortal = normalizePortal(decoded.portal);
+  if (tokenSourcePortal && tokenPortal !== tokenSourcePortal) {
+    throw new AppError('Token does not match the requested portal session', 401);
+  }
+
   const user = await User.findById(decoded.sub).select('-passwordHash').lean();
   if (!user) {
     throw new AppError('User account no longer exists', 401);
@@ -82,7 +172,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new AppError('Your account has been deactivated. Contact Admin.', 403);
   }
 
-  req.user = { ...user, portal: decoded.portal || 'main' };
+  req.user = { ...user, portal: tokenPortal };
   next();
 });
 
@@ -90,9 +180,14 @@ export const requirePortal = (expectedPortal) => (req, res, next) => {
   if (!req.user) {
     return next(new AppError('Authentication required', 401));
   }
-  const tokenPortal = req.user.portal || 'main';
+  const tokenPortal = normalizePortal(req.user.portal);
   if (tokenPortal !== expectedPortal) {
-    return next(new AppError('This session is not authorized for this portal. Please sign in through the correct portal.', 403));
+    return next(
+      new AppError(
+        'This session is not authorized for this portal. Please sign in through the correct portal.',
+        403
+      )
+    );
   }
   return next();
 };

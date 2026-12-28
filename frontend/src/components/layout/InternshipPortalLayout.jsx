@@ -154,7 +154,7 @@ export const InternshipPortalLayout = () => {
       : '/intern-management/guide/profile';
 
   const handlePortalLogout = async () => {
-    await logout();
+    await logout('intern_portal');
     navigate('/intern-management', { replace: true });
   };
 

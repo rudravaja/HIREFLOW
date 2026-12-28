@@ -260,7 +260,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
         <button
           type="button"
           onClick={async () => {
-            await logout();
+            await logout('main');
             navigate('/admin/login', { replace: true });
           }}
           className="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400"

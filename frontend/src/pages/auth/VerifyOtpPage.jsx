@@ -16,8 +16,20 @@ const readStoredChallenge = () => {
   }
 };
 
+const getDashboardForUser = (u) => {
+  if (!u) return '/admin/login';
+  if (u.portal === 'intern_portal') {
+    if (u.role === 'mentor') return '/intern-management/mentor/dashboard';
+    if (u.role === 'intern') return '/intern-management/intern/dashboard';
+    if (u.role === 'guide') return '/intern-management/guide/dashboard';
+    return '/intern-management';
+  }
+  return '/admin/dashboard';
+};
+
 export const VerifyOtpPage = () => {
-  const { user, verifyLoginOtp, resendLoginOtp } = useAuth();
+  const { getPortalUser, verifyLoginOtp, resendLoginOtp } = useAuth();
+  const mainUser = getPortalUser('main');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -42,7 +54,7 @@ export const VerifyOtpPage = () => {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  if (user && (user.portal || 'main') === 'main' && ['admin', 'recruiter', 'interviewer'].includes(user.role)) {
+  if (mainUser && ['admin', 'recruiter', 'interviewer'].includes(mainUser.role) && (!challenge?.portal || challenge.portal === 'main')) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
@@ -130,10 +142,11 @@ export const VerifyOtpPage = () => {
       const verifiedUser = await verifyLoginOtp({
         challengeToken: challenge.challengeToken,
         otp: otpValue,
+        portal: challenge.portal || 'main',
       });
       sessionStorage.removeItem('hf_login_otp');
       toast.success(`Welcome back, ${verifiedUser.name}`);
-      navigate('/admin/dashboard', { replace: true });
+      navigate(getDashboardForUser(verifiedUser), { replace: true });
     } catch (err) {
       const msg = getErrorMessage(err, 'Invalid or expired verification code');
       setErrorMsg(msg);

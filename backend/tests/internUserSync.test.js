@@ -26,7 +26,8 @@ let mentorId;
 
 const authCookie = (user, portal = 'main') => {
   const { accessToken } = generateTokens(user, portal);
-  return `accessToken=${accessToken}`;
+  const cookieName = portal === 'intern_portal' ? 'internAccessToken' : 'mainAccessToken';
+  return `${cookieName}=${accessToken}`;
 };
 
 before(async () => {
@@ -107,7 +108,7 @@ test('Intern deletion from Intern Management deactivates linked User, blocks log
   assert.equal(listInternsBefore.body.data.length, 1);
 
   const listUsersBefore = await adminAgent
-    .get('/api/users')
+    .get('/api/users?includeInterns=true')
     .set('Cookie', adminAgent.cookie);
   assert.equal(listUsersBefore.status, 200);
   assert.equal(listUsersBefore.body.meta.summary.totalUsers, 3);
@@ -158,7 +159,7 @@ test('Intern deletion from Intern Management deactivates linked User, blocks log
   assert.equal(internUser.isActive, false);
 
   const listUsersAfter = await adminAgent
-    .get('/api/users')
+    .get('/api/users?includeInterns=true')
     .set('Cookie', adminAgent.cookie);
   assert.equal(listUsersAfter.status, 200);
   assert.equal(listUsersAfter.body.meta.summary.totalUsers, 3);

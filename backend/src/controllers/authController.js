@@ -9,7 +9,14 @@ import { Internship } from '../models/Internship.js';
 import { Employee } from '../models/Employee.js';
 import { LoginOtp } from '../models/LoginOtp.js';
 import { PasswordResetOtp } from '../models/PasswordResetOtp.js';
-import { generateTokens, setAuthCookies, clearAuthCookies } from '../middleware/auth.js';
+import {
+  generateTokens,
+  setAuthCookies,
+  clearAuthCookies,
+  PORTAL_COOKIES,
+  normalizePortal,
+  resolveRequestPortal,
+} from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -235,7 +242,7 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
   await user.save();
 
   const tokens = generateTokens(user, sessionPortal);
-  setAuthCookies(res, tokens);
+  setAuthCookies(res, tokens, sessionPortal);
 
   await recordActivity({
     actor: user,
@@ -282,7 +289,9 @@ export const resendLoginOtp = asyncHandler(async (req, res) => {
 });
 
 export const refresh = asyncHandler(async (req, res) => {
-  const refreshToken = req.cookies?.refreshToken;
+  const requestedPortal = normalizePortal(resolveRequestPortal(req));
+  const names = PORTAL_COOKIES[requestedPortal];
+  const refreshToken = req.cookies?.[names.refresh];
   if (!refreshToken) {
     throw new AppError('Refresh token missing', 401);
   }
@@ -291,28 +300,34 @@ export const refresh = asyncHandler(async (req, res) => {
   try {
     decoded = jwt.verify(refreshToken, env.jwtRefreshSecret);
   } catch {
-    clearAuthCookies(res);
+    clearAuthCookies(res, requestedPortal);
     throw new AppError('Invalid or expired refresh token', 401);
+  }
+
+  const tokenPortal = normalizePortal(decoded.portal);
+  if (tokenPortal !== requestedPortal) {
+    clearAuthCookies(res, requestedPortal);
+    throw new AppError('Refresh token does not belong to this portal', 401);
   }
 
   const user = await User.findById(decoded.sub).select('-passwordHash').lean();
   if (!user || !user.isActive) {
-    clearAuthCookies(res);
+    clearAuthCookies(res, requestedPortal);
     throw new AppError('User account unavailable', 401);
   }
 
-  const sessionPortal = decoded.portal || 'main';
-  const tokens = generateTokens(user, sessionPortal);
-  setAuthCookies(res, tokens);
+  const tokens = generateTokens(user, requestedPortal);
+  setAuthCookies(res, tokens, requestedPortal);
 
   return sendSuccess(res, {
     message: 'Token refreshed',
-    data: { user: buildSafeUser(user, sessionPortal) },
+    data: { user: buildSafeUser(user, requestedPortal) },
   });
 });
 
 export const logout = asyncHandler(async (req, res) => {
-  clearAuthCookies(res);
+  const requestedPortal = normalizePortal(resolveRequestPortal(req));
+  clearAuthCookies(res, requestedPortal);
   return sendSuccess(res, { message: 'Logged out successfully' });
 });
 

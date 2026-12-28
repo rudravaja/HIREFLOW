@@ -144,7 +144,11 @@ export const InternManagementLoginPage = () => {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const verifiedUser = await verifyLoginOtp({ challengeToken: challenge.challengeToken, otp });
+      const verifiedUser = await verifyLoginOtp({
+        challengeToken: challenge.challengeToken,
+        otp,
+        portal: 'intern_portal',
+      });
       toast.success(`Welcome back, ${verifiedUser.name}`);
       navigate(config.redirect, { replace: true });
     } catch (err) {
@@ -159,7 +163,10 @@ export const InternManagementLoginPage = () => {
     setResending(true);
     setErrorMsg('');
     try {
-      const next = await resendLoginOtp({ challengeToken: challenge.challengeToken });
+      const next = await resendLoginOtp({
+        challengeToken: challenge.challengeToken,
+        portal: 'intern_portal',
+      });
       setChallenge(next);
       setCooldown(next.resendCooldownSeconds || 45);
       setDigits(Array(6).fill(''));

@@ -37,7 +37,7 @@ const futureDateIST = (dayOffset, hh, mm) => {
 
 const authCookie = (user) => {
   const { accessToken } = generateTokens(user, 'main');
-  return `accessToken=${accessToken}`;
+  return `mainAccessToken=${accessToken}`;
 };
 
 before(async () => {

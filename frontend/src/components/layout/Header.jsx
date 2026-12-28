@@ -143,7 +143,7 @@ export const Header = ({ onOpenMobileMenu }) => {
                     type="button"
                     onClick={async () => {
                       setProfileOpen(false);
-                      await logout();
+                      await logout('main');
                       navigate('/admin/login', { replace: true });
                     }}
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-[#FB7185] dark:hover:bg-[#FB7185]/15"

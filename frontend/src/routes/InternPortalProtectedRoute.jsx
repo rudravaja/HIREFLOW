@@ -2,7 +2,9 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export const InternPortalProtectedRoute = ({ allowedRoles }) => {
-  const { user, loading } = useAuth();
+  const { getPortalUser, isPortalLoading } = useAuth();
+  const user = getPortalUser('intern_portal');
+  const loading = isPortalLoading('intern_portal');
 
   if (loading) {
     return (

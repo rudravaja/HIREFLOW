@@ -32,6 +32,7 @@ api.interceptors.response.use(
       !originalRequest.url?.includes('/auth/login') &&
       !originalRequest.url?.includes('/auth/verify-login-otp') &&
       !originalRequest.url?.includes('/auth/resend-login-otp') &&
+      !originalRequest.url?.includes('/auth/forgot-password') &&
       !originalRequest.url?.includes('/auth/refresh')
     ) {
       if (isRefreshing) {

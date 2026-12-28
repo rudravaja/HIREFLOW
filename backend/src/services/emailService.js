@@ -378,6 +378,53 @@ export const buildLoginOtpEmail = ({ name, otp, expiresMinutes = 5 }) => {
   };
 };
 
+export const buildPasswordResetOtpEmail = ({ name, otp, expiresMinutes = 5 }) => {
+  const otpHtml = `
+    <div style="margin:22px 0;padding:20px;border-radius:12px;background-color:#f8fafc;border:1px solid #e2e8f0;text-align:center;">
+      <p style="margin:0 0 8px 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#64748b;">
+        Password Reset Code
+      </p>
+      <div style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:#4f46e5;">
+        ${escapeHtml(otp)}
+      </div>
+      <p style="margin:10px 0 0 0;font-size:12px;color:#64748b;">
+        Valid for <strong>${expiresMinutes} minutes</strong>.
+      </p>
+    </div>
+  `;
+
+  const html = wrapEmailLayout({
+    badgeLabel: 'Password Reset',
+    greeting: `Hello ${escapeHtml(name || 'User')},`,
+    introHtml: `
+      <p style="margin:0 0 12px 0;color:#334155;font-size:14px;line-height:1.6;">
+        We received a request to reset your HireFlow account password. Enter the 6-digit verification code below to set a new password:
+      </p>
+      ${otpHtml}
+      <div style="margin:16px 0 0 0;padding:12px 14px;border-radius:8px;background-color:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;line-height:1.5;">
+        <strong>Security Warning:</strong> Never share this verification code with anyone. If you did not request a password reset, you can safely ignore this email.
+      </div>
+    `,
+    rowsHtml: '',
+    footerNote: 'This is an automated security email from HireFlow.',
+  });
+
+  const text = [
+    `Hello ${name || 'User'},`,
+    '',
+    `Your HireFlow password reset verification code is: ${otp}`,
+    `This code expires in ${expiresMinutes} minutes.`,
+    '',
+    'If you did not request a password reset, please ignore this email.',
+  ].join('\n');
+
+  return {
+    subject: 'HireFlow – Password Reset Verification Code',
+    html,
+    text,
+  };
+};
+
 export const buildCandidateWelcomeEmail = ({ candidateName, jobTitle, departmentName }) => {
   const html = wrapEmailLayout({
     badgeLabel: 'Application Received',

@@ -25,3 +25,21 @@ export const updateProfileSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
   designation: z.string().trim().max(100).optional(),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').transform((v) => v.toLowerCase()),
+});
+
+export const verifyForgotPasswordOtpSchema = z.object({
+  challengeToken: z.string().trim().min(32, 'Invalid password reset session'),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit verification code'),
+});
+
+export const resendForgotPasswordOtpSchema = z.object({
+  challengeToken: z.string().trim().min(32, 'Invalid password reset session'),
+});
+
+export const resetForgotPasswordSchema = z.object({
+  resetToken: z.string().trim().min(32, 'Invalid or expired reset authorization'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+});

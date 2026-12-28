@@ -8,6 +8,7 @@ import { User } from '../models/User.js';
 import { Internship } from '../models/Internship.js';
 import { Employee } from '../models/Employee.js';
 import { LoginOtp } from '../models/LoginOtp.js';
+import { PasswordResetOtp } from '../models/PasswordResetOtp.js';
 import { generateTokens, setAuthCookies, clearAuthCookies } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -17,6 +18,7 @@ import { uploadAvatarFile, getLocalAvatarPath, deleteAvatarFile } from '../servi
 import {
   sendEmail,
   buildLoginOtpEmail,
+  buildPasswordResetOtpEmail,
   isValidRecipientEmail,
   isEmailConfigured,
 } from '../services/emailService.js';
@@ -441,4 +443,215 @@ export const changePassword = asyncHandler(async (req, res) => {
   });
 
   return sendSuccess(res, { message: 'Password updated successfully' });
+});
+
+export const requestForgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+  const user = await User.findOne({ email }).lean();
+  if (!user) {
+    throw new AppError('No account found with that email address.', 404);
+  }
+  if (!user.isActive) {
+    throw new AppError('Your account is deactivated. Please contact an administrator.', 403);
+  }
+  if (!isValidRecipientEmail(user.email)) {
+    throw new AppError(
+      'This account email cannot receive verification codes. Please ask an Admin to update your email.',
+      502
+    );
+  }
+  if (!isEmailConfigured) {
+    throw new AppError('Email service is not configured. Please contact an administrator.', 502);
+  }
+
+  const now = new Date();
+  const challengeToken = crypto.randomBytes(32).toString('hex');
+  const challengeTokenHash = hashChallengeToken(challengeToken);
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const otpHash = hashLoginOtp(challengeTokenHash, user._id, otp);
+
+  await PasswordResetOtp.updateMany(
+    { userId: user._id, consumed: false },
+    { $set: { consumed: true } }
+  );
+  await PasswordResetOtp.create({
+    userId: user._id,
+    email: user.email,
+    challengeTokenHash,
+    otpHash,
+    otpExpiresAt: new Date(now.getTime() + LOGIN_OTP_EXPIRY_MS),
+    resendAvailableAt: new Date(now.getTime() + LOGIN_OTP_COOLDOWN_MS),
+    attempts: 0,
+    verified: false,
+    consumed: false,
+    expiresAt: new Date(now.getTime() + 20 * 60 * 1000),
+  });
+
+  const emailContent = buildPasswordResetOtpEmail({ name: user.name, otp, expiresMinutes: 5 });
+  void sendEmail({
+    to: user.email,
+    ...emailContent,
+    eventType: 'PASSWORD_RESET_OTP',
+    entityType: 'User',
+    entityId: user._id,
+  }).catch((err) => {
+    console.error('Background password reset OTP email error:', err.message);
+  });
+
+  return sendSuccess(res, {
+    message: 'Password reset verification code sent to your email',
+    data: {
+      challengeToken,
+      maskedEmail: maskEmail(user.email),
+      expiresInSeconds: LOGIN_OTP_EXPIRY_MS / 1000,
+      resendCooldownSeconds: LOGIN_OTP_COOLDOWN_MS / 1000,
+    },
+  });
+});
+
+export const verifyForgotPasswordOtp = asyncHandler(async (req, res) => {
+  const { challengeToken, otp } = req.body;
+  const challengeTokenHash = hashChallengeToken(challengeToken);
+
+  const record = await PasswordResetOtp.findOne({ challengeTokenHash, consumed: false });
+  if (!record) {
+    throw new AppError('Password reset session is invalid or expired. Please start again.', 401);
+  }
+
+  if (record.otpExpiresAt < new Date()) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('Verification code has expired. Please request a new one.', 401);
+  }
+
+  if (record.attempts >= MAX_LOGIN_OTP_ATTEMPTS) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('Maximum incorrect attempts reached. Please start again.', 429);
+  }
+
+  const isMatch = verifyLoginOtpHash(challengeTokenHash, record.userId, otp, record.otpHash);
+  if (!isMatch) {
+    record.attempts += 1;
+    const remaining = Math.max(0, MAX_LOGIN_OTP_ATTEMPTS - record.attempts);
+    if (remaining === 0) {
+      record.consumed = true;
+      await record.save();
+      throw new AppError('Maximum incorrect attempts reached. Please start again.', 429);
+    }
+    await record.save();
+    throw new AppError(
+      `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+      400
+    );
+  }
+
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  record.verified = true;
+  record.resetTokenHash = hashChallengeToken(resetToken);
+  record.resetTokenExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  await record.save();
+
+  return sendSuccess(res, {
+    message: 'Verification code confirmed. You may now set a new password.',
+    data: {
+      resetToken,
+      maskedEmail: maskEmail(record.email),
+    },
+  });
+});
+
+export const resendForgotPasswordOtp = asyncHandler(async (req, res) => {
+  const { challengeToken } = req.body;
+  const challengeTokenHash = hashChallengeToken(challengeToken);
+
+  const record = await PasswordResetOtp.findOne({
+    challengeTokenHash,
+    consumed: false,
+    verified: false,
+  });
+  if (!record) {
+    throw new AppError('Password reset session is invalid or expired. Please start again.', 401);
+  }
+
+  const now = new Date();
+  if (record.resendAvailableAt > now) {
+    const waitSec = Math.ceil((record.resendAvailableAt.getTime() - now.getTime()) / 1000);
+    throw new AppError(`Please wait ${waitSec}s before requesting another code.`, 429);
+  }
+
+  const user = await User.findById(record.userId).lean();
+  if (!user || !user.isActive) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('User account is unavailable or deactivated.', 403);
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  record.otpHash = hashLoginOtp(challengeTokenHash, user._id, otp);
+  record.otpExpiresAt = new Date(now.getTime() + LOGIN_OTP_EXPIRY_MS);
+  record.resendAvailableAt = new Date(now.getTime() + LOGIN_OTP_COOLDOWN_MS);
+  record.attempts = 0;
+  await record.save();
+
+  const emailContent = buildPasswordResetOtpEmail({ name: user.name, otp, expiresMinutes: 5 });
+  void sendEmail({
+    to: user.email,
+    ...emailContent,
+    eventType: 'PASSWORD_RESET_OTP_RESEND',
+    entityType: 'User',
+    entityId: user._id,
+  }).catch((err) => {
+    console.error('Background password reset resend email error:', err.message);
+  });
+
+  return sendSuccess(res, {
+    message: 'A new verification code has been sent to your email',
+    data: {
+      maskedEmail: maskEmail(user.email),
+      expiresInSeconds: LOGIN_OTP_EXPIRY_MS / 1000,
+      resendCooldownSeconds: LOGIN_OTP_COOLDOWN_MS / 1000,
+    },
+  });
+});
+
+export const resetForgotPassword = asyncHandler(async (req, res) => {
+  const { resetToken, newPassword } = req.body;
+  const resetTokenHash = hashChallengeToken(resetToken);
+
+  const record = await PasswordResetOtp.findOne({
+    resetTokenHash,
+    verified: true,
+    consumed: false,
+  });
+  if (!record || !record.resetTokenExpiresAt || record.resetTokenExpiresAt < new Date()) {
+    throw new AppError('Password reset authorization has expired. Please start again.', 401);
+  }
+
+  const user = await User.findById(record.userId).select('+passwordHash');
+  if (!user || !user.isActive) {
+    record.consumed = true;
+    await record.save();
+    throw new AppError('User account is unavailable or deactivated.', 403);
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  await user.save();
+
+  record.consumed = true;
+  await Promise.all([
+    record.save(),
+    LoginOtp.updateMany({ userId: user._id, consumed: false }, { $set: { consumed: true } }),
+  ]);
+
+  await recordActivity({
+    actor: user,
+    action: 'PASSWORD_RESET_COMPLETED',
+    entityType: 'User',
+    entityId: user._id,
+  });
+
+  return sendSuccess(res, {
+    message: 'Password reset successfully. You can now sign in with your new password.',
+  });
 });

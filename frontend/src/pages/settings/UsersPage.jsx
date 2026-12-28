@@ -45,7 +45,6 @@ export const UsersPage = () => {
 
   // Dedicated Reset Password modal state
   const [resetTarget, setResetTarget] = useState(null);
-  const [resetMode, setResetMode] = useState('temporary'); // 'temporary' | 'custom'
   const [customResetPassword, setCustomResetPassword] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
 
@@ -118,9 +117,8 @@ export const UsersPage = () => {
   });
 
   const resetPasswordMutation = useMutation({
-    mutationFn: async ({ id, mode, password }) => {
-      const payload = mode === 'temporary' ? { generateTemporary: true } : { password };
-      return (await api.post(`/users/${id}/reset-password`, payload)).data;
+    mutationFn: async ({ id, password }) => {
+      return (await api.post(`/users/${id}/reset-password`, { password })).data;
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
@@ -228,7 +226,6 @@ export const UsersPage = () => {
               type="button"
               onClick={() => {
                 setResetTarget(row);
-                setResetMode('temporary');
                 setCustomResetPassword('');
                 setShowResetPassword(false);
               }}
@@ -444,55 +441,23 @@ export const UsersPage = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (resetMode === 'custom' && customResetPassword.length < 8) {
+            if (customResetPassword.length < 8) {
               toast.error('Password must be at least 8 characters');
               return;
             }
             resetPasswordMutation.mutate({
               id: resetTarget._id,
-              mode: resetMode,
               password: customResetPassword,
             });
           }}
           className="space-y-4"
         >
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setResetMode('temporary')}
-              className={`rounded-lg border p-3 text-left text-xs transition ${
-                resetMode === 'temporary'
-                  ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900 dark:border-[#818CF8] dark:bg-[#818CF8]/15 dark:text-[#F1F5F9]'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B]'
-              }`}
-            >
-              <p className="font-semibold">Generate Temporary Password</p>
-              <p className="mt-0.5 text-[11px] opacity-80">
-                Creates a secure random 12-character password shown once.
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setResetMode('custom')}
-              className={`rounded-lg border p-3 text-left text-xs transition ${
-                resetMode === 'custom'
-                  ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900 dark:border-[#818CF8] dark:bg-[#818CF8]/15 dark:text-[#F1F5F9]'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B]'
-              }`}
-            >
-              <p className="font-semibold">Set Custom Password</p>
-              <p className="mt-0.5 text-[11px] opacity-80">
-                Enter a new password manually (min 8 characters).
-              </p>
-            </button>
-          </div>
-
-          {resetMode === 'custom' && (
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                New Password * (min 8 chars)
-              </label>
-              <div className="relative">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              New Password * (min 8 chars)
+            </label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
                 <input
                   type={showResetPassword ? 'text' : 'password'}
                   autoComplete="new-password"
@@ -510,8 +475,20 @@ export const UsersPage = () => {
                   {showResetPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const pwd = generateClientTempPassword(12);
+                  setCustomResetPassword(pwd);
+                  setShowResetPassword(true);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:hover:bg-[#27272A]"
+                title="Generate a random strong password"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Generate
+              </button>
             </div>
-          )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button

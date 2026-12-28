@@ -4,6 +4,10 @@ import {
   login,
   verifyLoginOtp,
   resendLoginOtp,
+  requestForgotPassword,
+  verifyForgotPasswordOtp,
+  resendForgotPasswordOtp,
+  resetForgotPassword,
   refresh,
   logout,
   getMe,
@@ -18,6 +22,10 @@ import {
   loginSchema,
   verifyLoginOtpSchema,
   resendLoginOtpSchema,
+  forgotPasswordSchema,
+  verifyForgotPasswordOtpSchema,
+  resendForgotPasswordOtpSchema,
+  resetForgotPasswordSchema,
   updateProfileSchema,
   changePasswordSchema,
 } from '../validators/authValidator.js';
@@ -43,6 +51,10 @@ const otpResendLimiter = rateLimit({
 router.post('/login', validate(loginSchema), login);
 router.post('/verify-login-otp', otpVerifyLimiter, validate(verifyLoginOtpSchema), verifyLoginOtp);
 router.post('/resend-login-otp', otpResendLimiter, validate(resendLoginOtpSchema), resendLoginOtp);
+router.post('/forgot-password', otpResendLimiter, validate(forgotPasswordSchema), requestForgotPassword);
+router.post('/forgot-password/verify-otp', otpVerifyLimiter, validate(verifyForgotPasswordOtpSchema), verifyForgotPasswordOtp);
+router.post('/forgot-password/resend-otp', otpResendLimiter, validate(resendForgotPasswordOtpSchema), resendForgotPasswordOtp);
+router.post('/forgot-password/reset', otpVerifyLimiter, validate(resetForgotPasswordSchema), resetForgotPassword);
 router.post('/refresh', refresh);
 router.post('/logout', logout);
 router.get('/avatar-file/:fileName', serveAvatarFile);

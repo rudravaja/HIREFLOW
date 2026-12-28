@@ -535,31 +535,8 @@ export const InternshipPortalLayout = () => {
 
         {isIntern && (
           <footer className="no-print border-t border-slate-200/80 bg-[#F8FAFC] px-4 py-3.5 dark:border-[#27272A] dark:bg-[#09090B] sm:px-6 lg:px-8">
-            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#71717A] sm:flex-row">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 text-xs text-slate-500 dark:text-[#71717A]">
               <p>© {new Date().getFullYear()} HireFlow. All rights reserved.</p>
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => navigate('/intern-management/intern/tasks')}
-                  className="transition hover:text-slate-900 dark:hover:text-zinc-200"
-                >
-                  My Tasks
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/intern-management/intern/reports')}
-                  className="transition hover:text-slate-900 dark:hover:text-zinc-200"
-                >
-                  Daily Logs
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/intern-management/intern/mentor')}
-                  className="transition hover:text-slate-900 dark:hover:text-zinc-200"
-                >
-                  My Mentor
-                </button>
-              </div>
             </div>
           </footer>
         )}

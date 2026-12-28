@@ -14,9 +14,12 @@ import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { deleteAvatarFile } from '../services/storageService.js';
 
+const STAFF_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor'];
+
 export const listUsers = asyncHandler(async (req, res) => {
-  const { role, isActive, search, page = 1, limit = 20 } = req.query;
-  const filter = {};
+  const { role, isActive, search, includeInterns, page = 1, limit = 20 } = req.query;
+  const baseScope = includeInterns === 'true' ? {} : { role: { $in: STAFF_ROLES } };
+  const filter = { ...baseScope };
   if (role) filter.role = role;
   if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
   if (search) {
@@ -39,9 +42,9 @@ export const listUsers = asyncHandler(async (req, res) => {
       .limit(limitNum)
       .lean(),
     User.countDocuments(filter),
-    User.countDocuments({}),
-    User.countDocuments({ isActive: true }),
-    User.countDocuments({ isActive: false }),
+    User.countDocuments(baseScope),
+    User.countDocuments({ ...baseScope, isActive: true }),
+    User.countDocuments({ ...baseScope, isActive: false }),
   ]);
 
   return sendSuccess(res, {

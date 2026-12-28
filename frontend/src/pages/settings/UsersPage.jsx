@@ -283,7 +283,7 @@ export const UsersPage = () => {
     <div className="space-y-6">
       <PageHeader
         title="User Management"
-        subtitle="Manage Admin, Recruiter, and Interviewer accounts & RBAC permissions"
+        subtitle="Manage Admin, Recruiter, Interviewer, Guide, and Mentor accounts & RBAC permissions"
         breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Users' }]}
         actions={
           <button

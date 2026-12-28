@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard,
   Users,
@@ -107,6 +108,7 @@ export const InternshipPortalLayout = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const portalHome =
     user?.role === 'mentor'
@@ -168,7 +170,7 @@ export const InternshipPortalLayout = () => {
   const canReturnToMainAdmin = false;
 
   const sidebarContent = (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#27272A] dark:bg-[#0C0C0F] dark:text-[#A1A1AA]">
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
       {/* Brand Header */}
       <div
         className={`flex h-16 shrink-0 items-center ${
@@ -279,18 +281,41 @@ export const InternshipPortalLayout = () => {
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                      `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors duration-150 ${
                         collapsed ? 'justify-center px-2' : 'gap-3 px-3'
                       } ${
                         isActive
-                          ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
+                          ? 'text-white dark:text-[#A5B4FC]'
+                          : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
                       }`
                     }
                     title={collapsed ? item.label : undefined}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="portal-sidebar-active-pill"
+                            transition={
+                              shouldReduceMotion
+                                ? { duration: 0 }
+                                : { type: 'spring', stiffness: 420, damping: 32 }
+                            }
+                            className="absolute inset-0 rounded-lg bg-indigo-600 shadow-xs dark:bg-[#818CF8]/15 dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25"
+                          />
+                        )}
+                        <Icon
+                          className={`relative z-10 h-4 w-4 shrink-0 transition-transform duration-150 ${
+                            isActive ? '' : 'group-hover:scale-105'
+                          }`}
+                        />
+                        {!collapsed && (
+                          <span className="relative z-10 truncate transition-transform duration-150 group-hover:translate-x-0.5">
+                            {item.label}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </NavLink>
                 );
               })}
@@ -350,28 +375,43 @@ export const InternshipPortalLayout = () => {
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#09090B]">
       {/* Desktop Sidebar */}
-      <aside
-        className={`no-print hidden shrink-0 transition-all duration-200 lg:block ${
-          collapsed ? 'w-20' : 'w-64'
-        }`}
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 80 : 256 }}
+        transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="no-print hidden shrink-0 lg:block"
       >
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
-      </aside>
+      </motion.aside>
 
       {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 h-full w-64">{sidebarContent}</div>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18 }}
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.div
+              initial={shouldReduceMotion ? false : { x: -264 }}
+              animate={{ x: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { x: -264 }}
+              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 h-full w-64"
+            >
+              {sidebarContent}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Dedicated Portal Header */}
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/70 bg-white/95 px-4 backdrop-blur-md dark:border-[#22222E] dark:bg-[#111118]/95 sm:px-6 lg:px-8">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-[#27272A] dark:bg-[#09090B]/95 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -384,10 +424,14 @@ export const InternshipPortalLayout = () => {
             <div className="flex items-center gap-2.5">
               {isIntern ? (
                 <>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-[#1B1B26] dark:text-indigo-300">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-[#18181B] dark:text-[#818CF8] dark:ring-[#27272A]">
                     <Briefcase className="h-4 w-4" />
                   </div>
                   <span className="text-sm font-semibold text-slate-800 dark:text-[#F1F5F9]">Internship Portal</span>
+                  <span className="hidden items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 sm:inline-flex">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    Active
+                  </span>
                 </>
               ) : (
                 <>
@@ -400,11 +444,11 @@ export const InternshipPortalLayout = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={(e) => toggleTheme(e)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:text-[#A1A1AA] dark:hover:bg-[#18181B]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -416,46 +460,58 @@ export const InternshipPortalLayout = () => {
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white py-1 pl-1.5 pr-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#181822] dark:text-[#F1F5F9] dark:hover:bg-[#222230]"
+                className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white py-1 pl-1.5 pr-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:border-zinc-700 dark:hover:bg-[#18181B]"
               >
                 <UserAvatar user={user} size="sm" />
                 <span className="hidden max-w-[140px] truncate md:inline">{user?.name}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 ${
+                    profileOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
 
-              {profileOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-[#27272A] dark:bg-[#14141B]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      navigate(profilePath);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              <AnimatePresence>
+                {profileOpen && (
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.14 }}
+                    className="absolute right-0 mt-2 w-48 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-[#27272A] dark:bg-[#121215]"
                   >
-                    <User className="h-3.5 w-3.5" /> My Profile
-                  </button>
-                  {user?.role === 'admin' && (
                     <button
                       type="button"
                       onClick={() => {
                         setProfileOpen(false);
-                        navigate('/settings');
+                        navigate(profilePath);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                     >
-                      <Settings className="h-3.5 w-3.5" /> System Settings
+                      <User className="h-3.5 w-3.5" /> My Profile
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handlePortalLogout}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Sign Out
-                  </button>
-                </div>
-              )}
+                    {user?.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          navigate('/settings');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      >
+                        <Settings className="h-3.5 w-3.5" /> System Settings
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handlePortalLogout}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Sign Out
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </header>
@@ -463,16 +519,47 @@ export const InternshipPortalLayout = () => {
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="relative mx-auto max-w-7xl">
             {showBack && <PortalBackButton onClick={handleBack} />}
-            <Outlet />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Outlet />
+              </motion.div>
+            </AnimatePresence>
           </div>
         </main>
 
         {isIntern && (
-          <footer className="no-print border-t border-slate-200/70 bg-white/80 px-4 py-3.5 dark:border-[#22222E] dark:bg-[#111118]/80 sm:px-6 lg:px-8">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-              <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
-                © {new Date().getFullYear()} HireFlow. All rights reserved.
-              </p>
+          <footer className="no-print border-t border-slate-200/80 bg-[#F8FAFC] px-4 py-3.5 dark:border-[#27272A] dark:bg-[#09090B] sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#71717A] sm:flex-row">
+              <p>© {new Date().getFullYear()} HireFlow. All rights reserved.</p>
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => navigate('/intern-management/intern/tasks')}
+                  className="transition hover:text-slate-900 dark:hover:text-zinc-200"
+                >
+                  My Tasks
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/intern-management/intern/reports')}
+                  className="transition hover:text-slate-900 dark:hover:text-zinc-200"
+                >
+                  Daily Logs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/intern-management/intern/mentor')}
+                  className="transition hover:text-slate-900 dark:hover:text-zinc-200"
+                >
+                  My Mentor
+                </button>
+              </div>
             </div>
           </footer>
         )}

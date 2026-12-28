@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ClipboardCheck,
   Play,
@@ -89,6 +90,7 @@ const STATUS_ACTION_PRIORITY = {
 export const InternDashboardPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
 
   const { data, isLoading } = useQuery({
     queryKey: ['intern-dashboard'],
@@ -141,33 +143,145 @@ export const InternDashboardPage = () => {
     ? PRIORITY_BADGE_CLASS[featuredTask.priority] || PRIORITY_BADGE_CLASS.Medium
     : '';
 
+  const totalTasksCount = k.totalAssignedTasks ?? 0;
+  const completedTasksCount = k.completedTasks ?? 0;
+  const completionRate = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (completionRate / 100) * ringCircumference;
+
+  const sectionTransition = (delay = 0) =>
+    shouldReduceMotion ? { duration: 0 } : { duration: 0.28, delay, ease: [0.22, 1, 0.36, 1] };
+
   return (
     <div className="space-y-6">
-      {/* 1. Welcome Section */}
-      <section className="flex items-center gap-4">
-        <UserAvatar
-          user={user}
-          name={user?.name}
-          avatarUrl={user?.avatarUrl}
-          size="lg"
-          className="h-14 w-14 shrink-0 ring-4 ring-white shadow-sm dark:ring-[#1E1E2A]"
-        />
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-[26px]">
-            Hello, {firstName}! <span aria-hidden="true">👋</span>
-          </h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-[#A1A1AA]">
-            Welcome to your internship dashboard
-          </p>
+      {/* 1. Welcome Hero Banner with Standout Continuous Orbital Pulse */}
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionTransition(0)}
+        className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#27272A] dark:bg-[#121215] sm:p-6"
+      >
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15" />
+
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <UserAvatar
+              user={user}
+              name={user?.name}
+              avatarUrl={user?.avatarUrl}
+              size="lg"
+              className="h-14 w-14 shrink-0 ring-4 ring-slate-100 shadow-sm dark:ring-[#18181B]"
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-[26px]">
+                  Hello, {firstName}! <span aria-hidden="true">👋</span>
+                </h1>
+                {internship?.departmentId?.name && (
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/10 dark:text-[#818CF8] dark:ring-indigo-500/20">
+                    {internship.departmentId.name}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-[#A1A1AA]">
+                Welcome to your internship dashboard — track your tasks, daily logs, and mentor feedback.
+              </p>
+            </div>
+          </div>
+
+          {/* Standout Continuous Animation: Orbital Completion Pulse */}
+          <div className="flex items-center gap-3.5 self-start px-2 py-1 sm:self-auto">
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+              <motion.div
+                animate={
+                  shouldReduceMotion
+                    ? undefined
+                    : { scale: [1, 1.12, 1], opacity: [0.3, 0.55, 0.3] }
+                }
+                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute inset-1 rounded-full bg-indigo-500/20 blur-md"
+              />
+              <motion.svg
+                viewBox="0 0 68 68"
+                className="absolute inset-0 h-full w-full"
+                animate={shouldReduceMotion ? undefined : { rotate: 360 }}
+                transition={{ duration: 22, repeat: Infinity, ease: 'linear' }}
+              >
+                <circle
+                  cx="34"
+                  cy="34"
+                  r="31"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  strokeDasharray="4 6"
+                  className="text-indigo-400/50 dark:text-indigo-400/40"
+                />
+              </motion.svg>
+              <svg viewBox="0 0 68 68" className="relative h-full w-full -rotate-90">
+                <circle
+                  cx="34"
+                  cy="34"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="4.5"
+                  className="text-slate-200 dark:text-[#27272A]"
+                />
+                <motion.circle
+                  cx="34"
+                  cy="34"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="url(#intern-orbit-grad)"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  initial={shouldReduceMotion ? false : { strokeDashoffset: ringCircumference }}
+                  animate={{ strokeDashoffset: ringOffset }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                />
+                <defs>
+                  <linearGradient id="intern-orbit-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#6366F1" />
+                    <stop offset="100%" stopColor="#34D399" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span className="absolute text-xs font-bold tabular-nums text-slate-900 dark:text-white">
+                {completionRate}%
+              </span>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#71717A]">
+                Completion
+              </p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {completedTasksCount} of {totalTasksCount} tasks
+              </p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                Live Progress
+              </p>
+            </div>
+          </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* 2. Dashboard Summary Cards (Exactly 4 equal-height cards) */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <button
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionTransition(0.06)}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <motion.button
           type="button"
+          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
           onClick={() => navigate('/intern-management/intern/tasks')}
-          className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[#22222E] dark:bg-[#14141B]"
+          className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-colors duration-200 hover:border-blue-300/80 hover:shadow-md dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-blue-500/40"
         >
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 transition group-hover:scale-105 dark:bg-blue-500/15 dark:text-blue-400">
             <ClipboardCheck className="h-6 w-6" />
@@ -178,12 +292,14 @@ export const InternDashboardPage = () => {
             </p>
             <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">Total Tasks</p>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
           onClick={() => navigate('/intern-management/intern/tasks')}
-          className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[#22222E] dark:bg-[#14141B]"
+          className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-colors duration-200 hover:border-violet-300/80 hover:shadow-md dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-violet-500/40"
         >
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 transition group-hover:scale-105 dark:bg-violet-500/15 dark:text-violet-400">
             <Play className="h-5 w-5 fill-current" />
@@ -194,12 +310,14 @@ export const InternDashboardPage = () => {
             </p>
             <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">In Progress</p>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
           onClick={() => navigate('/intern-management/intern/tasks')}
-          className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[#22222E] dark:bg-[#14141B]"
+          className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-colors duration-200 hover:border-emerald-300/80 hover:shadow-md dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-emerald-500/40"
         >
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 transition group-hover:scale-105 dark:bg-emerald-500/15 dark:text-emerald-400">
             <Check className="h-6 w-6 stroke-[2.5]" />
@@ -210,12 +328,14 @@ export const InternDashboardPage = () => {
             </p>
             <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">Completed</p>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
           onClick={() => navigate('/intern-management/intern/mentor')}
-          className="group flex h-full items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[#22222E] dark:bg-[#14141B]"
+          className="group flex h-full items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white p-5 text-left shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] transition-colors duration-200 hover:border-amber-300/80 hover:shadow-md dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-amber-500/40"
         >
           <div className="flex min-w-0 items-center gap-3.5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-500 transition group-hover:scale-105 dark:bg-amber-500/15 dark:text-amber-400">
@@ -228,15 +348,20 @@ export const InternDashboardPage = () => {
               </p>
             </div>
           </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#5B4CE6]" />
-        </button>
-      </section>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" />
+        </motion.button>
+      </motion.section>
 
       {/* 3. My Tasks – Full-width section with ONE featured 3-column task card */}
-      <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#22222E] dark:bg-[#14141B] sm:p-6">
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionTransition(0.12)}
+        className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#27272A] dark:bg-[#121215] sm:p-6"
+      >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#16132B] text-white dark:bg-[#5B4CE6]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
               <CheckSquare className="h-4 w-4" />
             </div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">My Tasks</h2>
@@ -245,7 +370,7 @@ export const InternDashboardPage = () => {
           <button
             type="button"
             onClick={() => navigate('/intern-management/intern/tasks')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B4CE6] transition hover:text-[#4838D1] dark:text-[#818CF8]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-[#818CF8]"
           >
             View All Tasks <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -260,16 +385,16 @@ export const InternDashboardPage = () => {
         ) : (
           <div
             onClick={() => navigate(`/intern-management/intern/tasks/${featuredTask._id}`)}
-            className="group cursor-pointer rounded-2xl border border-slate-200/80 bg-[#FAFBFD] p-4 transition-all duration-200 hover:border-indigo-300/80 hover:bg-white hover:shadow-sm dark:border-[#252533] dark:bg-[#191922] dark:hover:border-indigo-500/40 dark:hover:bg-[#1D1D28] sm:p-5"
+            className="group cursor-pointer rounded-2xl border border-slate-200/80 bg-[#FAFBFD] p-4 transition-all duration-200 hover:border-indigo-300/80 hover:bg-white hover:shadow-sm dark:border-[#27272A] dark:bg-[#18181B] dark:hover:border-indigo-500/40 dark:hover:bg-[#1F1F23] sm:p-5"
           >
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               {/* Column 1: Task Information */}
               <div className="flex min-w-0 flex-1 items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100/80 text-[#5B4CE6] dark:bg-indigo-500/15 dark:text-[#818CF8]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100/80 text-indigo-600 dark:bg-indigo-500/15 dark:text-[#818CF8]">
                   <FeaturedCatIcon className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-base font-bold text-slate-900 group-hover:text-[#5B4CE6] dark:text-white dark:group-hover:text-[#A5B4FC]">
+                  <h3 className="truncate text-base font-bold text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-[#A5B4FC]">
                     {featuredTask.title}
                   </h3>
                   <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
@@ -324,12 +449,14 @@ export const InternDashboardPage = () => {
                 <p className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                   {featuredProgress}%
                 </p>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-[#262635]">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-[#27272A]">
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { width: 0 }}
+                    animate={{ width: `${Math.min(100, Math.max(0, featuredProgress))}%` }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    className={`h-full rounded-full ${
                       featuredDisplayStatus === 'Revision Required' ? 'bg-amber-500' : 'bg-emerald-500'
                     }`}
-                    style={{ width: `${Math.min(100, Math.max(0, featuredProgress))}%` }}
                   />
                 </div>
                 <p className="mt-2 text-[11px] text-slate-500 dark:text-[#A1A1AA]">
@@ -339,26 +466,33 @@ export const InternDashboardPage = () => {
 
               {/* Column 3: Main Action */}
               <div className="flex shrink-0 items-center">
-                <button
+                <motion.button
                   type="button"
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                   onClick={(e) => {
                     e.stopPropagation();
                     navigate(`/intern-management/intern/tasks/${featuredTask._id}`);
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5B4CE6] to-[#6E5FF5] px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition-all hover:brightness-105 active:scale-[0.98] lg:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-indigo-500/20 transition-colors hover:bg-indigo-700 lg:w-auto"
                 >
                   {getCtaLabel(featuredDisplayStatus)} <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                </motion.button>
               </div>
             </div>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* 4. Bottom Section – Two-Column Layout: My Mentor + Recent Activity */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={sectionTransition(0.18)}
+        className="grid grid-cols-1 gap-6 lg:grid-cols-2"
+      >
         {/* Left: My Mentor */}
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#22222E] dark:bg-[#14141B] sm:p-6">
+        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#27272A] dark:bg-[#121215] sm:p-6">
           <div className="mb-5 flex items-center gap-2.5">
             <Users className="h-4 w-4 text-slate-700 dark:text-indigo-300" />
             <h2 className="text-base font-bold text-slate-900 dark:text-white">My Mentor</h2>
@@ -378,7 +512,7 @@ export const InternDashboardPage = () => {
                   name={mentor.name}
                   avatarUrl={mentor.avatarUrl}
                   size="lg"
-                  className="h-16 w-16 shrink-0 ring-2 ring-slate-100 dark:ring-[#262635]"
+                  className="h-16 w-16 shrink-0 ring-2 ring-slate-100 dark:ring-[#27272A]"
                 />
                 <div className="min-w-0 space-y-0.5">
                   <p className="truncate text-base font-bold text-slate-900 dark:text-white">{mentor.name}</p>
@@ -392,11 +526,11 @@ export const InternDashboardPage = () => {
                 </div>
               </div>
 
-              <div className="sm:border-l sm:border-slate-200/80 sm:pl-5 dark:sm:border-[#252533]">
+              <div className="sm:border-l sm:border-slate-200/80 sm:pl-5 dark:sm:border-[#27272A]">
                 {mentor.email ? (
                   <a
                     href={`mailto:${mentor.email}`}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-[#2B2B3A] dark:bg-[#1B1B25] dark:text-zinc-200 dark:hover:bg-[#242432] sm:w-auto"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#27272A] sm:w-auto"
                   >
                     <Mail className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
                     Contact Mentor
@@ -405,7 +539,7 @@ export const InternDashboardPage = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/intern-management/intern/mentor')}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-[#2B2B3A] dark:bg-[#1B1B25] dark:text-zinc-200 dark:hover:bg-[#242432] sm:w-auto"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#27272A] sm:w-auto"
                   >
                     <Mail className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
                     Contact Mentor
@@ -417,16 +551,16 @@ export const InternDashboardPage = () => {
         </section>
 
         {/* Right: Recent Activity */}
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#22222E] dark:bg-[#14141B] sm:p-6">
+        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] dark:border-[#27272A] dark:bg-[#121215] sm:p-6">
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Zap className="h-4 w-4 text-[#5B4CE6] dark:text-[#818CF8]" />
+              <Zap className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
               <h2 className="text-base font-bold text-slate-900 dark:text-white">Recent Activity</h2>
             </div>
             <button
               type="button"
               onClick={() => navigate('/intern-management/intern/tasks')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B4CE6] hover:underline dark:text-[#818CF8]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
             >
               View All <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -436,7 +570,7 @@ export const InternDashboardPage = () => {
             <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">No recent task activity yet.</p>
           ) : (
             <div className="relative space-y-4 pl-5">
-              <div className="absolute bottom-2 left-[5px] top-2 w-px bg-slate-200 dark:bg-[#262635]" />
+              <div className="absolute bottom-2 left-[5px] top-2 w-px bg-slate-200 dark:bg-[#27272A]" />
               {recentActivity.slice(0, 3).map((act, idx) => {
                 const dotColor = TIMELINE_DOTS[idx % TIMELINE_DOTS.length];
                 return (
@@ -451,7 +585,7 @@ export const InternDashboardPage = () => {
                     <p className="text-[11px] font-medium tabular-nums text-slate-400 dark:text-zinc-500">
                       {formatDateTime(act.at)}
                     </p>
-                    <p className="mt-0.5 text-xs font-medium text-slate-700 transition group-hover:text-[#5B4CE6] dark:text-zinc-200 dark:group-hover:text-[#A5B4FC]">
+                    <p className="mt-0.5 text-xs font-medium text-slate-700 transition group-hover:text-indigo-600 dark:text-zinc-200 dark:group-hover:text-[#A5B4FC]">
                       {act.title}
                       {act.detail ? ` — ${act.detail}` : ''}
                     </p>
@@ -461,7 +595,7 @@ export const InternDashboardPage = () => {
             </div>
           )}
         </section>
-      </div>
+      </motion.div>
     </div>
   );
 };

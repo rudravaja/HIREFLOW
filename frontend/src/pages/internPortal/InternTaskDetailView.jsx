@@ -96,7 +96,7 @@ export const InternTaskDetailView = ({
                 type="button"
                 disabled={internStatusMutation.isPending}
                 onClick={() => internStatusMutation.mutate('In Progress')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B4CE6] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#4B3CD6] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 {internStatusMutation.isPending ? 'Starting...' : 'Start Working'}
@@ -165,7 +165,7 @@ export const InternTaskDetailView = ({
           )}
 
           {/* 1. What You Need to Do */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B] sm:p-6">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215] sm:p-6">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">What You Need to Do</h2>
             <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-zinc-300">
               {task.description}
@@ -204,7 +204,7 @@ export const InternTaskDetailView = ({
                     href={link}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-3 py-1.5 font-medium text-[#5B4CE6] transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-3 py-1.5 font-medium text-indigo-600 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
                   >
                     Reference Link {i + 1} <ExternalLink className="h-3 w-3" />
                   </a>
@@ -226,7 +226,7 @@ export const InternTaskDetailView = ({
 
           {/* 2. Update Your Progress */}
           {!isCompleted && (
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B] sm:p-6">
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215] sm:p-6">
               <div className="mb-4">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">Update Your Progress</h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-[#A1A1AA]">
@@ -259,7 +259,7 @@ export const InternTaskDetailView = ({
                     value={progressForm.workCompleted}
                     onChange={(e) => setProgressForm({ ...progressForm, workCompleted: e.target.value })}
                     placeholder="Briefly describe what you completed today..."
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                   />
                 </div>
 
@@ -269,7 +269,7 @@ export const InternTaskDetailView = ({
                       <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
                         Your Progress
                       </label>
-                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold tabular-nums text-[#5B4CE6] dark:bg-indigo-500/15 dark:text-indigo-300">
+                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold tabular-nums text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
                         {progressForm.progressPercent}%
                       </span>
                     </div>
@@ -295,7 +295,7 @@ export const InternTaskDetailView = ({
                       required
                       value={progressForm.timeSpentHours}
                       onChange={(e) => setProgressForm({ ...progressForm, timeSpentHours: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm tabular-nums text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                     />
                   </div>
                 </div>
@@ -310,7 +310,7 @@ export const InternTaskDetailView = ({
                       value={progressForm.challengesFaced}
                       onChange={(e) => setProgressForm({ ...progressForm, challengesFaced: e.target.value })}
                       placeholder="Describe any difficulties or blockers"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                     />
                   </div>
                   <div>
@@ -322,13 +322,13 @@ export const InternTaskDetailView = ({
                       value={progressForm.nextSteps}
                       onChange={(e) => setProgressForm({ ...progressForm, nextSteps: e.target.value })}
                       placeholder="Your next steps"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col justify-between gap-3 pt-1 sm:flex-row sm:items-center">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-600 transition hover:border-[#5B4CE6] hover:text-[#5B4CE6] dark:border-zinc-700 dark:text-zinc-300">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-600 transition hover:border-[#5B4CE6] hover:text-indigo-600 dark:border-zinc-700 dark:text-zinc-300">
                     <Upload className="h-3.5 w-3.5" />
                     <span>
                       {progressFiles.length > 0
@@ -346,7 +346,7 @@ export const InternTaskDetailView = ({
                   <button
                     type="submit"
                     disabled={progressMutation.isPending}
-                    className="inline-flex items-center justify-center rounded-xl bg-[#5B4CE6] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#4B3CD6] disabled:opacity-50"
+                    className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
                   >
                     {progressMutation.isPending ? 'Saving...' : 'Save Progress'}
                   </button>
@@ -359,7 +359,7 @@ export const InternTaskDetailView = ({
           {!isCompleted && (
             <section
               ref={submitSectionRef}
-              className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B] sm:p-6"
+              className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215] sm:p-6"
             >
               <div className="mb-4">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">Submit Your Work</h2>
@@ -387,7 +387,7 @@ export const InternTaskDetailView = ({
                     value={submitForm.completionDescription}
                     onChange={(e) => setSubmitForm({ ...submitForm, completionDescription: e.target.value })}
                     placeholder="Briefly explain what you have completed..."
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                   />
                 </div>
 
@@ -400,7 +400,7 @@ export const InternTaskDetailView = ({
                     value={submitForm.githubUrl}
                     onChange={(e) => setSubmitForm({ ...submitForm, githubUrl: e.target.value })}
                     placeholder="Project link, GitHub link, or document link"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                   />
                 </div>
 
@@ -438,7 +438,7 @@ export const InternTaskDetailView = ({
           )}
 
           {/* 4. Previous Updates (Collapsible Progress History) */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215]">
             <button
               type="button"
               onClick={() => setShowPreviousUpdates((prev) => !prev)}
@@ -462,10 +462,10 @@ export const InternTaskDetailView = ({
                   progressUpdates.map((u) => (
                     <div
                       key={u._id}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs dark:border-zinc-800 dark:bg-[#181822]"
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs dark:border-zinc-800 dark:bg-[#18181B]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold tabular-nums text-[#5B4CE6] dark:text-indigo-300">
+                        <span className="font-bold tabular-nums text-indigo-600 dark:text-indigo-300">
                           {u.progressPercent}% complete
                         </span>
                         <span className="tabular-nums text-slate-500 dark:text-zinc-400">
@@ -502,7 +502,7 @@ export const InternTaskDetailView = ({
           </section>
 
           {/* 5. Submitted Work (Collapsible Submission History) */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215]">
             <button
               type="button"
               onClick={() => setShowSubmittedWork((prev) => !prev)}
@@ -528,7 +528,7 @@ export const InternTaskDetailView = ({
                   submissions.map((s) => (
                     <div
                       key={s._id}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs dark:border-zinc-800 dark:bg-[#181822]"
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs dark:border-zinc-800 dark:bg-[#18181B]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-slate-900 dark:text-white">
@@ -543,7 +543,7 @@ export const InternTaskDetailView = ({
                             href={s.githubUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[#5B4CE6] hover:underline dark:text-indigo-300"
+                            className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-300"
                           >
                             Attached Link <ExternalLink className="h-3 w-3" />
                           </a>
@@ -553,7 +553,7 @@ export const InternTaskDetailView = ({
                             href={s.liveUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[#5B4CE6] hover:underline dark:text-indigo-300"
+                            className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-300"
                           >
                             Live Link <ExternalLink className="h-3 w-3" />
                           </a>
@@ -586,7 +586,7 @@ export const InternTaskDetailView = ({
         {/* SIDE CONTENT – RIGHT COLUMN */}
         <div className="space-y-5">
           {/* 1. Task Information */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215]">
             <h2 className="mb-3.5 text-sm font-bold text-slate-900 dark:text-white">Task Information</h2>
             <dl className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
@@ -617,17 +617,17 @@ export const InternTaskDetailView = ({
           </section>
 
           {/* 2. Current Progress */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215]">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">Current Progress</h2>
-              <span className="text-lg font-bold tabular-nums text-[#5B4CE6] dark:text-indigo-300">
+              <span className="text-lg font-bold tabular-nums text-indigo-600 dark:text-indigo-300">
                 {progressPct}%
               </span>
             </div>
-            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#252533]">
+            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#27272A]">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
-                  isCompleted ? 'bg-emerald-500' : isChangesRequested ? 'bg-amber-500' : 'bg-[#5B4CE6]'
+                  isCompleted ? 'bg-emerald-500' : isChangesRequested ? 'bg-amber-500' : 'bg-indigo-600'
                 }`}
                 style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
               />
@@ -643,7 +643,7 @@ export const InternTaskDetailView = ({
           </section>
 
           {/* 3. Need Help? */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215]">
             <h2 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
               Need Help? ({task.comments?.length || 0})
             </h2>
@@ -655,7 +655,7 @@ export const InternTaskDetailView = ({
                 </p>
               ) : (
                 (task.comments || []).map((c, idx) => (
-                  <div key={idx} className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-[#181822]">
+                  <div key={idx} className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-[#18181B]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-800 dark:text-zinc-200">
                         {c.authorName}
@@ -685,7 +685,7 @@ export const InternTaskDetailView = ({
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Ask your mentor a question or explain a problem..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5B4CE6] focus:outline-none dark:border-[#272734] dark:bg-[#181822] dark:text-[#F1F5F9]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
               />
               <div className="flex items-center justify-between gap-2">
                 <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-400">
@@ -700,7 +700,7 @@ export const InternTaskDetailView = ({
                 <button
                   type="submit"
                   disabled={commentMutation.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B4CE6] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#4B3CD6] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
                 >
                   <MessageSquare className="h-3.5 w-3.5" /> Send Message
                 </button>
@@ -709,7 +709,7 @@ export const InternTaskDetailView = ({
           </section>
 
           {/* 4. Mentor Feedback */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#22222E] dark:bg-[#14141B]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-[#27272A] dark:bg-[#121215]">
             <h2 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Mentor Feedback</h2>
             {!latestFeedbackSubmission ? (
               <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
@@ -725,7 +725,7 @@ export const InternTaskDetailView = ({
                 </div>
                 <p className="text-slate-700 dark:text-zinc-300">{latestFeedbackSubmission.mentorFeedback}</p>
                 {latestFeedbackSubmission.improvementSuggestions && (
-                  <p className="rounded-lg bg-slate-50 p-2.5 text-slate-600 dark:bg-[#181822] dark:text-zinc-400">
+                  <p className="rounded-lg bg-slate-50 p-2.5 text-slate-600 dark:bg-[#18181B] dark:text-zinc-400">
                     <strong>Suggestions:</strong> {latestFeedbackSubmission.improvementSuggestions}
                   </p>
                 )}

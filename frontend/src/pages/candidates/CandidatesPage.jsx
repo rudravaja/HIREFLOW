@@ -242,14 +242,6 @@ export const CandidatesPage = () => {
         actions={
           canManage && (
             <>
-              <a
-                href="/careers"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
-              >
-                <Globe className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Careers Portal
-              </a>
               <button
                 type="button"
                 onClick={handleExportCsv}

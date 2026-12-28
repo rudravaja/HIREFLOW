@@ -78,6 +78,15 @@ export const CandidateDetailPage = () => {
   const nextStage = currentIdx >= 0 && currentIdx < STAGE_ORDER.length - 1 ? STAGE_ORDER[currentIdx + 1] : null;
 
   const handleViewResume = async () => {
+    // Open the tab synchronously inside the click handler so browsers do not block it after awaiting the request
+    const popup = window.open('', '_blank');
+    if (popup) {
+      popup.opener = null;
+      popup.document.title = candidate.resumeOriginalName || 'Loading Resume...';
+      popup.document.body.innerHTML =
+        '<p style="font-family:system-ui,sans-serif;padding:24px;color:#64748b;">Loading resume PDF...</p>';
+    }
+
     try {
       setResumeLoading(true);
       const res = await api.get(`/candidates/${candidate._id}/resume`, {
@@ -86,8 +95,14 @@ export const CandidateDetailPage = () => {
       const blobUrl = window.URL.createObjectURL(
         new Blob([res.data], { type: 'application/pdf' })
       );
-      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      if (popup && !popup.closed) {
+        popup.location.href = blobUrl;
+      } else {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      }
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000);
     } catch (err) {
+      if (popup && !popup.closed) popup.close();
       toast.error(getErrorMessage(err, 'Failed to load resume PDF'));
     } finally {
       setResumeLoading(false);

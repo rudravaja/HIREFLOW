@@ -47,6 +47,38 @@ const positionSchema = z.object({
   description: z.string().optional(),
 });
 
+const DURATION_OPTIONS = [
+  { value: '', label: 'Select duration (max 6 months)' },
+  { value: '1 Month', label: '1 Month' },
+  { value: '2 Months', label: '2 Months' },
+  { value: '3 Months', label: '3 Months' },
+  { value: '4 Months', label: '4 Months' },
+  { value: '5 Months', label: '5 Months' },
+  { value: '6 Months', label: '6 Months' },
+];
+
+const parseDurationMonths = (durationStr = '') => {
+  const match = String(durationStr).trim().match(/^(\d+)\s*(month|months|mo|m)?$/i);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return Number.isFinite(n) && n > 0 && n <= 6 ? n : null;
+};
+
+const addMonthsToYMD = (ymd, months) => {
+  if (!ymd || !months) return '';
+  const [y, m, d] = String(ymd).split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const dt = new Date(y, m - 1, d);
+  dt.setMonth(dt.getMonth() + months);
+  if (dt.getDate() !== d) {
+    dt.setDate(0);
+  }
+  const yyyy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
+
 export const InternshipsPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -388,13 +420,68 @@ export const InternshipsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Duration (Max 6 Months)
+              </label>
+              <Select
+                value={internForm.watch('duration') || ''}
+                onChange={(v) => {
+                  internForm.setValue('duration', v, { shouldValidate: true, shouldDirty: true });
+                  const months = parseDurationMonths(v);
+                  const start = internForm.getValues('startDate');
+                  if (start && months) {
+                    const computedEnd = addMonthsToYMD(start, months);
+                    if (computedEnd) {
+                      internForm.setValue('endDate', computedEnd, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }
+                  }
+                }}
+                options={DURATION_OPTIONS}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Monthly Stipend (optional)
+              </label>
+              <input
+                type="number"
+                {...internForm.register('stipend')}
+                placeholder="15000"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Start Date *
               </label>
               <DatePicker
                 value={internForm.watch('startDate') || ''}
-                onChange={(v) =>
-                  internForm.setValue('startDate', v, { shouldValidate: true, shouldDirty: true })
-                }
+                onChange={(v) => {
+                  internForm.setValue('startDate', v, { shouldValidate: true, shouldDirty: true });
+                  const months = parseDurationMonths(internForm.getValues('duration'));
+                  if (v && months) {
+                    const computedEnd = addMonthsToYMD(v, months);
+                    if (computedEnd) {
+                      internForm.setValue('endDate', computedEnd, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }
+                  } else if (v) {
+                    const currentEnd = internForm.getValues('endDate');
+                    const maxEnd = addMonthsToYMD(v, 6);
+                    if (currentEnd && maxEnd && currentEnd > maxEnd) {
+                      internForm.setValue('endDate', maxEnd, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }
+                  }
+                }}
                 minDate={getTodayYMD()}
                 placeholder="Select start date"
               />
@@ -410,30 +497,12 @@ export const InternshipsPage = () => {
                   internForm.setValue('endDate', v, { shouldValidate: true, shouldDirty: true })
                 }
                 minDate={internForm.watch('startDate') || getTodayYMD()}
+                maxDate={
+                  internForm.watch('startDate')
+                    ? addMonthsToYMD(internForm.watch('startDate'), 6)
+                    : undefined
+                }
                 placeholder="Select end date"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Duration
-              </label>
-              <input
-                {...internForm.register('duration')}
-                placeholder="e.g. 3 Months"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Monthly Stipend (optional)
-              </label>
-              <input
-                type="number"
-                {...internForm.register('stipend')}
-                placeholder="15000"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>
 

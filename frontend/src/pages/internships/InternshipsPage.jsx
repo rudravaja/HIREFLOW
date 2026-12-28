@@ -14,6 +14,7 @@ import {
   XCircle,
   Briefcase,
   Eye,
+  Trash2,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -24,6 +25,7 @@ import { SearchBar } from '../../components/common/SearchBar';
 import { FilterDropdown } from '../../components/common/FilterDropdown';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
+import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 import { Select } from '../../components/common/Select';
 
@@ -93,6 +95,7 @@ export const InternshipsPage = () => {
 
   const [createOpen, setCreateOpen] = useState(Boolean(searchParams.get('createFor')));
   const [posModalOpen, setPosModalOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['departments-active'],
@@ -154,9 +157,25 @@ export const InternshipsPage = () => {
     onSuccess: () => {
       toast.success('Internship record created');
       queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setCreateOpen(false);
       internForm.reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const removeInternMutation = useMutation({
+    mutationFn: (id) => api.delete(`/internships/${id}`),
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || 'Intern removed and user account deactivated');
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
+      setRemoveTarget(null);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -231,16 +250,25 @@ export const InternshipsPage = () => {
       key: 'actions',
       label: 'Actions',
       render: (row) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/internships/${row._id}`);
-          }}
-          className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:bg-[#818CF8]/15 dark:hover:text-[#818CF8]"
-        >
-          <Eye className="h-3.5 w-3.5" /> Manage
-        </button>
+        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => navigate(`/internships/${row._id}`)}
+            className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:bg-[#818CF8]/15 dark:hover:text-[#818CF8]"
+          >
+            <Eye className="h-3.5 w-3.5" /> Manage
+          </button>
+          {isAdmin && row.status !== 'Discontinued' && (
+            <button
+              type="button"
+              onClick={() => setRemoveTarget(row)}
+              className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-rose-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FB7185]"
+              title="Remove Intern & Deactivate Login"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       ),
     },
   ];
@@ -396,6 +424,11 @@ export const InternshipsPage = () => {
                   ...filteredPositions.map((p) => ({ value: p._id, label: p.title })),
                 ]}
               />
+              {selectedDept && filteredPositions.length === 0 && (
+                <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                  No positions found for this department. Add one under Manage Positions.
+                </p>
+              )}
             </div>
 
             <div>
@@ -448,6 +481,8 @@ export const InternshipsPage = () => {
               </label>
               <input
                 type="number"
+                min={1000}
+                step={1000}
                 {...internForm.register('stipend')}
                 placeholder="15000"
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
@@ -601,6 +636,16 @@ export const InternshipsPage = () => {
           ))}
         </div>
       </FormModal>
+
+      <ConfirmationDialog
+        open={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => removeInternMutation.mutate(removeTarget._id)}
+        loading={removeInternMutation.isPending}
+        title="Remove Intern"
+        message={`Remove ${removeTarget?.candidateId?.fullName || removeTarget?.internshipCode} from Intern Management? Their linked login account will be deactivated (Inactive) while preserving all historical tasks, submissions, and reports.`}
+        confirmText="Remove Intern"
+      />
     </div>
   );
 };

@@ -206,6 +206,7 @@ export const createCandidate = asyncHandler(async (req, res) => {
   const duplicate = await Candidate.findOne({
     email: payload.email,
     jobId: payload.jobId,
+    isArchived: false,
   });
   if (duplicate) {
     throw new AppError(

@@ -6,6 +6,7 @@ import { InternshipPosition } from '../models/InternshipPosition.js';
 import { Candidate } from '../models/Candidate.js';
 import { Employee } from '../models/Employee.js';
 import { User } from '../models/User.js';
+import { LoginOtp } from '../models/LoginOtp.js';
 import { Onboarding, DEFAULT_ONBOARDING_CHECKLIST } from '../models/Onboarding.js';
 import { getNextCode } from '../models/Counter.js';
 import { env } from '../config/env.js';
@@ -21,6 +22,57 @@ import {
   buildFullTimeOfferEmail,
   buildMentorAssignmentEmail,
 } from '../services/emailService.js';
+
+const resolveLinkedInternUser = async (internship) => {
+  if (internship.internUserId) {
+    const linked = await User.findById(internship.internUserId);
+    if (linked) return linked;
+  }
+  const cand = internship.candidateId?.email
+    ? internship.candidateId
+    : await Candidate.findById(internship.candidateId).select('email').lean();
+  if (cand?.email) {
+    const byEmail = await User.findOne({ email: cand.email.toLowerCase(), role: 'intern' });
+    if (byEmail) {
+      if (!internship.internUserId) {
+        await Internship.updateOne({ _id: internship._id }, { $set: { internUserId: byEmail._id } });
+      }
+      return byEmail;
+    }
+  }
+  return null;
+};
+
+const deactivateLinkedInternUser = async (internship) => {
+  const user = await resolveLinkedInternUser(internship);
+  if (!user || user.role !== 'intern') {
+    return { userDeactivated: false, internUserId: user?._id || null };
+  }
+
+  const hasOtherActiveInternship = await Internship.exists({
+    _id: { $ne: internship._id },
+    internUserId: user._id,
+    status: { $in: ['Upcoming', 'Active', 'On Leave'] },
+  });
+
+  if (hasOtherActiveInternship) {
+    return { userDeactivated: false, internUserId: user._id };
+  }
+
+  let changed = false;
+  if (user.isActive) {
+    user.isActive = false;
+    await user.save();
+    changed = true;
+  }
+
+  await LoginOtp.updateMany(
+    { userId: user._id, consumed: false },
+    { $set: { consumed: true } }
+  );
+
+  return { userDeactivated: changed, internUserId: user._id };
+};
 
 export const listInternshipPositions = asyncHandler(async (req, res) => {
   const { departmentId, isActive } = req.query;
@@ -75,7 +127,11 @@ export const listInternships = asyncHandler(async (req, res) => {
   if (departmentId) filter.departmentId = departmentId;
   if (positionId) filter.positionId = positionId;
   if (mentorId) filter.mentorId = mentorId;
-  if (status) filter.status = status;
+  if (status) {
+    filter.status = status;
+  } else {
+    filter.status = { $ne: 'Discontinued' };
+  }
 
   if (dateFrom || dateTo) {
     filter.startDate = {};
@@ -125,11 +181,14 @@ export const listInternships = asyncHandler(async (req, res) => {
   });
 
   const summary = {
-    total: counts.reduce((acc, c) => acc + c.count, 0),
+    total: counts
+      .filter((c) => c._id !== 'Discontinued')
+      .reduce((acc, c) => acc + c.count, 0),
     Active: 0,
     Upcoming: 0,
     Completed: 0,
     Terminated: 0,
+    Discontinued: 0,
     pendingCompletionReviews,
   };
   counts.forEach((c) => {
@@ -329,6 +388,15 @@ export const updateInternship = asyncHandler(async (req, res) => {
     .populate('mentorId', 'name email')
     .lean();
 
+  if (['Terminated', 'Discontinued'].includes(updated.status)) {
+    await deactivateLinkedInternUser(updated);
+  } else if (['Active', 'Upcoming'].includes(updated.status) && updated.internUserId) {
+    await User.updateOne(
+      { _id: updated.internUserId, role: 'intern', isActive: false },
+      { $set: { isActive: true } }
+    );
+  }
+
   const oldMentor = existing.mentorId ? String(existing.mentorId) : '';
   const newMentor = updated.mentorId?._id ? String(updated.mentorId._id) : '';
   if (newMentor && newMentor !== oldMentor && updated.mentorId?.email) {
@@ -458,6 +526,10 @@ export const handleInternshipCompletion = asyncHandler(async (req, res) => {
 
   await internship.save();
 
+  if (action === 'terminate') {
+    await deactivateLinkedInternUser(internship);
+  }
+
   const actionMap = {
     complete: 'INTERNSHIP_COMPLETED',
     extend: 'INTERNSHIP_EXTENDED',
@@ -485,13 +557,15 @@ export const handleInternshipCompletion = asyncHandler(async (req, res) => {
     endDate: internship.endDate,
     remarks,
   });
-  await sendEmail({
+  void sendEmail({
     to: internship.candidateId?.email,
     ...candUpdateEmail,
     eventType: `INTERNSHIP_${action.toUpperCase()}_CANDIDATE`,
     entityType: 'Internship',
     entityId: internship._id,
     dedupeKey: `internship_${action}_cand:${internship._id}:${endTs}`,
+  }).catch((err) => {
+    console.error('Background internship update candidate email error:', err.message);
   });
 
   if (internship.mentorId?.email) {
@@ -506,19 +580,73 @@ export const handleInternshipCompletion = asyncHandler(async (req, res) => {
       remarks,
       terminationReason,
     });
-    await sendEmail({
+    void sendEmail({
       to: internship.mentorId.email,
       ...mentorUpdateEmail,
       eventType: `INTERNSHIP_${action.toUpperCase()}_SUPERVISOR`,
       entityType: 'Internship',
       entityId: internship._id,
       dedupeKey: `internship_${action}_mentor:${internship._id}:${endTs}`,
+    }).catch((err) => {
+      console.error('Background internship update mentor email error:', err.message);
     });
   }
 
   return sendSuccess(res, {
     message: `Internship ${action === 'complete' ? 'marked completed' : action === 'extend' ? 'extended' : 'terminated'}`,
     data: internship,
+  });
+});
+
+export const removeInternship = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid internship ID', 400);
+  }
+
+  const internship = await Internship.findById(id).populate('candidateId', 'fullName email');
+  if (!internship) {
+    throw new AppError('Internship record not found', 404);
+  }
+
+  const oldStatus = internship.status;
+  internship.status = 'Discontinued';
+  internship.completionReview = {
+    approved: true,
+    approvedBy: req.user._id,
+    approvedAt: new Date(),
+    remarks: req.body?.reason || 'Removed from Intern Management',
+    outcome: 'terminated',
+    terminationReason: req.body?.reason || 'Removed from Intern Management',
+  };
+  await internship.save();
+
+  const { userDeactivated, internUserId } = await deactivateLinkedInternUser(internship);
+
+  await recordActivity({
+    actor: req.user,
+    action: 'INTERNSHIP_REMOVED',
+    entityType: 'Internship',
+    entityId: internship._id,
+    oldValue: { status: oldStatus },
+    newValue: {
+      status: internship.status,
+      internName: internship.candidateId?.fullName,
+      internUserId,
+      userDeactivated,
+    },
+  });
+
+  return sendSuccess(res, {
+    message: userDeactivated
+      ? 'Intern removed and linked user account deactivated'
+      : 'Intern removed from active internships',
+    data: {
+      internshipId: internship._id,
+      status: internship.status,
+      internUserId,
+      userDeactivated,
+    },
   });
 });
 
@@ -597,6 +725,10 @@ export const convertInternToEmployee = asyncHandler(async (req, res) => {
       await internship.save({ session });
     } else {
       await internship.save();
+
+  if (action === 'terminate') {
+    await deactivateLinkedInternUser(internship);
+  }
     }
 
     await recordActivity(

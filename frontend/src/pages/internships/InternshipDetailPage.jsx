@@ -100,6 +100,9 @@ export const InternshipDetailPage = () => {
       setActionModal(null);
       queryClient.invalidateQueries({ queryKey: ['internship-detail', id] });
       queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -447,9 +450,9 @@ export const InternshipDetailPage = () => {
               type="button"
               onClick={() => completionMutation.mutate()}
               disabled={completionMutation.isPending}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              Confirm
+              {completionMutation.isPending ? 'Processing...' : 'Confirm'}
             </button>
           </div>
         </div>

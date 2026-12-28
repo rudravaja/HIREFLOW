@@ -143,7 +143,7 @@ export const getAdminOverview = asyncHandler(async (req, res) => {
   const [internships, tasks, dailyLogs, submissions, mentors, settings] = await Promise.all([
     Internship.find()
       .populate('candidateId', 'fullName email phone candidateCode')
-      .populate('internUserId', 'name email avatarUrl')
+      .populate('internUserId', 'name email avatarUrl isActive')
       .populate('mentorId', 'name email designation avatarUrl')
       .populate('departmentId', 'name code')
       .populate('positionId', 'title')
@@ -240,7 +240,7 @@ export const getAdminOverview = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     data: {
       kpis: {
-        totalInterns: internships.length,
+        totalInterns: internships.filter((i) => i.status !== 'Discontinued').length,
         activeInterns: internships.filter((i) => i.status === 'Active').length,
         upcomingInterns: internships.filter((i) => i.status === 'Upcoming').length,
         completedInternships: internships.filter((i) => i.status === 'Completed').length,
@@ -248,7 +248,7 @@ export const getAdminOverview = asyncHandler(async (req, res) => {
           (i) => i.status === 'Converted to Full-Time' || i.completionReview?.outcome === 'convert'
         ).length,
         totalMentors: mentors.filter((m) => m.role === 'mentor').length || mentors.length,
-        unassignedInterns: internships.filter((i) => !i.mentorId).length,
+        unassignedInterns: internships.filter((i) => i.status !== 'Discontinued' && !i.mentorId).length,
         activeTasks: activeTasksCount,
         pendingReviews: pendingReviewsCount,
         overdueTasks: overdueTasksCount,

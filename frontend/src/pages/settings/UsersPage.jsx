@@ -4,10 +4,24 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, Edit2, Trash2, Eye, EyeOff, KeyRound, Copy, Check, RefreshCw } from 'lucide-react';
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Copy,
+  Check,
+  RefreshCw,
+  Users as UsersIcon,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
+import { DashboardCard } from '../../components/common/DashboardCard';
 import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FormModal } from '../../components/common/FormModal';
@@ -53,6 +67,7 @@ export const UsersPage = () => {
   const { data: usersRes, isLoading } = useQuery({
     queryKey: ['users', { page }],
     queryFn: async () => (await api.get(`/users?page=${page}&limit=20`)).data,
+    staleTime: 0,
   });
 
   const {
@@ -95,6 +110,10 @@ export const UsersPage = () => {
     onSuccess: (result) => {
       toast.success(result.isEdit ? 'User updated' : 'User created');
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['internship-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
       queryClient.invalidateQueries({ queryKey: ['assignable-interviewers'] });
       queryClient.invalidateQueries({ queryKey: ['assignable-recruiters'] });
@@ -145,9 +164,13 @@ export const UsersPage = () => {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/users/${id}`),
-    onSuccess: () => {
-      toast.success('User deleted');
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || 'User deleted');
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['internship-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
       queryClient.invalidateQueries({ queryKey: ['assignable-interviewers'] });
       queryClient.invalidateQueries({ queryKey: ['assignable-recruiters'] });
@@ -250,6 +273,12 @@ export const UsersPage = () => {
     },
   ];
 
+  const userSummary = usersRes?.meta?.summary || {
+    totalUsers: usersRes?.meta?.total || 0,
+    activeUsers: (usersRes?.data || []).filter((u) => u.isActive).length,
+    inactiveUsers: (usersRes?.data || []).filter((u) => !u.isActive).length,
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -278,6 +307,27 @@ export const UsersPage = () => {
           </button>
         }
       />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <DashboardCard
+          title="Total Users"
+          value={userSummary.totalUsers ?? 0}
+          icon={UsersIcon}
+          accentColor="indigo"
+        />
+        <DashboardCard
+          title="Active Users"
+          value={userSummary.activeUsers ?? 0}
+          icon={UserCheck}
+          accentColor="emerald"
+        />
+        <DashboardCard
+          title="Inactive Users"
+          value={userSummary.inactiveUsers ?? 0}
+          icon={UserX}
+          accentColor="rose"
+        />
+      </div>
 
       <DataTable
         columns={columns}
@@ -565,9 +615,13 @@ export const UsersPage = () => {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => deleteMutation.mutate(deleteTarget._id)}
         loading={deleteMutation.isPending}
-        title="Delete User Account"
-        message={`Permanently delete ${deleteTarget?.name} (${deleteTarget?.email})? This action will be recorded in Activity Logs.`}
-        confirmText="Delete User"
+        title={deleteTarget?.role === 'intern' ? 'Deactivate Intern User' : 'Delete User Account'}
+        message={
+          deleteTarget?.role === 'intern'
+            ? `Deactivate ${deleteTarget?.name} (${deleteTarget?.email})? Their login will be disabled and any active internship will be discontinued while preserving all historical tasks and reports.`
+            : `Permanently delete ${deleteTarget?.name} (${deleteTarget?.email})? If this account has historical records, it will be deactivated safely instead.`
+        }
+        confirmText={deleteTarget?.role === 'intern' ? 'Deactivate' : 'Delete User'}
       />
     </div>
   );

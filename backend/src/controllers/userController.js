@@ -1,6 +1,13 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
+import { Internship } from '../models/Internship.js';
+import { InternTask } from '../models/InternTask.js';
+import { DailyWorkLog } from '../models/DailyWorkLog.js';
+import { TaskSubmission } from '../models/TaskSubmission.js';
+import { InternEvaluation } from '../models/InternEvaluation.js';
+import { Employee } from '../models/Employee.js';
+import { LoginOtp } from '../models/LoginOtp.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -23,7 +30,7 @@ export const listUsers = asyncHandler(async (req, res) => {
   const limitNum = Math.min(100, Math.max(1, Number(limit)));
   const skip = (pageNum - 1) * limitNum;
 
-  const [users, total] = await Promise.all([
+  const [users, total, totalUsers, activeUsers, inactiveUsers] = await Promise.all([
     User.find(filter)
       .select('-passwordHash')
       .populate('departmentId', 'name code')
@@ -32,6 +39,9 @@ export const listUsers = asyncHandler(async (req, res) => {
       .limit(limitNum)
       .lean(),
     User.countDocuments(filter),
+    User.countDocuments({}),
+    User.countDocuments({ isActive: true }),
+    User.countDocuments({ isActive: false }),
   ]);
 
   return sendSuccess(res, {
@@ -41,6 +51,11 @@ export const listUsers = asyncHandler(async (req, res) => {
       page: pageNum,
       limit: limitNum,
       totalPages: Math.ceil(total / limitNum),
+      summary: {
+        totalUsers,
+        activeUsers,
+        inactiveUsers,
+      },
     },
   });
 });
@@ -140,6 +155,28 @@ export const updateUser = asyncHandler(async (req, res) => {
     .populate('departmentId', 'name code')
     .lean();
 
+  if (existing.isActive && updated.isActive === false) {
+    await LoginOtp.updateMany(
+      { userId: updated._id, consumed: false },
+      { $set: { consumed: true } }
+    );
+    if (updated.role === 'intern') {
+      await Internship.updateMany(
+        {
+          internUserId: updated._id,
+          status: { $in: ['Upcoming', 'Active', 'On Leave'] },
+        },
+        {
+          $set: {
+            status: 'Discontinued',
+            'completionReview.outcome': 'terminated',
+            'completionReview.terminationReason': 'User account deactivated from User Management',
+          },
+        }
+      );
+    }
+  }
+
   await recordActivity({
     actor: req.user,
     action: 'USER_UPDATED',
@@ -222,6 +259,74 @@ export const deleteUser = asyncHandler(async (req, res) => {
     throw new AppError('User not found', 404);
   }
 
+  const [hasInternships, hasTasks, hasLogs, hasSubmissions, hasEvaluations, hasEmployees] =
+    await Promise.all([
+      Internship.exists({ $or: [{ internUserId: id }, { mentorId: id }] }),
+      InternTask.exists({ $or: [{ internUserId: id }, { mentorId: id }] }),
+      DailyWorkLog.exists({ internId: id }),
+      TaskSubmission.exists({ $or: [{ internId: id }, { reviewedBy: id }] }),
+      InternEvaluation.exists({ $or: [{ internId: id }, { mentorId: id }] }),
+      Employee.exists({ reportingManagerId: id }),
+    ]);
+
+  const hasLinkedRecords = Boolean(
+    existing.role === 'intern' ||
+      hasInternships ||
+      hasTasks ||
+      hasLogs ||
+      hasSubmissions ||
+      hasEvaluations ||
+      hasEmployees
+  );
+
+  if (hasLinkedRecords) {
+    existing.isActive = false;
+    await existing.save();
+
+    await LoginOtp.updateMany(
+      { userId: existing._id, consumed: false },
+      { $set: { consumed: true } }
+    );
+
+    if (existing.role === 'intern') {
+      await Internship.updateMany(
+        {
+          internUserId: existing._id,
+          status: { $in: ['Upcoming', 'Active', 'On Leave'] },
+        },
+        {
+          $set: {
+            status: 'Discontinued',
+            'completionReview.approved': true,
+            'completionReview.approvedBy': req.user._id,
+            'completionReview.approvedAt': new Date(),
+            'completionReview.outcome': 'terminated',
+            'completionReview.terminationReason': 'User account deactivated from User Management',
+          },
+        }
+      );
+    }
+
+    await recordActivity({
+      actor: req.user,
+      action: 'USER_DEACTIVATED',
+      entityType: 'User',
+      entityId: existing._id,
+      oldValue: { isActive: true },
+      newValue: {
+        name: existing.name,
+        email: existing.email,
+        role: existing.role,
+        isActive: false,
+      },
+    });
+
+    return sendSuccess(res, {
+      message: 'User account deactivated and linked historical records preserved',
+      data: { _id: id, deactivated: true },
+    });
+  }
+
   if (existing.avatarPublicId) {
     await deleteAvatarFile(existing.avatarPublicId);
   }
@@ -242,6 +347,6 @@ export const deleteUser = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'User deleted successfully',
-    data: { _id: id },
+    data: { _id: id, deactivated: false },
   });
 });

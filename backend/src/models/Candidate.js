@@ -170,8 +170,11 @@ const candidateSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent duplicate applications for the same job using normalized email + jobId
-candidateSchema.index({ email: 1, jobId: 1 }, { unique: true });
+// Prevent duplicate active applications for the same job using normalized email + jobId
+candidateSchema.index(
+  { email: 1, jobId: 1 },
+  { unique: true, partialFilterExpression: { isArchived: false } }
+);
 candidateSchema.index({ stage: 1, departmentId: 1, isArchived: 1 });
 candidateSchema.index({ source: 1, isArchived: 1, appliedAt: -1 });
 

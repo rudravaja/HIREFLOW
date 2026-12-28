@@ -20,6 +20,7 @@ import {
   Plus,
   Copy,
   Check,
+  Trash2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -40,6 +41,7 @@ import { DashboardCard } from '../../components/common/DashboardCard';
 import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Select } from '../../components/common/Select';
+import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
@@ -84,6 +86,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
   // Mentor assignment modal state
   const [assignTarget, setAssignTarget] = useState(null);
   const [selectedMentorId, setSelectedMentorId] = useState('');
+  const [removeTarget, setRemoveTarget] = useState(null);
 
   // Add Intern modal state
   const [addInternOpen, setAddInternOpen] = useState(false);
@@ -140,6 +143,20 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
       queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
       queryClient.invalidateQueries({ queryKey: ['mentor-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['intern-dashboard'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: (id) => api.delete(`/intern-portal/interns/${id}`),
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || 'Intern removed and user account deactivated');
+      setRemoveTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
+      queryClient.invalidateQueries({ queryKey: ['internships'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['mentor-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -321,6 +338,16 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
           >
             <Eye className="h-3.5 w-3.5" /> Profile
           </button>
+          {row.status !== 'Discontinued' && (
+            <button
+              type="button"
+              onClick={() => setRemoveTarget(row)}
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-rose-400"
+              title="Remove Intern & Deactivate Login"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -723,6 +750,16 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
           </div>
         </div>
       )}
+
+      <ConfirmationDialog
+        open={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => removeMutation.mutate(removeTarget._id)}
+        loading={removeMutation.isPending}
+        title="Remove Intern"
+        message={`Remove ${removeTarget?.candidateId?.fullName || removeTarget?.internshipCode} from active internships? Their linked login account will be deactivated (Inactive) while preserving all historical tasks, submissions, and reports.`}
+        confirmText="Remove Intern"
+      />
     </div>
   );
 };

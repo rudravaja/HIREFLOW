@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Download, Edit2, Trash2, Archive, Eye, Globe } from 'lucide-react';
+import { Plus, Download, Edit2, Trash2, Archive, Eye } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -77,12 +77,24 @@ export const CandidatesPage = () => {
   const archiveMutation = useMutation({
     mutationFn: ({ id, permanent }) =>
       api.delete(`/candidates/${id}${permanent ? '?permanent=true' : ''}`),
-    onSuccess: () => {
-      toast.success('Candidate updated');
+    onSuccess: (res) => {
+      toast.success(res?.data?.message || 'Candidate updated');
       queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setConfirmTarget(null);
     },
-    onError: (err) => toast.error(getErrorMessage(err)),
+    onError: (err, variables) => {
+      const msg = getErrorMessage(err);
+      if (variables?.permanent && err?.response?.status === 400 && /archive instead/i.test(msg)) {
+        toast.info('This candidate has internship/employee history — you can archive them instead.');
+        setConfirmTarget((prev) =>
+          prev ? { ...prev, permanent: false, archiveFallback: true } : null
+        );
+        return;
+      }
+      toast.error(msg);
+      setConfirmTarget(null);
+    },
   });
 
   const handleExportCsv = async () => {
@@ -379,10 +391,18 @@ export const CandidatesPage = () => {
           })
         }
         loading={archiveMutation.isPending}
-        title={confirmTarget?.permanent ? 'Delete Candidate Permanently' : 'Archive Candidate'}
+        title={
+          confirmTarget?.permanent
+            ? 'Delete Candidate Permanently'
+            : confirmTarget?.archiveFallback
+            ? 'Archive Candidate Instead'
+            : 'Archive Candidate'
+        }
         message={
           confirmTarget?.permanent
             ? `Permanently delete ${confirmTarget?.candidate?.fullName}? This cannot be undone.`
+            : confirmTarget?.archiveFallback
+            ? `${confirmTarget?.candidate?.fullName} has internship or employee history and cannot be permanently deleted. Archive them instead? (You can restore archived candidates later.)`
             : `Archive ${confirmTarget?.candidate?.fullName}? You can restore archived candidates later.`
         }
         confirmText={confirmTarget?.permanent ? 'Delete Permanently' : 'Archive'}

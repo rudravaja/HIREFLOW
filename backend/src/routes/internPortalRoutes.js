@@ -3,7 +3,7 @@ import { authenticate, authorize, requirePortal } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { uploadAttachments } from '../middleware/upload.js';
 import { assignMentorSchema, createInternshipSchema } from '../validators/internshipValidator.js';
-import { createInternship } from '../controllers/internshipController.js';
+import { createInternship, removeInternship } from '../controllers/internshipController.js';
 import {
   createTaskSchema,
   updateTaskSchema,
@@ -57,6 +57,7 @@ router.get('/intern/dashboard', authorize('intern'), getInternDashboard);
 // Guide Intern Creation & Activity
 router.get('/form-options', authorize('guide'), getPortalFormOptions);
 router.post('/interns', authorize('guide'), validate(createInternshipSchema), createInternship);
+router.delete('/interns/:id', authorize('guide'), removeInternship);
 router.get('/activity', authorize('guide'), getPortalActivity);
 
 // Mentor Management & Assignment

@@ -8,6 +8,7 @@ import {
   addInternshipReview,
   handleInternshipCompletion,
   convertInternToEmployee,
+  removeInternship,
 } from '../controllers/internshipController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -30,5 +31,6 @@ router.post('/:id/progress-notes', authorize('admin'), addInternshipProgressNote
 router.post('/:id/reviews', authorize('admin'), addInternshipReview);
 router.post('/:id/completion', authorize('admin'), validate(completeInternshipActionSchema), handleInternshipCompletion);
 router.post('/:id/convert', authorize('admin'), validate(convertInternSchema), convertInternToEmployee);
+router.delete('/:id', authorize('admin'), removeInternship);
 
 export default router;

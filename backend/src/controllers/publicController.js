@@ -109,7 +109,7 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
 
   const [verification, duplicate] = await Promise.all([
     EmailVerification.findOne({ email }).lean(),
-    Candidate.findOne({ email, jobId: job._id }).select('_id').lean(),
+    Candidate.findOne({ email, jobId: job._id, isArchived: false }).select('_id').lean(),
   ]);
 
   if (!verification || verification.status !== 'verified') {

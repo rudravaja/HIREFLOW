@@ -189,9 +189,27 @@ export const ProfilePage = () => {
               Full Name
             </label>
             <input
-              {...profileForm.register('name', { required: 'Full name is required', minLength: 2 })}
+              {...profileForm.register('name', {
+                required: 'Full name is required',
+                minLength: { value: 2, message: 'Full name must be at least 2 characters' },
+                pattern: {
+                  value: /^[A-Za-z\s]+$/,
+                  message: 'Only alphabets and spaces are allowed',
+                },
+                onChange: (e) => {
+                  const cleaned = e.target.value.replace(/[^A-Za-z\s]/g, '');
+                  if (cleaned !== e.target.value) {
+                    e.target.value = cleaned;
+                  }
+                },
+              })}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
             />
+            {profileForm.formState.errors.name && (
+              <p className="mt-1 text-xs text-rose-500">
+                {profileForm.formState.errors.name.message}
+              </p>
+            )}
           </div>
 
           {(isIntern || isMentorOrGuide) && (

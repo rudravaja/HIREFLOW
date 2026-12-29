@@ -27,6 +27,12 @@ const userSchema = new mongoose.Schema(
       default: 'recruiter',
       index: true,
     },
+    roles: {
+      type: [String],
+      enum: ['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'],
+      default: undefined,
+      index: true,
+    },
     departmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Department',
@@ -52,9 +58,22 @@ const userSchema = new mongoose.Schema(
     },
     accountStatus: {
       type: String,
-      enum: ['ACTIVE', 'PASSWORD_CHANGE_REQUIRED', 'INACTIVE'],
+      enum: ['ACTIVE', 'PENDING_ACTIVATION', 'PASSWORD_CHANGE_REQUIRED', 'INACTIVE'],
       default: 'ACTIVE',
       index: true,
+    },
+    activationTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    activationTokenExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    invitationSentAt: {
+      type: Date,
+      default: null,
     },
     mustChangePassword: {
       type: Boolean,

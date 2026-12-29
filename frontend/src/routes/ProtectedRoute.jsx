@@ -21,7 +21,8 @@ export const ProtectedRoute = ({ allowedRoles }) => {
     return <Navigate to="/admin/login" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  const userRoles = Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : [user.role];
+  if (allowedRoles && !userRoles.some((r) => allowedRoles.includes(r))) {
     return <Navigate to="/admin/login" replace />;
   }
 

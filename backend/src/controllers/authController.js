@@ -14,6 +14,7 @@ import {
   setAuthCookies,
   clearAuthCookies,
   getCookieNames,
+  getUserRoles,
   normalizePortal,
   resolveRequestPortal,
   resolveRequestPortalRole,
@@ -63,6 +64,7 @@ const buildSafeUser = (user, portal = 'main') => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  roles: getUserRoles(user),
   portal,
   departmentId: user.departmentId,
   designation: user.designation,
@@ -160,6 +162,13 @@ export const login = asyncHandler(async (req, res) => {
     throw new AppError('Your account is deactivated. Please contact an administrator.', 403);
   }
 
+  if (user.accountStatus === 'PENDING_ACTIVATION') {
+    throw new AppError(
+      'Your account is pending activation. Please click the Set Password link sent to your email first.',
+      403
+    );
+  }
+
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
     throw new AppError('Invalid email or password', 401);
@@ -177,14 +186,15 @@ export const login = asyncHandler(async (req, res) => {
   }
 
   const targetPortal = portalRole ? 'intern_portal' : portal || 'main';
+  const userRoles = getUserRoles(user);
 
   if (targetPortal === 'main') {
-    if (!MAIN_PORTAL_ROLES.includes(user.role)) {
+    if (!userRoles.some((r) => MAIN_PORTAL_ROLES.includes(r))) {
       throw new AppError('Invalid email or password', 401);
     }
   } else if (targetPortal === 'intern_portal') {
     const allowed = portalRole ? INTERN_PORTAL_ROLE_MAP[portalRole] || [] : [];
-    if (!allowed.includes(user.role)) {
+    if (!userRoles.some((r) => allowed.includes(r))) {
       throw new AppError(
         'This account does not have access to the selected Intern Management login. Please use the correct login page.',
         403
@@ -194,7 +204,7 @@ export const login = asyncHandler(async (req, res) => {
 
   // Clear any previous session cookie for this portal/role so OTP verification cannot be bypassed
   // by reusing an old session cookie when starting a fresh login.
-  clearAuthCookies(res, targetPortal, targetPortal === 'intern_portal' ? user.role : null);
+  clearAuthCookies(res, targetPortal, targetPortal === 'intern_portal' ? portalRole || user.role : null);
 
   const otpChallenge = await issueLoginOtpForUser(user, targetPortal);
 
@@ -275,18 +285,26 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
   await record.save();
 
   const sessionPortal = record.portal || 'main';
-  if (sessionPortal === 'main' && !MAIN_PORTAL_ROLES.includes(user.role)) {
+  const userRoles = getUserRoles(user);
+  if (sessionPortal === 'main' && !userRoles.some((r) => MAIN_PORTAL_ROLES.includes(r))) {
     throw new AppError('This account does not have access to the Main Admin Portal.', 403);
   }
-  if (sessionPortal === 'intern_portal' && !['guide', 'mentor', 'intern'].includes(user.role)) {
+  if (sessionPortal === 'intern_portal' && !userRoles.some((r) => ['guide', 'mentor', 'intern'].includes(r))) {
     throw new AppError('This account does not have access to the Intern Management Portal.', 403);
   }
+
+  const cookieRole =
+    sessionPortal === 'intern_portal'
+      ? resolveRequestPortalRole(req) ||
+        userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
+        user.role
+      : null;
 
   user.lastLoginAt = new Date();
   await user.save();
 
   const tokens = generateTokens(user, sessionPortal);
-  setAuthCookies(res, tokens, sessionPortal, sessionPortal === 'intern_portal' ? user.role : null);
+  setAuthCookies(res, tokens, sessionPortal, cookieRole);
 
   await recordActivity({
     actor: user,
@@ -385,6 +403,7 @@ const buildUserProfilePayload = async (userId, fallbackPortal = 'main') => {
   if (!user) return null;
 
   user.portal = fallbackPortal;
+  user.roles = getUserRoles(user);
 
   if (user.role === 'intern') {
     const internship = await Internship.findOne({ internUserId: user._id })
@@ -736,5 +755,72 @@ export const resetForgotPassword = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Password reset successfully. You can now sign in with your new password.',
+  });
+});
+
+export const verifyActivationToken = asyncHandler(async (req, res) => {
+  const token = String(req.query?.token || '').trim();
+  if (!token || token.length < 32) {
+    throw new AppError('Invalid or missing activation link.', 400);
+  }
+
+  const tokenHash = hashChallengeToken(token);
+  const user = await User.findOne({
+    activationTokenHash: tokenHash,
+    accountStatus: 'PENDING_ACTIVATION',
+  })
+    .select('name email role roles activationTokenExpiresAt isActive')
+    .lean();
+
+  if (!user || !user.activationTokenExpiresAt || new Date(user.activationTokenExpiresAt) < new Date()) {
+    throw new AppError('This activation link is invalid or has expired. Please ask HR Admin to resend an invitation.', 401);
+  }
+
+  return sendSuccess(res, {
+    data: {
+      name: user.name,
+      email: user.email,
+      roles: getUserRoles(user),
+      expiresAt: user.activationTokenExpiresAt,
+    },
+  });
+});
+
+export const setPasswordWithToken = asyncHandler(async (req, res) => {
+  const { token, password } = req.body;
+  const tokenHash = hashChallengeToken(token);
+
+  const user = await User.findOne({
+    activationTokenHash: tokenHash,
+    accountStatus: 'PENDING_ACTIVATION',
+  }).select('+activationTokenHash +passwordHash');
+
+  if (!user || !user.activationTokenExpiresAt || new Date(user.activationTokenExpiresAt) < new Date()) {
+    throw new AppError('This activation link is invalid or has expired. Please ask HR Admin to resend an invitation.', 401);
+  }
+
+  user.passwordHash = await bcrypt.hash(password, 12);
+  user.activationTokenHash = null;
+  user.activationTokenExpiresAt = null;
+  user.accountStatus = 'ACTIVE';
+  user.mustChangePassword = false;
+  user.passwordChangedAt = new Date();
+  user.isActive = true;
+  await user.save();
+
+  await recordActivity({
+    actor: user,
+    action: 'USER_ACCOUNT_ACTIVATED',
+    entityType: 'User',
+    entityId: user._id,
+    newValue: { email: user.email, roles: getUserRoles(user) },
+  });
+
+  return sendSuccess(res, {
+    message: 'Password set successfully! You can now sign in with your email and new password.',
+    data: {
+      email: user.email,
+      roles: getUserRoles(user),
+    },
   });
 });

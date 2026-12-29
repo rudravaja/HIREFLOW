@@ -51,6 +51,13 @@ export const resolveRequestPortalRole = (req) => {
   return null;
 };
 
+export const getUserRoles = (user) => {
+  if (!user) return [];
+  const list = Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : [];
+  const merged = user.role ? [user.role, ...list] : [...list];
+  return Array.from(new Set(merged.filter(Boolean)));
+};
+
 export const normalizePortal = (portal) =>
   portal === 'intern_portal' ? 'intern_portal' : 'main';
 
@@ -209,7 +216,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new AppError('Your account has been deactivated. Contact Admin.', 403);
   }
 
-  req.user = { ...user, portal: tokenPortal };
+  req.user = { ...user, roles: getUserRoles(user), portal: tokenPortal };
   next();
 });
 
@@ -233,7 +240,8 @@ export const authorize = (...allowedRoles) => (req, res, next) => {
   if (!req.user) {
     return next(new AppError('Authentication required', 401));
   }
-  if (!allowedRoles.includes(req.user.role)) {
+  const userRoles = getUserRoles(req.user);
+  if (!userRoles.some((r) => allowedRoles.includes(r))) {
     return next(new AppError('You do not have permission to perform this action', 403));
   }
   return next();

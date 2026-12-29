@@ -63,7 +63,7 @@ export const listInterviews = asyncHandler(async (req, res) => {
       .populate('jobId', 'title')
       .populate('departmentId', 'name code')
       .populate('interviewerId', 'name email')
-      .sort({ scheduledAt: tab === 'upcoming' || tab === 'today' ? 1 : -1 })
+      .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limitNum)
       .lean(),

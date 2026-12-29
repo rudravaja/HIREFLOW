@@ -284,6 +284,7 @@ export const InternshipDetailPage = () => {
                       designation: intern.positionId?.title?.replace(/\s*Intern$/i, '') || '',
                       employmentType: 'Full-time',
                       joiningDate: new Date().toISOString().split('T')[0],
+                      salary: '150000',
                       offerStatus: 'Issued',
                     });
                     setConvertOpen(true);
@@ -743,8 +744,10 @@ export const InternshipDetailPage = () => {
               </label>
               <input
                 type="number"
+                min={150000}
+                step={1000}
                 {...convertForm.register('salary')}
-                placeholder="500000"
+                placeholder="150000"
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
               />
             </div>

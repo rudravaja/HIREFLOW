@@ -1080,3 +1080,87 @@ export const buildInternAccountCredentialsEmail = ({
     text,
   };
 };
+
+/* 13. Account Activation / Set Password Invitation (No Plain-Text Password) */
+export const buildRoleInvitationEmail = ({
+  name,
+  email,
+  roles = [],
+  activationUrl,
+  expiresHours = 48,
+}) => {
+  const roleLabel = roles.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(', ');
+  const html = wrapEmailLayout({
+    badgeLabel: 'Account Invitation',
+    greeting: `Welcome to HireFlow, ${name}!`,
+    introHtml: `An HR Admin has created your HireFlow account with the role of <strong>${escapeHtml(roleLabel)}</strong>. Click the button below to securely set your own password and activate your account.`,
+    rowsHtml: [
+      detailRow('Full Name', name),
+      detailRow('Registered Email', email),
+      detailRow('Assigned Role(s)', roleLabel),
+      detailRow('Link Expires In', `${expiresHours} hours`),
+    ].join(''),
+    ctaUrl: activationUrl,
+    ctaLabel: 'Set Password & Activate Account',
+    footerNote:
+      'For security, we never email plain-text passwords. This one-time activation link expires automatically. If you did not expect this invitation, please ignore this email.',
+  });
+
+  const text = [
+    `Welcome to HireFlow, ${name}!`,
+    '',
+    `Your HireFlow account has been created with role(s): ${roleLabel}.`,
+    `Set your password and activate your account here (expires in ${expiresHours} hours):`,
+    activationUrl,
+    '',
+    `Registered Email: ${email}`,
+  ].join('\n');
+
+  return {
+    subject: `HireFlow Invitation — Activate Your ${roleLabel} Account`,
+    html,
+    text,
+  };
+};
+
+/* 14. Existing User Role Upgrade Notification */
+export const buildRoleUpdatedEmail = ({
+  name,
+  email,
+  addedRole,
+  allRoles = [],
+  portalUrl,
+}) => {
+  const addedLabel = addedRole.charAt(0).toUpperCase() + addedRole.slice(1);
+  const allLabel = allRoles.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(', ');
+  const html = wrapEmailLayout({
+    badgeLabel: 'Role Updated',
+    greeting: `Hello ${name},`,
+    introHtml: `Your existing HireFlow account has been granted <strong>${escapeHtml(addedLabel)}</strong> access. You do <strong>not</strong> need a new account — simply sign in with your existing email and password.`,
+    rowsHtml: [
+      detailRow('Email', email),
+      detailRow('New Role Added', addedLabel),
+      detailRow('All Assigned Roles', allLabel),
+    ].join(''),
+    ctaUrl: portalUrl,
+    ctaLabel: `Open ${addedLabel} Portal`,
+    footerNote:
+      'Your existing password and recruitment data remain unchanged. You can switch between your authorized dashboards after signing in.',
+  });
+
+  const text = [
+    `Hello ${name},`,
+    '',
+    `Your existing HireFlow account now has ${addedLabel} access (Roles: ${allLabel}).`,
+    'Sign in with your existing email and password — no new account was created.',
+    portalUrl ? `Portal URL: ${portalUrl}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    subject: `HireFlow Access Updated — ${addedLabel} Role Added`,
+    html,
+    text,
+  };
+};

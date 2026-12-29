@@ -522,6 +522,45 @@ export const InternshipPortalLayout = () => {
                         <Settings className="h-3.5 w-3.5" /> System Settings
                       </button>
                     )}
+                    {(() => {
+                      const roles = Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : [user?.role];
+                      const targets = [
+                        roles.some((r) => ['admin', 'recruiter', 'interviewer'].includes(r)) && {
+                          label: 'Main Recruitment Portal',
+                          to: '/admin/dashboard',
+                        },
+                        roles.includes('mentor') && activeRole !== 'mentor' && {
+                          label: 'Mentor Dashboard',
+                          to: '/intern-management/login/mentor',
+                        },
+                        roles.includes('guide') && activeRole !== 'guide' && {
+                          label: 'Guide Dashboard',
+                          to: '/intern-management/login/guide',
+                        },
+                        roles.includes('intern') && activeRole !== 'intern' && {
+                          label: 'Intern Dashboard',
+                          to: '/intern-management/login/intern',
+                        },
+                      ].filter(Boolean);
+                      if (!targets.length) return null;
+                      return (
+                        <div className="my-1 border-y border-slate-100 py-1 dark:border-[#27272A]">
+                          {targets.map((t) => (
+                            <button
+                              key={t.to}
+                              type="button"
+                              onClick={() => {
+                                setProfileOpen(false);
+                                navigate(t.to);
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-indigo-500/15"
+                            >
+                              {t.label}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={handlePortalLogout}

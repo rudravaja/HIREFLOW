@@ -13,19 +13,51 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { deleteAvatarFile } from '../services/storageService.js';
+import { getUserRoles } from '../middleware/auth.js';
+import { env } from '../config/env.js';
+import {
+  sendEmail,
+  buildRoleInvitationEmail,
+  buildRoleUpdatedEmail,
+} from '../services/emailService.js';
 
 const STAFF_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor'];
+const ACTIVATION_EXPIRY_HOURS = 48;
+
+const hashActivationToken = (rawToken) =>
+  crypto.createHash('sha256').update(String(rawToken)).digest('hex');
+
+const normalizeRolesList = (primaryRole, rolesInput) => {
+  const arr = Array.isArray(rolesInput) && rolesInput.length > 0 ? rolesInput : [];
+  const merged = primaryRole ? [primaryRole, ...arr] : [...arr];
+  return Array.from(new Set(merged.filter(Boolean)));
+};
+
+const getBaseClientUrl = () => env.clientUrl.split(',')[0].trim().replace(/\/$/, '');
 
 export const listUsers = asyncHandler(async (req, res) => {
   const { role, isActive, search, includeInterns, page = 1, limit = 20 } = req.query;
-  const baseScope = includeInterns === 'true' ? {} : { role: { $in: STAFF_ROLES } };
+  const baseScope =
+    includeInterns === 'true'
+      ? {}
+      : { $or: [{ role: { $in: STAFF_ROLES } }, { roles: { $in: STAFF_ROLES } }] };
   const filter = { ...baseScope };
-  if (role) filter.role = role;
+  if (role) {
+    filter.$and = [
+      ...(filter.$and || []),
+      { $or: [{ role }, { roles: role }] },
+    ];
+  }
   if (isActive !== undefined && isActive !== '') filter.isActive = isActive === 'true';
   if (search) {
-    filter.$or = [
-      { name: { $regex: search, $options: 'i' } },
-      { email: { $regex: search, $options: 'i' } },
+    filter.$and = [
+      ...(filter.$and || []),
+      {
+        $or: [
+          { name: { $regex: search, $options: 'i' } },
+          { email: { $regex: search, $options: 'i' } },
+        ],
+      },
     ];
   }
 
@@ -47,8 +79,13 @@ export const listUsers = asyncHandler(async (req, res) => {
     User.countDocuments({ ...baseScope, isActive: false }),
   ]);
 
+  const enrichedUsers = users.map((u) => ({
+    ...u,
+    roles: getUserRoles(u),
+  }));
+
   return sendSuccess(res, {
-    data: users,
+    data: enrichedUsers,
     meta: {
       total,
       page: pageNum,
@@ -67,34 +104,40 @@ export const listAssignableUsers = asyncHandler(async (req, res) => {
   const { role } = req.query;
   const filter = { isActive: true };
   if (role) {
-    filter.role = { $in: role.split(',') };
+    const requestedRoles = role.split(',').map((r) => r.trim()).filter(Boolean);
+    filter.$or = [{ role: { $in: requestedRoles } }, { roles: { $in: requestedRoles } }];
   } else {
     filter.role = { $ne: 'intern' };
   }
   const users = await User.find(filter)
-    .select('name email role designation departmentId')
+    .select('name email role roles designation departmentId')
     .sort({ name: 1 })
     .lean();
 
-  return sendSuccess(res, { data: users });
+  return sendSuccess(res, {
+    data: users.map((u) => ({ ...u, roles: getUserRoles(u) })),
+  });
 });
 
 export const createUser = asyncHandler(async (req, res) => {
-  const { name, email, password, role, departmentId, designation } = req.body;
+  const { name, email, password, role, roles, departmentId, designation } = req.body;
 
   const existing = await User.findOne({ email });
   if (existing) {
     throw new AppError('A user with this email already exists', 409);
   }
 
+  const finalRoles = normalizeRolesList(role, roles);
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await User.create({
     name,
     email,
     passwordHash,
     role,
+    roles: finalRoles,
     departmentId: departmentId || null,
     designation,
+    accountStatus: 'ACTIVE',
   });
 
   await recordActivity({
@@ -102,11 +145,12 @@ export const createUser = asyncHandler(async (req, res) => {
     action: 'USER_CREATED',
     entityType: 'User',
     entityId: user._id,
-    newValue: { name: user.name, email: user.email, role: user.role },
+    newValue: { name: user.name, email: user.email, role: user.role, roles: finalRoles },
   });
 
   const safeUser = user.toObject();
   delete safeUser.passwordHash;
+  safeUser.roles = getUserRoles(safeUser);
 
   return sendSuccess(res, {
     statusCode: 201,
@@ -141,6 +185,19 @@ export const updateUser = asyncHandler(async (req, res) => {
   const updates = { ...req.body };
   delete updates.password;
   delete updates.passwordHash;
+  if (Array.isArray(updates.roles) && updates.roles.length > 0) {
+    const deduped = Array.from(new Set(updates.roles));
+    if (req.user._id.toString() === id && !deduped.includes('admin')) {
+      throw new AppError('You cannot remove your own Admin role', 400);
+    }
+    updates.roles = deduped;
+    if (!deduped.includes(updates.role || existing.role)) {
+      updates.role = deduped[0];
+    }
+  } else if (updates.role) {
+    const merged = normalizeRolesList(updates.role, existing.roles);
+    updates.roles = merged;
+  }
   if (updates.email && updates.email !== existing.email) {
     const duplicate = await User.findOne({ email: updates.email, _id: { $ne: id } });
     if (duplicate) {
@@ -353,5 +410,235 @@ export const deleteUser = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     message: 'User deleted successfully',
     data: { _id: id, deactivated: false },
+  });
+});
+
+export const provisionRole = asyncHandler(async (req, res) => {
+  const { email, name, roleToGrant, departmentId, designation } = req.body;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const existing = await User.findOne({ email: normalizedEmail });
+  if (existing) {
+    const currentRoles = getUserRoles(existing);
+    if (currentRoles.includes(roleToGrant)) {
+      return sendSuccess(res, {
+        message: `${existing.name} already has ${roleToGrant} access. No duplicate account was created.`,
+        data: {
+          upgraded: false,
+          alreadyAssigned: true,
+          user: {
+            _id: existing._id,
+            name: existing.name,
+            email: existing.email,
+            role: existing.role,
+            roles: currentRoles,
+            accountStatus: existing.accountStatus,
+            isActive: existing.isActive,
+          },
+        },
+      });
+    }
+
+    const updatedRoles = Array.from(new Set([...currentRoles, roleToGrant]));
+    existing.roles = updatedRoles;
+    if (departmentId && !existing.departmentId) existing.departmentId = departmentId;
+    if (designation && !existing.designation) existing.designation = designation;
+    await existing.save();
+
+    const portalUrl = `${getBaseClientUrl()}/intern-management/login/${roleToGrant}`;
+    const emailPayload = buildRoleUpdatedEmail({
+      name: existing.name,
+      email: existing.email,
+      addedRole: roleToGrant,
+      allRoles: updatedRoles,
+      portalUrl,
+    });
+
+    const emailRes = await sendEmail({
+      to: existing.email,
+      ...emailPayload,
+      eventType: 'USER_ROLE_UPGRADED',
+      entityType: 'User',
+      entityId: existing._id,
+    });
+
+    await recordActivity({
+      actor: req.user,
+      action: 'USER_ROLE_GRANTED',
+      entityType: 'User',
+      entityId: existing._id,
+      oldValue: { roles: currentRoles },
+      newValue: { roles: updatedRoles, addedRole: roleToGrant },
+    });
+
+    return sendSuccess(res, {
+      message: `${existing.name}'s existing account was upgraded with ${roleToGrant} access (same email & password).`,
+      data: {
+        upgraded: true,
+        emailSent: Boolean(emailRes.sent),
+        user: {
+          _id: existing._id,
+          name: existing.name,
+          email: existing.email,
+          role: existing.role,
+          roles: updatedRoles,
+          accountStatus: existing.accountStatus,
+          isActive: existing.isActive,
+        },
+      },
+    });
+  }
+
+  // Brand-new Mentor/Guide account: never generate or email a plain-text password
+  if (!name || name.trim().length < 2) {
+    throw new AppError('Full name is required when creating a new account.', 400);
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const activationTokenHash = hashActivationToken(rawToken);
+  const activationTokenExpiresAt = new Date(Date.now() + ACTIVATION_EXPIRY_HOURS * 60 * 60 * 1000);
+  const placeholderHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+
+  const created = await User.create({
+    name: name.trim(),
+    email: normalizedEmail,
+    passwordHash: placeholderHash,
+    role: roleToGrant,
+    roles: [roleToGrant],
+    departmentId: departmentId || null,
+    designation: designation || (roleToGrant === 'mentor' ? 'Senior Mentor' : 'Internship Guide'),
+    isActive: true,
+    accountStatus: 'PENDING_ACTIVATION',
+    activationTokenHash,
+    activationTokenExpiresAt,
+    invitationSentAt: new Date(),
+  });
+
+  const activationUrl = `${getBaseClientUrl()}/set-password?token=${encodeURIComponent(rawToken)}`;
+  const emailPayload = buildRoleInvitationEmail({
+    name: created.name,
+    email: created.email,
+    roles: [roleToGrant],
+    activationUrl,
+    expiresHours: ACTIVATION_EXPIRY_HOURS,
+  });
+
+  const emailRes = await sendEmail({
+    to: created.email,
+    ...emailPayload,
+    eventType: 'USER_ROLE_INVITATION',
+    entityType: 'User',
+    entityId: created._id,
+  });
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_INVITED',
+    entityType: 'User',
+    entityId: created._id,
+    newValue: { name: created.name, email: created.email, roles: [roleToGrant] },
+  });
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: emailRes.sent
+      ? `New ${roleToGrant} account created and activation email sent.`
+      : `New ${roleToGrant} account created, but invitation email failed. You can resend it from User Management.`,
+    data: {
+      created: true,
+      emailSent: Boolean(emailRes.sent),
+      emailError: emailRes.sent ? '' : emailRes.reason || 'Email delivery failed',
+      user: {
+        _id: created._id,
+        name: created.name,
+        email: created.email,
+        role: created.role,
+        roles: [roleToGrant],
+        accountStatus: created.accountStatus,
+        isActive: created.isActive,
+      },
+    },
+  });
+});
+
+export const updateUserRoles = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const deduped = Array.from(new Set(req.body.roles));
+
+  const existing = await User.findById(id);
+  if (!existing) throw new AppError('User not found', 404);
+
+  if (req.user._id.toString() === id && !deduped.includes('admin')) {
+    throw new AppError('You cannot remove your own Admin role', 400);
+  }
+
+  const oldRoles = getUserRoles(existing);
+  existing.roles = deduped;
+  if (!deduped.includes(existing.role)) {
+    existing.role = deduped[0];
+  }
+  await existing.save();
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_ROLES_UPDATED',
+    entityType: 'User',
+    entityId: existing._id,
+    oldValue: { roles: oldRoles },
+    newValue: { roles: deduped, primaryRole: existing.role },
+  });
+
+  return sendSuccess(res, {
+    message: 'User roles updated successfully',
+    data: {
+      _id: existing._id,
+      name: existing.name,
+      email: existing.email,
+      role: existing.role,
+      roles: deduped,
+      isActive: existing.isActive,
+      accountStatus: existing.accountStatus,
+    },
+  });
+});
+
+export const resendInvitation = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const existing = await User.findById(id);
+  if (!existing) throw new AppError('User not found', 404);
+
+  if (existing.accountStatus !== 'PENDING_ACTIVATION') {
+    throw new AppError('This account is already activated.', 400);
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  existing.activationTokenHash = hashActivationToken(rawToken);
+  existing.activationTokenExpiresAt = new Date(Date.now() + ACTIVATION_EXPIRY_HOURS * 60 * 60 * 1000);
+  existing.invitationSentAt = new Date();
+  await existing.save();
+
+  const roles = getUserRoles(existing);
+  const activationUrl = `${getBaseClientUrl()}/set-password?token=${encodeURIComponent(rawToken)}`;
+  const emailPayload = buildRoleInvitationEmail({
+    name: existing.name,
+    email: existing.email,
+    roles,
+    activationUrl,
+    expiresHours: ACTIVATION_EXPIRY_HOURS,
+  });
+
+  const emailRes = await sendEmail({
+    to: existing.email,
+    ...emailPayload,
+    eventType: 'USER_ROLE_INVITATION_RESENT',
+    entityType: 'User',
+    entityId: existing._id,
+  });
+
+  return sendSuccess(res, {
+    message: emailRes.sent
+      ? 'Invitation email resent successfully.'
+      : 'Activation link regenerated, but email delivery failed.',
+    data: { emailSent: Boolean(emailRes.sent) },
   });
 });

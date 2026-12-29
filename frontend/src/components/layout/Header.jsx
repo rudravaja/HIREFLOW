@@ -135,6 +135,32 @@ export const Header = ({ onOpenMobileMenu }) => {
                       <span>System Settings</span>
                     </button>
                   )}
+                  {(() => {
+                    const roles = Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : [user?.role];
+                    const targets = [
+                      roles.includes('mentor') && { label: 'Switch to Mentor Portal', to: '/intern-management/login/mentor' },
+                      roles.includes('guide') && { label: 'Switch to Guide Portal', to: '/intern-management/login/guide' },
+                      roles.includes('intern') && { label: 'Switch to Intern Portal', to: '/intern-management/login/intern' },
+                    ].filter(Boolean);
+                    if (!targets.length) return null;
+                    return (
+                      <div className="mt-1 border-t border-slate-100 pt-1 dark:border-[#27272A]">
+                        {targets.map((t) => (
+                          <button
+                            key={t.to}
+                            type="button"
+                            onClick={() => {
+                              setProfileOpen(false);
+                              navigate(t.to);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-indigo-500/15"
+                          >
+                            <span>{t.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Sign Out */}

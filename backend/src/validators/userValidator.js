@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
+export const ALL_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'];
+
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, 'Name is required').max(100),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern']),
+  role: z.enum(ALL_ROLES),
+  roles: z.array(z.enum(ALL_ROLES)).min(1).optional(),
   departmentId: z.string().optional().nullable(),
   designation: z.string().trim().max(100).optional().default(''),
 });
@@ -12,10 +15,23 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()).optional(),
-  role: z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern']).optional(),
+  role: z.enum(ALL_ROLES).optional(),
+  roles: z.array(z.enum(ALL_ROLES)).min(1).optional(),
   departmentId: z.string().optional().nullable(),
   designation: z.string().trim().max(100).optional(),
   isActive: z.boolean().optional(),
+});
+
+export const provisionRoleSchema = z.object({
+  email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
+  name: z.string().trim().max(100).optional().default(''),
+  roleToGrant: z.enum(['mentor', 'guide']),
+  departmentId: z.string().optional().nullable(),
+  designation: z.string().trim().max(100).optional().default(''),
+});
+
+export const updateUserRolesSchema = z.object({
+  roles: z.array(z.enum(ALL_ROLES)).min(1, 'At least one role is required'),
 });
 
 export const resetUserPasswordSchema = z

@@ -11,6 +11,7 @@ import { InternshipPortalLayout } from './components/layout/InternshipPortalLayo
 import { LoginPage } from './pages/auth/LoginPage';
 import { VerifyOtpPage } from './pages/auth/VerifyOtpPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { SetPasswordPage } from './pages/auth/SetPasswordPage';
 import { CareersPage } from './pages/public/CareersPage';
 import { ApplyPage } from './pages/public/ApplyPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -69,6 +70,7 @@ export function App() {
               <Route path="/login" element={<Navigate to="/admin/login" replace />} />
               <Route path="/verify-otp" element={<VerifyOtpPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/set-password" element={<SetPasswordPage />} />
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/apply/:jobId" element={<ApplyPage />} />
 

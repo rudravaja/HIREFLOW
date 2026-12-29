@@ -22,7 +22,13 @@ export const changePasswordSchema = z.object({
 });
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters')
+    .max(100)
+    .regex(/^[A-Za-z\s]+$/, 'Name can only contain alphabets and spaces')
+    .optional(),
   designation: z.string().trim().max(100).optional(),
 });
 
@@ -42,4 +48,9 @@ export const resendForgotPasswordOtpSchema = z.object({
 export const resetForgotPasswordSchema = z.object({
   resetToken: z.string().trim().min(32, 'Invalid or expired reset authorization'),
   newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+});
+
+export const setPasswordWithTokenSchema = z.object({
+  token: z.string().trim().min(32, 'Invalid or expired activation link'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
 });

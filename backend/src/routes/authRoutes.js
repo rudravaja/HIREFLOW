@@ -14,6 +14,8 @@ import {
   updateProfile,
   changePassword,
   serveAvatarFile,
+  verifyActivationToken,
+  setPasswordWithToken,
 } from '../controllers/authController.js';
 import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -26,6 +28,7 @@ import {
   verifyForgotPasswordOtpSchema,
   resendForgotPasswordOtpSchema,
   resetForgotPasswordSchema,
+  setPasswordWithTokenSchema,
   updateProfileSchema,
   changePasswordSchema,
 } from '../validators/authValidator.js';
@@ -55,6 +58,8 @@ router.post('/forgot-password', otpResendLimiter, validate(forgotPasswordSchema)
 router.post('/forgot-password/verify-otp', otpVerifyLimiter, validate(verifyForgotPasswordOtpSchema), verifyForgotPasswordOtp);
 router.post('/forgot-password/resend-otp', otpResendLimiter, validate(resendForgotPasswordOtpSchema), resendForgotPasswordOtp);
 router.post('/forgot-password/reset', otpVerifyLimiter, validate(resetForgotPasswordSchema), resetForgotPassword);
+router.get('/verify-activation-token', verifyActivationToken);
+router.post('/set-password', otpVerifyLimiter, validate(setPasswordWithTokenSchema), setPasswordWithToken);
 router.post('/refresh', refresh);
 router.post('/logout', logout);
 router.get('/avatar-file/:fileName', serveAvatarFile);

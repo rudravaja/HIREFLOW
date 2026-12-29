@@ -22,15 +22,17 @@ export const InternPortalProtectedRoute = ({ allowedRoles, allowMustChangePasswo
     return <Navigate to="/intern-management" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    if (user.role === 'mentor') return <Navigate to="/intern-management/mentor/dashboard" replace />;
-    if (user.role === 'intern') return <Navigate to="/intern-management/intern/dashboard" replace />;
-    if (user.role === 'guide') return <Navigate to="/intern-management/guide/dashboard" replace />;
+  const userRoles = Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : [user.role];
+  if (allowedRoles && !userRoles.some((r) => allowedRoles.includes(r))) {
+    if (userRoles.includes('mentor')) return <Navigate to="/intern-management/mentor/dashboard" replace />;
+    if (userRoles.includes('intern')) return <Navigate to="/intern-management/intern/dashboard" replace />;
+    if (userRoles.includes('guide')) return <Navigate to="/intern-management/guide/dashboard" replace />;
     return <Navigate to="/intern-management" replace />;
   }
 
   if (
     !allowMustChangePassword &&
+    userRoles.includes('intern') &&
     user.role === 'intern' &&
     user.mustChangePassword &&
     location.pathname !== '/intern-management/intern/change-password'

@@ -17,6 +17,8 @@ import {
   Users as UsersIcon,
   UserCheck,
   UserX,
+  UserPlus,
+  Mail,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -28,11 +30,21 @@ import { FormModal } from '../../components/common/FormModal';
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { Select } from '../../components/common/Select';
 
+const ROLE_OPTIONS = [
+  { value: 'admin', label: 'Admin (HR)' },
+  { value: 'recruiter', label: 'Recruiter' },
+  { value: 'interviewer', label: 'Interviewer' },
+  { value: 'guide', label: 'Guide (Internship Lead)' },
+  { value: 'mentor', label: 'Mentor / Senior Employee' },
+  { value: 'intern', label: 'Intern' },
+];
+
 const userSchema = z.object({
   name: z.string().min(2, 'Name is required'),
   email: z.string().email('Valid email is required'),
   password: z.string().optional(),
   role: z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern']),
+  roles: z.array(z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'])).optional(),
   designation: z.string().optional(),
   isActive: z.boolean().optional(),
 });
@@ -61,6 +73,13 @@ export const UsersPage = () => {
   const [resetTarget, setResetTarget] = useState(null);
   const [customResetPassword, setCustomResetPassword] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
+
+  // Assign / Provision Mentor or Guide modal state
+  const [provisionOpen, setProvisionOpen] = useState(false);
+  const [provisionEmail, setProvisionEmail] = useState('');
+  const [provisionName, setProvisionName] = useState('');
+  const [provisionRole, setProvisionRole] = useState('mentor');
+  const [provisionDesignation, setProvisionDesignation] = useState('');
 
   const isEditingSelf = Boolean(editingUser && String(editingUser._id) === String(user?._id));
 
@@ -92,7 +111,9 @@ export const UsersPage = () => {
           designation: values.designation,
         };
         if (!isEditingSelf) {
-          payload.role = values.role;
+          const selectedRoles = Array.isArray(values.roles) && values.roles.length > 0 ? values.roles : [values.role];
+          payload.role = selectedRoles.includes(values.role) ? values.role : selectedRoles[0];
+          payload.roles = selectedRoles;
           payload.isActive = values.isActive;
         }
         return { isEdit: true, res: (await api.patch(`/users/${editingUser._id}`, payload)).data };
@@ -179,6 +200,47 @@ export const UsersPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const provisionMutation = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post('/users/provision-role', {
+          email: provisionEmail.trim(),
+          name: provisionName.trim(),
+          roleToGrant: provisionRole,
+          designation: provisionDesignation.trim(),
+        })
+      ).data,
+    onSuccess: (res) => {
+      const emailFailed = res?.data?.created && res?.data?.emailSent === false;
+      if (emailFailed) {
+        toast.warning(res?.message || 'Account created, but invitation email failed.');
+      } else {
+        toast.success(res?.message || 'Role updated successfully.');
+      }
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-mentors'] });
+      queryClient.invalidateQueries({ queryKey: ['activity-logs'] });
+      setProvisionOpen(false);
+      setProvisionEmail('');
+      setProvisionName('');
+      setProvisionRole('mentor');
+      setProvisionDesignation('');
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const resendInviteMutation = useMutation({
+    mutationFn: async (id) => (await api.post(`/users/${id}/resend-invite`)).data,
+    onSuccess: (res) => {
+      if (res?.data?.emailSent === false) {
+        toast.warning(res?.message || 'Link regenerated, but email delivery failed.');
+      } else {
+        toast.success(res?.message || 'Invitation email resent.');
+      }
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   const handleCopyCredentials = async () => {
     if (!oneTimeCreds) return;
     const text = `HireFlow Login Credentials\nName: ${oneTimeCreds.name}\nEmail: ${oneTimeCreds.email}\nPassword: ${oneTimeCreds.password}`;
@@ -211,12 +273,32 @@ export const UsersPage = () => {
         </div>
       ),
     },
-    { key: 'role', label: 'Role', render: (row) => <StatusBadge status={row.role} /> },
+    {
+      key: 'role',
+      label: 'Roles',
+      render: (row) => {
+        const list = Array.isArray(row.roles) && row.roles.length > 0 ? row.roles : [row.role];
+        return (
+          <div className="flex flex-wrap gap-1">
+            {list.map((r) => (
+              <StatusBadge key={r} status={r} />
+            ))}
+          </div>
+        );
+      },
+    },
     { key: 'designation', label: 'Designation', render: (row) => row.designation || '—' },
     {
       key: 'isActive',
       label: 'Status',
-      render: (row) => <StatusBadge status={row.isActive ? 'Active' : 'Inactive'} />,
+      render: (row) =>
+        row.accountStatus === 'PENDING_ACTIVATION' ? (
+          <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+            Pending Activation
+          </span>
+        ) : (
+          <StatusBadge status={row.isActive ? 'Active' : 'Inactive'} />
+        ),
     },
     {
       key: 'actions',
@@ -235,6 +317,7 @@ export const UsersPage = () => {
                   email: row.email,
                   password: '',
                   role: row.role,
+                  roles: Array.isArray(row.roles) && row.roles.length > 0 ? row.roles : [row.role],
                   designation: row.designation || '',
                   isActive: row.isActive,
                 });
@@ -245,6 +328,17 @@ export const UsersPage = () => {
             >
               <Edit2 className="h-4 w-4" />
             </button>
+            {row.accountStatus === 'PENDING_ACTIVATION' && (
+              <button
+                type="button"
+                disabled={resendInviteMutation.isPending}
+                onClick={() => resendInviteMutation.mutate(row._id)}
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-emerald-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-emerald-400"
+                title="Resend Set Password Invitation"
+              >
+                <Mail className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -286,25 +380,41 @@ export const UsersPage = () => {
         subtitle="Manage Admin, Recruiter, Interviewer, Guide, and Mentor accounts & RBAC permissions"
         breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Users' }]}
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              setEditingUser(null);
-              setShowPassword(false);
-              reset({
-                name: '',
-                email: '',
-                password: '',
-                role: 'recruiter',
-                designation: '',
-                isActive: true,
-              });
-              setModalOpen(true);
-            }}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" /> Add User
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setProvisionEmail('');
+                setProvisionName('');
+                setProvisionRole('mentor');
+                setProvisionDesignation('');
+                setProvisionOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
+            >
+              <UserPlus className="h-4 w-4" /> Assign Mentor / Guide
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingUser(null);
+                setShowPassword(false);
+                reset({
+                  name: '',
+                  email: '',
+                  password: '',
+                  role: 'recruiter',
+                  roles: ['recruiter'],
+                  designation: '',
+                  isActive: true,
+                });
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" /> Add User
+            </button>
+          </div>
         }
       />
 
@@ -370,29 +480,66 @@ export const UsersPage = () => {
               />
               {errors.email && <p className="mt-1 text-xs text-rose-500">{errors.email.message}</p>}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Role *
-              </label>
-              <Select
-                disabled={isEditingSelf}
-                value={watch('role') || 'recruiter'}
-                onChange={(v) => setValue('role', v, { shouldValidate: true, shouldDirty: true })}
-                options={[
-                  { value: 'admin', label: 'Admin (HR)' },
-                  { value: 'recruiter', label: 'Recruiter' },
-                  { value: 'interviewer', label: 'Interviewer' },
-                  { value: 'guide', label: 'Guide (Internship Lead)' },
-                  { value: 'mentor', label: 'Mentor / Senior Employee' },
-                  { value: 'intern', label: 'Intern' },
-                ]}
-              />
-              {isEditingSelf && (
-                <p className="mt-1 text-[11px] text-amber-500">
-                  You cannot change your own Admin role.
+            {editingUser ? (
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Assigned Roles * (select one or more)
+                </label>
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#27272A] dark:bg-[#18181B] sm:grid-cols-3">
+                  {ROLE_OPTIONS.map((opt) => {
+                    const currentRoles = watch('roles') || [watch('role')];
+                    const checked = currentRoles.includes(opt.value);
+                    const lockedSelfAdmin = isEditingSelf && opt.value === 'admin';
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-zinc-200 ${
+                          lockedSelfAdmin ? 'opacity-60' : ''
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={lockedSelfAdmin}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? Array.from(new Set([...currentRoles, opt.value]))
+                              : currentRoles.filter((r) => r !== opt.value);
+                            if (next.length === 0) {
+                              toast.error('At least one role must remain assigned.');
+                              return;
+                            }
+                            setValue('roles', next, { shouldValidate: true, shouldDirty: true });
+                            if (!next.includes(watch('role'))) {
+                              setValue('role', next[0], { shouldValidate: true, shouldDirty: true });
+                            }
+                          }}
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                  Removing a role revokes dashboard access without deleting the user or any historical data.
                 </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Role *
+                </label>
+                <Select
+                  value={watch('role') || 'recruiter'}
+                  onChange={(v) => {
+                    setValue('role', v, { shouldValidate: true, shouldDirty: true });
+                    setValue('roles', [v], { shouldValidate: true, shouldDirty: true });
+                  }}
+                  options={ROLE_OPTIONS}
+                />
+              </div>
+            )}
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Designation
@@ -608,6 +755,98 @@ export const UsersPage = () => {
             </div>
           </div>
         )}
+      </FormModal>
+
+      {/* Assign / Provision Mentor or Guide Modal */}
+      <FormModal
+        open={provisionOpen}
+        onClose={() => setProvisionOpen(false)}
+        title="Assign Mentor or Guide Role"
+        subtitle="Existing users keep their same email & password. New users receive a secure Set Password email link."
+        maxWidth="max-w-md"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!provisionEmail.trim()) {
+              toast.error('Email address is required');
+              return;
+            }
+            provisionMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Email Address *
+            </label>
+            <input
+              type="email"
+              required
+              value={provisionEmail}
+              onChange={(e) => setProvisionEmail(e.target.value)}
+              placeholder="recruiter@company.com or new.mentor@company.com"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Role to Grant *
+            </label>
+            <Select
+              value={provisionRole}
+              onChange={setProvisionRole}
+              options={[
+                { value: 'mentor', label: 'Mentor / Senior Employee' },
+                { value: 'guide', label: 'Guide (Internship Lead)' },
+              ]}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Full Name (required only for new accounts)
+            </label>
+            <input
+              type="text"
+              value={provisionName}
+              onChange={(e) => setProvisionName(e.target.value)}
+              placeholder="Leave blank if user already exists"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Designation (optional)
+            </label>
+            <input
+              type="text"
+              value={provisionDesignation}
+              onChange={(e) => setProvisionDesignation(e.target.value)}
+              placeholder="e.g., Senior Mentor"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setProvisionOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-[#27272A] dark:text-[#A1A1AA]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={provisionMutation.isPending}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {provisionMutation.isPending ? 'Saving...' : 'Assign Role / Send Invite'}
+            </button>
+          </div>
+        </form>
       </FormModal>
 
       <ConfirmationDialog

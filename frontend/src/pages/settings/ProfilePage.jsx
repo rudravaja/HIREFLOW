@@ -159,7 +159,7 @@ export const ProfilePage = () => {
               <UserAvatar user={user} previewUrl={previewUrl} size="xl" />
               <label
                 htmlFor="avatar-upload"
-                className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-sm transition hover:bg-indigo-700 dark:border-slate-900"
+                className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-md transition hover:bg-indigo-700 dark:border-[#121215]"
                 title="Change profile picture"
               >
                 <Camera className="h-3.5 w-3.5" />

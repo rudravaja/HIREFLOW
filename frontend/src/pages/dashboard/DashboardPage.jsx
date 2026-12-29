@@ -189,23 +189,25 @@ export const DashboardPage = () => {
         title="Executive Dashboard"
         subtitle="Real-time recruitment pipeline, department internships, and workforce onboarding"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <a
               href="/intern-management"
               target="_blank"
               rel="noreferrer"
               title="Open the separate Intern Management Login Portal"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
+              className="hf-quick-btn hf-quick-btn--intern inline-flex items-center gap-1.5 rounded-[10px] border bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-indigo-50/70 hover:text-indigo-700 dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B] dark:hover:text-indigo-200"
             >
-              <GraduationCap className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Intern Management
+              <GraduationCap className="hf-quick-icon h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Intern Management
             </a>
             <a
               href="/careers"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#121215] dark:text-[#F1F5F9] dark:hover:bg-[#18181B]"
+              className="hf-quick-btn hf-quick-btn--careers group inline-flex items-center"
             >
-              <Globe className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" /> Careers Portal
+              <span className="inline-flex items-center gap-1.5 rounded-[9px] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors group-hover:bg-sky-50/70 group-hover:text-indigo-700 dark:bg-[#121215] dark:text-[#F1F5F9] dark:group-hover:bg-[#18181B] dark:group-hover:text-sky-200">
+                <Globe className="hf-quick-icon h-4 w-4 text-sky-600 dark:text-sky-400" /> Careers Portal
+              </span>
             </a>
           </div>
         }

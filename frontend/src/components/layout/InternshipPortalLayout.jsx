@@ -102,7 +102,9 @@ const INTERN_SECTIONS = [
 ];
 
 export const InternshipPortalLayout = () => {
-  const { user, logout } = useAuth();
+  const { getPortalUser, isPortalLoading, logout } = useAuth();
+  const user = getPortalUser('intern_portal');
+  const authLoading = isPortalLoading('intern_portal');
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -110,10 +112,17 @@ export const InternshipPortalLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
+  const routeRole = location.pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : location.pathname.startsWith('/intern-management/intern')
+    ? 'intern'
+    : 'guide';
+  const activeRole = user?.role || routeRole;
+
   const portalHome =
-    user?.role === 'mentor'
+    activeRole === 'mentor'
       ? '/intern-management/mentor/dashboard'
-      : user?.role === 'intern'
+      : activeRole === 'intern'
       ? '/intern-management/intern/dashboard'
       : '/intern-management/guide/dashboard';
 
@@ -140,16 +149,16 @@ export const InternshipPortalLayout = () => {
   }, []);
 
   const sections =
-    user?.role === 'mentor'
+    activeRole === 'mentor'
       ? MENTOR_SECTIONS
-      : user?.role === 'intern'
+      : activeRole === 'intern'
       ? INTERN_SECTIONS
       : ADMIN_SECTIONS;
 
   const profilePath =
-    user?.role === 'mentor'
+    activeRole === 'mentor'
       ? '/intern-management/mentor/profile'
-      : user?.role === 'intern'
+      : activeRole === 'intern'
       ? '/intern-management/intern/profile'
       : '/intern-management/guide/profile';
 
@@ -158,14 +167,25 @@ export const InternshipPortalLayout = () => {
     navigate('/intern-management', { replace: true });
   };
 
-  const isIntern = user?.role === 'intern';
+  const isIntern = activeRole === 'intern';
 
   const portalTitle =
-    user?.role === 'mentor'
+    activeRole === 'mentor'
       ? 'Mentor Portal'
       : isIntern
       ? 'Internship Portal'
       : 'Guide & Internship Portal';
+
+  if (authLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-[#09090B]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-indigo-600 border-t-transparent" />
+          <p className="text-xs font-medium text-slate-500">Loading portal...</p>
+        </div>
+      </div>
+    );
+  }
 
   const canReturnToMainAdmin = false;
 

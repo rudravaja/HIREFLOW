@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BookOpen, Plus, Search, MessageSquare, Paperclip } from 'lucide-react';
+import { BookOpen, Plus, Search, MessageSquare, Paperclip, Upload, X } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -221,8 +221,46 @@ export const DailyWorkLogsPage = () => {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Attachments / Screenshots</label>
-              <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} className="text-xs text-slate-500" />
+              <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-zinc-300">
+                Attachments / Screenshots
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs font-medium text-indigo-600 transition hover:bg-indigo-100 hover:text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-200">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Choose Files</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.zip"
+                    onChange={(e) => setFiles(Array.from(e.target.files || []))}
+                    className="sr-only"
+                  />
+                </label>
+                <span className="text-xs text-slate-500 dark:text-zinc-400">
+                  {files.length > 0 ? `${files.length} file(s) selected` : 'No file chosen'}
+                </span>
+              </div>
+              {files.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {files.map((f, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                    >
+                      <Paperclip className="h-3 w-3 shrink-0" />
+                      <span className="max-w-[180px] truncate">{f.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-slate-400 hover:text-rose-500"
+                        aria-label={`Remove ${f.name}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <div className="mt-4 flex justify-end gap-2">

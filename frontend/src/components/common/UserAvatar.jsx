@@ -10,10 +10,10 @@ const resolveAvatarUrl = (avatarUrl) => {
 };
 
 const SIZE_MAP = {
-  sm: 'h-6 w-6 text-xs',
-  md: 'h-9 w-9 text-sm',
+  sm: 'h-7 w-7 text-xs',
+  md: 'h-10 w-10 text-sm',
   lg: 'h-16 w-16 text-xl',
-  xl: 'h-20 w-20 text-2xl',
+  xl: 'h-28 w-28 text-3xl',
 };
 
 export const UserAvatar = ({ user, previewUrl = '', size = 'sm', className = '' }) => {
@@ -25,7 +25,7 @@ export const UserAvatar = ({ user, previewUrl = '', size = 'sm', className = '' 
       <img
         src={src}
         alt={user?.name || 'Profile'}
-        className={`shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 ${sizeClass} ${className}`}
+        className={`shrink-0 rounded-full object-cover object-top shadow-sm ring-2 ring-indigo-500/30 dark:ring-indigo-400/40 ${sizeClass} ${className}`}
       />
     );
   }

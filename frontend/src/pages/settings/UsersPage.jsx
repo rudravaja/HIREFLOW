@@ -183,6 +183,20 @@ export const UsersPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const toggleActiveMutation = useMutation({
+    mutationFn: ({ id, isActive }) => api.patch(`/users/${id}`, { isActive }),
+    onSuccess: (res, vars) => {
+      toast.success(vars.isActive ? 'Account activated' : 'Account deactivated');
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-mentors'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-interviewers'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-recruiters'] });
+      queryClient.invalidateQueries({ queryKey: ['mentor-access-status'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/users/${id}`),
     onSuccess: (res) => {
@@ -307,6 +321,17 @@ export const UsersPage = () => {
         const isSelf = String(row._id) === String(user?._id);
         return (
           <div className="flex items-center gap-1">
+            {!row.isActive && !isSelf && (
+              <button
+                type="button"
+                disabled={toggleActiveMutation.isPending}
+                onClick={() => toggleActiveMutation.mutate({ id: row._id, isActive: true })}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/80 px-2 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                title="Activate Account"
+              >
+                <UserCheck className="h-3.5 w-3.5" /> Activate
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

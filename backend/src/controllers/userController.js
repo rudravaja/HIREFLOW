@@ -121,8 +121,12 @@ export const getUserAccessStatus = asyncHandler(async (req, res) => {
   }
 
   const roles = getUserRoles(user);
-  const hasMentorAccess = roles.includes('mentor');
-  const hasGuideAccess = roles.includes('guide');
+  const isActive = Boolean(user.isActive);
+  const hasMentorRole = roles.includes('mentor');
+  const hasGuideRole = roles.includes('guide');
+  // Panel access requires BOTH an active account AND explicit mentor/guide role permission
+  const hasMentorAccess = isActive && hasMentorRole;
+  const hasGuideAccess = isActive && hasGuideRole;
 
   return sendSuccess(res, {
     data: {
@@ -132,8 +136,10 @@ export const getUserAccessStatus = asyncHandler(async (req, res) => {
       email: user.email,
       role: user.role,
       roles,
-      isActive: Boolean(user.isActive),
-      accountStatus: user.accountStatus || (user.isActive ? 'ACTIVE' : 'INACTIVE'),
+      isActive,
+      accountStatus: user.accountStatus || (isActive ? 'ACTIVE' : 'INACTIVE'),
+      hasMentorRole,
+      hasGuideRole,
       hasMentorAccess,
       hasGuideAccess,
       hasPortalAccess: hasMentorAccess || hasGuideAccess,

@@ -14,6 +14,7 @@ import { Candidate } from '../models/Candidate.js';
 import { Department } from '../models/Department.js';
 import { InternshipPosition } from '../models/InternshipPosition.js';
 import { getNextCode } from '../models/Counter.js';
+import { getUserRoles } from '../middleware/auth.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -88,16 +89,33 @@ async function resolveInternInternship(user) {
   return internship;
 }
 
-function assertInternshipAccess(user, internship) {
+function getEffectivePortalRole(user, req = null) {
+  const headerRole = String(
+    req?.headers?.['x-hireflow-role'] || req?.query?.portalRole || req?.body?.portalRole || ''
+  )
+    .trim()
+    .toLowerCase();
+  const roles = getUserRoles(user);
+  if (headerRole && ['guide', 'mentor', 'intern'].includes(headerRole) && roles.includes(headerRole)) {
+    return headerRole;
+  }
+  if (roles.includes('guide')) return 'guide';
+  if (roles.includes('mentor')) return 'mentor';
+  if (roles.includes('intern')) return 'intern';
+  return user?.role || '';
+}
+
+function assertInternshipAccess(user, internship, req = null) {
   if (!internship) throw new AppError('Internship record not found', 404);
-  if (user.role === 'guide') return;
-  if (user.role === 'mentor') {
+  const role = getEffectivePortalRole(user, req);
+  if (role === 'guide') return;
+  if (role === 'mentor') {
     if (String(internship.mentorId?._id || internship.mentorId) !== String(user._id)) {
       throw new AppError('Access denied: this intern is not assigned to you', 403);
     }
     return;
   }
-  if (user.role === 'intern') {
+  if (role === 'intern') {
     if (String(internship.internUserId?._id || internship.internUserId) !== String(user._id)) {
       throw new AppError('Access denied: you can only view your own records', 403);
     }
@@ -116,12 +134,13 @@ async function uploadFilesFromReq(req) {
   return uploaded;
 }
 
-async function buildTaskScopeFilter(user, query = {}) {
+async function buildTaskScopeFilter(user, query = {}, req = null) {
   const filter = {};
-  if (user.role === 'mentor') {
+  const role = getEffectivePortalRole(user, req);
+  if (role === 'mentor') {
     const myInternships = await Internship.find({ mentorId: user._id }).select('_id').lean();
     filter.internshipId = { $in: myInternships.map((i) => i._id) };
-  } else if (user.role === 'intern') {
+  } else if (role === 'intern') {
     const myInternship = await resolveInternInternship(user);
     if (!myInternship) return { _id: null };
     filter.internshipId = myInternship._id;
@@ -283,7 +302,7 @@ export const getInternFullProfile = asyncHandler(async (req, res) => {
     .populate('positionId', 'title')
     .lean();
 
-  assertInternshipAccess(req.user, internship);
+  assertInternshipAccess(req.user, internship, req);
 
   const [tasks, progressUpdates, submissions, dailyLogs, evaluations, activityLogs] = await Promise.all([
     InternTask.find({ internshipId }).populate('mentorId', 'name').sort({ dueDate: -1 }).lean(),
@@ -675,7 +694,7 @@ export const assignMentor = asyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const listTasks = asyncHandler(async (req, res) => {
-  const filter = await buildTaskScopeFilter(req.user, req.query);
+  const filter = await buildTaskScopeFilter(req.user, req.query, req);
   const tasks = await InternTask.find(filter)
     .populate({
       path: 'internshipId',
@@ -713,7 +732,7 @@ export const getTaskDetail = asyncHandler(async (req, res) => {
     .lean();
 
   if (!task) throw new AppError('Task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   const [progressUpdates, submissions] = await Promise.all([
     TaskProgressUpdate.find({ taskId: task._id }).sort({ createdAt: -1 }).lean(),
@@ -746,7 +765,7 @@ export const createTask = asyncHandler(async (req, res) => {
     const internship = await Internship.findById(internshipId)
       .populate('candidateId', 'fullName email')
       .lean();
-    assertInternshipAccess(req.user, internship);
+    assertInternshipAccess(req.user, internship, req);
 
     const taskCode = await getNextCode('TSK', 'intern_task_code');
     const task = await InternTask.create({
@@ -840,7 +859,7 @@ export const updateTask = asyncHandler(async (req, res) => {
     populate: { path: 'candidateId', select: 'fullName email' },
   });
   if (!task) throw new AppError('Task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   const oldDue = task.dueDate ? getLocalYMD(task.dueDate) : '';
   const fields = [
@@ -912,7 +931,7 @@ export const internUpdateTaskStatus = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const task = await InternTask.findById(id).populate('internshipId');
   if (!task) throw new AppError('Task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   if (!['Assigned', 'Accepted'].includes(task.status)) {
     throw new AppError(`Task is already ${task.status}`, 400);
@@ -933,7 +952,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const task = await InternTask.findById(id).populate('internshipId').populate('mentorId', 'name email');
   if (!task) throw new AppError('Task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   task.comments.push({
     authorId: req.user._id,
@@ -944,7 +963,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
   });
   await task.save();
 
-  if (req.user.role === 'intern' && task.mentorId?._id) {
+  if (getEffectivePortalRole(req.user, req) === 'intern' && task.mentorId?._id) {
     await createNotification({
       recipientId: task.mentorId._id,
       title: req.body.isBlocker ? `Blocker Reported: ${task.taskCode}` : `New Comment: ${task.taskCode}`,
@@ -965,7 +984,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
       });
       sendEmail({ to: task.mentorId.email, ...emailPayload, eventType: 'TASK_BLOCKER' }).catch(() => {});
     }
-  } else if (req.user.role !== 'intern' && task.internId) {
+  } else if (getEffectivePortalRole(req.user, req) !== 'intern' && task.internId) {
     await createNotification({
       recipientId: task.internId,
       title: `Mentor Comment: ${task.taskCode}`,
@@ -983,7 +1002,7 @@ export const addTaskProgressUpdate = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const task = await InternTask.findById(id).populate('internshipId');
   if (!task) throw new AppError('Task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   const attachments = await uploadFilesFromReq(req);
   const update = await TaskProgressUpdate.create({
@@ -1026,10 +1045,11 @@ export const addTaskProgressUpdate = asyncHandler(async (req, res) => {
 
 export const listSubmissions = asyncHandler(async (req, res) => {
   const filter = {};
-  if (req.user.role === 'mentor') {
+  const role = getEffectivePortalRole(req.user, req);
+  if (role === 'mentor') {
     const myInternships = await Internship.find({ mentorId: req.user._id }).select('_id').lean();
     filter.internshipId = { $in: myInternships.map((i) => i._id) };
-  } else if (req.user.role === 'intern') {
+  } else if (role === 'intern') {
     const myInternship = await resolveInternInternship(req.user);
     if (!myInternship) return sendSuccess(res, { data: [] });
     filter.internshipId = myInternship._id;
@@ -1050,7 +1070,7 @@ export const submitTaskWork = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const task = await InternTask.findById(id).populate('internshipId').populate('mentorId', 'name email');
   if (!task) throw new AppError('Task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   const lastSub = await TaskSubmission.findOne({ taskId: task._id }).sort({ version: -1 }).lean();
   const nextVersion = (lastSub?.version || 0) + 1;
@@ -1113,7 +1133,7 @@ export const reviewTaskSubmission = asyncHandler(async (req, res) => {
 
   const task = await InternTask.findById(submission.taskId).populate('internshipId');
   if (!task) throw new AppError('Parent task not found', 404);
-  assertInternshipAccess(req.user, task.internshipId);
+  assertInternshipAccess(req.user, task.internshipId, req);
 
   const { decision, markCompleted, mentorFeedback, improvementSuggestions } = req.body;
   submission.reviewStatus = decision;
@@ -1182,11 +1202,12 @@ export const reviewTaskSubmission = asyncHandler(async (req, res) => {
 
 export const listDailyLogs = asyncHandler(async (req, res) => {
   const filter = {};
-  if (req.user.role === 'mentor') {
+  const role = getEffectivePortalRole(req.user, req);
+  if (role === 'mentor') {
     const myInternships = await Internship.find({ mentorId: req.user._id }).select('_id').lean();
     filter.internshipId = { $in: myInternships.map((i) => i._id) };
     filter.status = { $ne: 'Draft' };
-  } else if (req.user.role === 'intern') {
+  } else if (role === 'intern') {
     const myInternship = await resolveInternInternship(req.user);
     if (!myInternship) return sendSuccess(res, { data: [] });
     filter.internshipId = myInternship._id;
@@ -1296,7 +1317,7 @@ export const reviewDailyLog = asyncHandler(async (req, res) => {
   if (!log) throw new AppError('Daily work log not found', 404);
 
   const internship = await Internship.findById(log.internshipId).lean();
-  assertInternshipAccess(req.user, internship);
+  assertInternshipAccess(req.user, internship, req);
 
   log.status = req.body.status || 'Reviewed';
   log.mentorComment = req.body.mentorComment;
@@ -1322,10 +1343,11 @@ export const reviewDailyLog = asyncHandler(async (req, res) => {
 
 export const listEvaluations = asyncHandler(async (req, res) => {
   const filter = {};
-  if (req.user.role === 'mentor') {
+  const role = getEffectivePortalRole(req.user, req);
+  if (role === 'mentor') {
     const myInternships = await Internship.find({ mentorId: req.user._id }).select('_id').lean();
     filter.internshipId = { $in: myInternships.map((i) => i._id) };
-  } else if (req.user.role === 'intern') {
+  } else if (role === 'intern') {
     const myInternship = await resolveInternInternship(req.user);
     if (!myInternship) return sendSuccess(res, { data: [] });
     filter.internshipId = myInternship._id;
@@ -1351,7 +1373,7 @@ export const listEvaluations = asyncHandler(async (req, res) => {
 
 export const createEvaluation = asyncHandler(async (req, res) => {
   const internship = await Internship.findById(req.body.internshipId).lean();
-  assertInternshipAccess(req.user, internship);
+  assertInternshipAccess(req.user, internship, req);
 
   const evaluation = await InternEvaluation.create({
     ...req.body,

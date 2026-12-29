@@ -116,8 +116,22 @@ export const InternshipPortalLayout = () => {
     ? 'mentor'
     : location.pathname.startsWith('/intern-management/intern')
     ? 'intern'
-    : 'guide';
-  const activeRole = user?.role || routeRole;
+    : location.pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : null;
+  const userRoles =
+    Array.isArray(user?.roles) && user.roles.length > 0
+      ? user.roles
+      : user?.role
+      ? [user.role]
+      : [];
+  const activeRole =
+    routeRole ||
+    (userRoles.includes('mentor')
+      ? 'mentor'
+      : userRoles.includes('intern')
+      ? 'intern'
+      : 'guide');
 
   const portalHome =
     activeRole === 'mentor'
@@ -364,7 +378,7 @@ export const InternshipPortalLayout = () => {
               </div>
             </div>
             <div className="mt-2">
-              <StatusBadge status={user?.role} />
+              <StatusBadge status={activeRole} />
             </div>
           </div>
         ) : (
@@ -524,10 +538,19 @@ export const InternshipPortalLayout = () => {
                     )}
                     {(() => {
                       const roles = Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : [user?.role];
+                      const mainUser = getPortalUser('main');
+                      const isSameMainSession = Boolean(mainUser && user && String(mainUser._id) === String(user._id));
+                      const mainPortalLabel = roles.includes('admin')
+                        ? 'Admin Panel'
+                        : roles.includes('recruiter')
+                        ? 'Recruiter Portal'
+                        : roles.includes('interviewer')
+                        ? 'Interviewer Portal'
+                        : null;
                       const targets = [
-                        roles.some((r) => ['admin', 'recruiter', 'interviewer'].includes(r)) && {
-                          label: 'Main Recruitment Portal',
-                          to: '/admin/dashboard',
+                        mainPortalLabel && {
+                          label: mainPortalLabel,
+                          to: isSameMainSession ? '/admin/dashboard' : '/admin/login',
                         },
                         roles.includes('mentor') && activeRole !== 'mentor' && {
                           label: 'Mentor Dashboard',

@@ -192,6 +192,7 @@ export const InternshipsPage = () => {
   const {
     data: mentorAccessStatus,
     isFetching: checkingMentorAccess,
+    isError: mentorAccessError,
   } = useQuery({
     queryKey: ['mentor-access-status', selectedMentorId],
     queryFn: async () => (await api.get(`/users/${selectedMentorId}/access-status`)).data.data,
@@ -199,16 +200,20 @@ export const InternshipsPage = () => {
     staleTime: 0,
   });
 
-  const liveMentorRoles = mentorAccessStatus?.roles?.length
+  const liveAccountExists = Boolean(mentorAccessStatus?.exists);
+  const liveAccountActive = Boolean(mentorAccessStatus?.isActive);
+  const liveMentorRoles = Array.isArray(mentorAccessStatus?.roles)
     ? mentorAccessStatus.roles
-    : selectedMentor
-    ? Array.isArray(selectedMentor.roles) && selectedMentor.roles.length > 0
-      ? selectedMentor.roles
-      : [selectedMentor.role]
     : [];
-  const hasGuideAccess = liveMentorRoles.includes('guide');
-  const hasMentorAccess = liveMentorRoles.includes('mentor');
+  const hasGuideRole = Boolean(mentorAccessStatus?.hasGuideRole ?? liveMentorRoles.includes('guide'));
+  const hasMentorRole = Boolean(mentorAccessStatus?.hasMentorRole ?? liveMentorRoles.includes('mentor'));
+  const hasGuideAccess = liveAccountActive && hasGuideRole;
+  const hasMentorAccess = liveAccountActive && hasMentorRole;
   const hasExistingPanelAccess = hasGuideAccess || hasMentorAccess;
+
+  const mentorPortalRole = internForm.watch('mentorPortalRole') || 'mentor';
+  const targetRoleLabel = mentorPortalRole === 'guide' ? 'Guide' : 'Mentor';
+  const hasTargetPanelAccess = mentorPortalRole === 'guide' ? hasGuideAccess : hasMentorAccess;
   const existingPanelLabel =
     hasGuideAccess && hasMentorAccess
       ? 'Guide & Mentor'
@@ -216,9 +221,8 @@ export const InternshipsPage = () => {
       ? 'Guide'
       : hasMentorAccess
       ? 'Mentor'
-      : '';
-  const mentorPortalRole = internForm.watch('mentorPortalRole') || 'mentor';
-  const mentorAlreadyHasAccess = hasExistingPanelAccess;
+      : targetRoleLabel;
+
   const enableMentorAccess = internForm.watch('enableMentorAccess') !== false;
   const createAccountEnabled = internForm.watch('createInternAccount') !== false;
   const selectedDept = internForm.watch('departmentId');
@@ -232,8 +236,8 @@ export const InternshipsPage = () => {
         ...values,
         stipend: values.stipend ? Number(values.stipend) : null,
         createInternAccount: values.createInternAccount !== false,
-        enableMentorAccess: hasExistingPanelAccess ? false : values.enableMentorAccess !== false,
-        mentorPortalRole: hasExistingPanelAccess ? undefined : values.mentorPortalRole || 'mentor',
+        enableMentorAccess: hasTargetPanelAccess ? false : values.enableMentorAccess !== false,
+        mentorPortalRole: hasTargetPanelAccess ? undefined : values.mentorPortalRole || 'mentor',
         temporaryPassword: values.temporaryPassword?.trim() || '',
       };
       return (await api.post('/internships', payload)).data;
@@ -795,46 +799,65 @@ export const InternshipsPage = () => {
 
           {/* Mentor/Guide Login Account Section */}
           {selectedMentor && (
-            <div className="space-y-3 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 dark:border-emerald-500/25 dark:bg-emerald-500/5">
+            <div
+              className={`space-y-3 rounded-xl border p-4 ${
+                checkingMentorAccess
+                  ? 'border-slate-200 bg-slate-50/70 dark:border-[#27272A] dark:bg-[#18181B]/40'
+                  : mentorAccessError
+                  ? 'border-rose-200 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-500/5'
+                  : hasTargetPanelAccess
+                  ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/25 dark:bg-emerald-500/5'
+                  : liveAccountExists && !liveAccountActive
+                  ? 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/25 dark:bg-rose-500/5'
+                  : 'border-amber-200/80 bg-amber-50/40 dark:border-amber-500/25 dark:bg-amber-500/5'
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <KeyRound className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <KeyRound
+                    className={`h-4 w-4 ${
+                      checkingMentorAccess
+                        ? 'text-slate-500'
+                        : hasTargetPanelAccess
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : liveAccountExists && !liveAccountActive
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                    }`}
+                  />
                   <span className="text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                    {hasExistingPanelAccess
-                      ? `${existingPanelLabel} Login Account`
-                      : 'Mentor / Guide Login Account'}
+                    {hasTargetPanelAccess ? `${existingPanelLabel} Login Account` : `${targetRoleLabel} Login Account`}
                   </span>
                 </div>
+
                 {checkingMentorAccess ? (
                   <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                    Checking access...
+                    Checking permissions...
                   </span>
-                ) : hasExistingPanelAccess && (mentorAccessStatus?.isActive ?? true) ? (
+                ) : mentorAccessError ? (
+                  <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                    Check Failed
+                  </span>
+                ) : !liveAccountExists ? (
+                  <span className="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    No Account Found
+                  </span>
+                ) : !liveAccountActive ? (
+                  <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                    Account Inactive
+                  </span>
+                ) : hasTargetPanelAccess ? (
                   <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                     Panel Access: Already Enabled
                   </span>
-                ) : mentorAccessStatus?.exists && mentorAccessStatus.isActive === false ? (
-                  <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                    Account Inactive
-                  </span>
                 ) : (
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-zinc-300">
-                    <input
-                      type="checkbox"
-                      checked={enableMentorAccess}
-                      onChange={(e) =>
-                        internForm.setValue('enableMentorAccess', e.target.checked, {
-                          shouldDirty: true,
-                        })
-                      }
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                    />
-                    Enable {mentorPortalRole === 'guide' ? 'Guide' : 'Mentor'} access
-                  </label>
+                  <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                    Panel Access: Not Enabled
+                  </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Login Email (Read-only)
@@ -856,40 +879,87 @@ export const InternshipsPage = () => {
                     value={
                       checkingMentorAccess
                         ? 'Checking...'
-                        : mentorAccessStatus?.isActive === false
-                        ? 'Inactive'
-                        : 'Active'
+                        : !liveAccountExists
+                        ? 'No Account Found'
+                        : liveAccountActive
+                        ? 'Active'
+                        : 'Inactive'
                     }
-                    className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-[#27272A] dark:bg-[#18181B]/70 dark:text-emerald-300"
+                    className={`w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium dark:border-[#27272A] dark:bg-[#18181B]/70 ${
+                      !liveAccountExists || !liveAccountActive
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Panel Access
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      checkingMentorAccess
+                        ? 'Checking...'
+                        : !liveAccountActive
+                        ? 'Disabled (Account Inactive)'
+                        : hasTargetPanelAccess
+                        ? 'Already Enabled'
+                        : 'Not Enabled'
+                    }
+                    className={`w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium dark:border-[#27272A] dark:bg-[#18181B]/70 ${
+                      hasTargetPanelAccess
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }`}
                   />
                 </div>
               </div>
 
-              {hasExistingPanelAccess && (mentorAccessStatus?.isActive ?? true) ? (
+              {checkingMentorAccess ? null : hasTargetPanelAccess ? (
                 <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                  This user already has {existingPanelLabel} Panel access. No new login credentials are required.
+                  This user already has {targetRoleLabel} Panel access. No additional credentials are required.
+                </p>
+              ) : liveAccountExists && !liveAccountActive ? (
+                <p className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                  This account is currently inactive. Activate the existing user in User Management instead of creating a duplicate account.
                 </p>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-zinc-400">
-                  <span>
-                    Existing account ({liveMentorRoles.join(', ')}) will keep its same email &amp; password and gain{' '}
-                    {mentorPortalRole} panel access.
-                  </span>
-                  <div className="w-36">
-                    <Select
-                      compact
-                      value={mentorPortalRole}
-                      onChange={(v) =>
-                        internForm.setValue('mentorPortalRole', v, {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        })
-                      }
-                      options={[
-                        { value: 'mentor', label: 'Grant Mentor' },
-                        { value: 'guide', label: 'Grant Guide' },
-                      ]}
-                    />
+                <div className="space-y-2">
+                  <p className="text-[11px] text-amber-800 dark:text-amber-200">
+                    This user already has a login account but does not currently have {targetRoleLabel} Panel access. You can enable {targetRoleLabel} access without creating another account.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-zinc-200">
+                      <input
+                        type="checkbox"
+                        checked={enableMentorAccess}
+                        onChange={(e) =>
+                          internForm.setValue('enableMentorAccess', e.target.checked, {
+                            shouldDirty: true,
+                          })
+                        }
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                      />
+                      Enable {targetRoleLabel} Panel access (preserve existing email &amp; password)
+                    </label>
+                    <div className="w-36">
+                      <Select
+                        compact
+                        value={mentorPortalRole}
+                        onChange={(v) =>
+                          internForm.setValue('mentorPortalRole', v, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          })
+                        }
+                        options={[
+                          { value: 'mentor', label: 'Grant Mentor' },
+                          { value: 'guide', label: 'Grant Guide' },
+                        ]}
+                      />
+                    </div>
                   </div>
                 </div>
               )}

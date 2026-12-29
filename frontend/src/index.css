@@ -259,16 +259,7 @@ html.theme-typo-pop [data-typo='label'] {
 }
 
 /* Quick-access animated buttons on HR Admin Executive Dashboard */
-@keyframes hf-intern-glow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.22), 0 1px 2px rgba(15, 23, 42, 0.06);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.08), 0 0 18px 0 rgba(99, 102, 241, 0.28);
-  }
-}
-
-@keyframes hf-careers-border-shift {
+@keyframes hf-border-flow {
   0% {
     background-position: 0% 50%;
   }
@@ -280,34 +271,83 @@ html.theme-typo-pop [data-typo='label'] {
   }
 }
 
+@keyframes hf-intern-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 2px 12px -2px rgba(14, 165, 233, 0.28), 0 0 0 0 rgba(6, 182, 212, 0.2);
+  }
+  50% {
+    box-shadow: 0 4px 20px -2px rgba(6, 182, 212, 0.45), 0 0 0 4px rgba(6, 182, 212, 0.08);
+  }
+}
+
+@keyframes hf-careers-shine {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  38%, 100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
 .hf-quick-btn {
   position: relative;
+  padding: 1.5px;
+  border-radius: 0.625rem;
+  background-size: 260% 260%;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms ease,
-    border-color 220ms ease,
-    background-color 220ms ease;
+    box-shadow 240ms ease,
+    filter 220ms ease;
 }
 
 .hf-quick-btn:hover {
-  transform: translateY(-2px) scale(1.025);
+  transform: translateY(-2px) scale(1.03);
 }
 
 .hf-quick-btn:active {
-  transform: translateY(0) scale(0.99);
+  transform: translateY(0) scale(0.975);
+  transition-duration: 120ms;
 }
 
+/* 1. Intern Management — Blue/Cyan animated gradient border + pulse glow + shine sweep */
 .hf-quick-btn--intern {
-  border-color: rgba(99, 102, 241, 0.42);
-  animation: hf-intern-glow 3.6s ease-in-out infinite;
-}
-
-.dark .hf-quick-btn--intern {
-  border-color: rgba(129, 140, 248, 0.45);
+  background-image: linear-gradient(120deg, #2563eb, #06b6d4, #0ea5e9, #3b82f6, #2563eb);
+  animation: hf-border-flow 4.2s ease infinite, hf-intern-glow-pulse 3.8s ease-in-out infinite;
 }
 
 .hf-quick-btn--intern:hover {
-  border-color: rgba(79, 70, 229, 0.75);
-  box-shadow: 0 6px 20px -4px rgba(79, 70, 229, 0.38), 0 0 0 1px rgba(99, 102, 241, 0.25);
+  animation: hf-border-flow 4.2s ease infinite;
+  box-shadow: 0 8px 26px -4px rgba(6, 182, 212, 0.52), 0 0 14px -2px rgba(56, 189, 248, 0.36);
+}
+
+.hf-quick-btn--intern .hf-quick-inner,
+.hf-quick-btn--careers .hf-quick-inner {
+  position: relative;
+  overflow: hidden;
+}
+
+.hf-quick-btn--intern .hf-quick-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  animation: hf-careers-shine 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.dark .hf-quick-btn--intern .hf-quick-inner::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(103, 232, 249, 0.24),
+    transparent
+  );
 }
 
 .hf-quick-btn--intern .hf-quick-icon {
@@ -318,17 +358,40 @@ html.theme-typo-pop [data-typo='label'] {
   transform: translateY(-1px) rotate(-8deg) scale(1.12);
 }
 
+/* 2. Careers Portal — Purple/Blue animated gradient border + subtle shine sweep */
 .hf-quick-btn--careers {
-  padding: 1px;
-  border-radius: 0.625rem;
-  background: linear-gradient(120deg, #4f46e5, #8b5cf6, #0ea5e9, #4f46e5);
-  background-size: 260% 260%;
-  animation: hf-careers-border-shift 4.5s ease infinite;
-  box-shadow: 0 0 14px -4px rgba(14, 165, 233, 0.28);
+  background-image: linear-gradient(120deg, #7c3aed, #6366f1, #3b82f6, #a855f7, #7c3aed);
+  animation: hf-border-flow 4.8s ease infinite;
+  box-shadow: 0 2px 14px -3px rgba(124, 58, 237, 0.32);
 }
 
 .hf-quick-btn--careers:hover {
-  box-shadow: 0 6px 22px -4px rgba(99, 102, 241, 0.42), 0 0 12px -2px rgba(14, 165, 233, 0.32);
+  box-shadow: 0 8px 26px -4px rgba(124, 58, 237, 0.52), 0 0 14px -2px rgba(99, 102, 241, 0.38);
+}
+
+.hf-quick-btn--careers .hf-quick-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  animation: hf-careers-shine 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.dark .hf-quick-btn--careers .hf-quick-inner::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(196, 181, 253, 0.24),
+    transparent
+  );
 }
 
 .hf-quick-btn--careers .hf-quick-icon {
@@ -343,10 +406,14 @@ html.theme-typo-pop [data-typo='label'] {
   .hf-quick-btn,
   .hf-quick-btn--intern,
   .hf-quick-btn--careers,
+  .hf-quick-btn--careers .hf-quick-inner::after,
   .hf-quick-btn--intern .hf-quick-icon,
   .hf-quick-btn--careers .hf-quick-icon {
     animation: none !important;
     transition: none !important;
+  }
+  .hf-quick-btn--careers .hf-quick-inner::after {
+    display: none;
   }
   .hf-quick-btn:hover,
   .hf-quick-btn:hover .hf-quick-icon {

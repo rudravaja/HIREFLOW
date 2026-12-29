@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   listUsers,
   listAssignableUsers,
+  getUserAccessStatus,
   createUser,
   updateUser,
   resetUserPassword,
@@ -26,6 +27,7 @@ router.use(authenticate);
 
 // Assignable users dropdown (accessible to Admin & Recruiter)
 router.get('/assignable', authorize('admin', 'recruiter'), listAssignableUsers);
+router.get('/:id/access-status', authorize('admin', 'recruiter'), getUserAccessStatus);
 
 // Admin-only user management
 router.get('/', authorize('admin'), listUsers);

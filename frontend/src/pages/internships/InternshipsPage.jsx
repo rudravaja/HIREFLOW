@@ -46,6 +46,8 @@ const internshipSchema = z.object({
   status: z.enum(['Upcoming', 'Active', 'Completed', 'Terminated']),
   notes: z.string().optional(),
   createInternAccount: z.boolean().optional(),
+  enableMentorAccess: z.boolean().optional(),
+  mentorPortalRole: z.enum(['mentor', 'guide']).optional(),
   temporaryPassword: z.string().optional(),
 });
 
@@ -177,12 +179,47 @@ export const InternshipsPage = () => {
       startDate: new Date().toISOString().split('T')[0],
       duration: '3 Months',
       createInternAccount: true,
+      enableMentorAccess: true,
+      mentorPortalRole: 'mentor',
       temporaryPassword: '',
     },
   });
 
   const selectedCandidateId = internForm.watch('candidateId');
   const selectedCandidate = candidates.find((c) => c._id === selectedCandidateId) || null;
+  const selectedMentorId = internForm.watch('mentorId');
+  const selectedMentor = mentors.find((m) => m._id === selectedMentorId) || null;
+  const {
+    data: mentorAccessStatus,
+    isFetching: checkingMentorAccess,
+  } = useQuery({
+    queryKey: ['mentor-access-status', selectedMentorId],
+    queryFn: async () => (await api.get(`/users/${selectedMentorId}/access-status`)).data.data,
+    enabled: Boolean(selectedMentorId && isAdmin && createOpen),
+    staleTime: 0,
+  });
+
+  const liveMentorRoles = mentorAccessStatus?.roles?.length
+    ? mentorAccessStatus.roles
+    : selectedMentor
+    ? Array.isArray(selectedMentor.roles) && selectedMentor.roles.length > 0
+      ? selectedMentor.roles
+      : [selectedMentor.role]
+    : [];
+  const hasGuideAccess = liveMentorRoles.includes('guide');
+  const hasMentorAccess = liveMentorRoles.includes('mentor');
+  const hasExistingPanelAccess = hasGuideAccess || hasMentorAccess;
+  const existingPanelLabel =
+    hasGuideAccess && hasMentorAccess
+      ? 'Guide & Mentor'
+      : hasGuideAccess
+      ? 'Guide'
+      : hasMentorAccess
+      ? 'Mentor'
+      : '';
+  const mentorPortalRole = internForm.watch('mentorPortalRole') || 'mentor';
+  const mentorAlreadyHasAccess = hasExistingPanelAccess;
+  const enableMentorAccess = internForm.watch('enableMentorAccess') !== false;
   const createAccountEnabled = internForm.watch('createInternAccount') !== false;
   const selectedDept = internForm.watch('departmentId');
   const filteredPositions = selectedDept
@@ -195,16 +232,20 @@ export const InternshipsPage = () => {
         ...values,
         stipend: values.stipend ? Number(values.stipend) : null,
         createInternAccount: values.createInternAccount !== false,
+        enableMentorAccess: hasExistingPanelAccess ? false : values.enableMentorAccess !== false,
+        mentorPortalRole: hasExistingPanelAccess ? undefined : values.mentorPortalRole || 'mentor',
         temporaryPassword: values.temporaryPassword?.trim() || '',
       };
       return (await api.post('/internships', payload)).data;
     },
     onSuccess: (res) => {
       const emailStatus = res?.meta?.credentialsEmailStatus;
-      if (emailStatus === 'failed') {
+      const mentorEmailFailed =
+        res?.meta?.mentorAccess?.accessGranted && res?.meta?.mentorAccess?.emailSent === false;
+      if (emailStatus === 'failed' || mentorEmailFailed) {
         toast.warning(
           res?.message ||
-            'Intern account created, but email delivery failed. Retry from Manage Intern.'
+            'Account created/updated, but email delivery failed. Please verify SMTP settings.'
         );
       } else {
         toast.success(
@@ -213,6 +254,7 @@ export const InternshipsPage = () => {
       }
       queryClient.invalidateQueries({ queryKey: ['internships'] });
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['assignable-mentors'] });
       queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       closeCreateModal();
@@ -223,6 +265,8 @@ export const InternshipsPage = () => {
         startDate: new Date().toISOString().split('T')[0],
         duration: '3 Months',
         createInternAccount: true,
+        enableMentorAccess: true,
+        mentorPortalRole: 'mentor',
         temporaryPassword: '',
       });
     },
@@ -748,6 +792,109 @@ export const InternshipsPage = () => {
               </div>
             )}
           </div>
+
+          {/* Mentor/Guide Login Account Section */}
+          {selectedMentor && (
+            <div className="space-y-3 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 dark:border-emerald-500/25 dark:bg-emerald-500/5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    {hasExistingPanelAccess
+                      ? `${existingPanelLabel} Login Account`
+                      : 'Mentor / Guide Login Account'}
+                  </span>
+                </div>
+                {checkingMentorAccess ? (
+                  <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    Checking access...
+                  </span>
+                ) : hasExistingPanelAccess && (mentorAccessStatus?.isActive ?? true) ? (
+                  <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                    Panel Access: Already Enabled
+                  </span>
+                ) : mentorAccessStatus?.exists && mentorAccessStatus.isActive === false ? (
+                  <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                    Account Inactive
+                  </span>
+                ) : (
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={enableMentorAccess}
+                      onChange={(e) =>
+                        internForm.setValue('enableMentorAccess', e.target.checked, {
+                          shouldDirty: true,
+                        })
+                      }
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    Enable {mentorPortalRole === 'guide' ? 'Guide' : 'Mentor'} access
+                  </label>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Login Email (Read-only)
+                  </label>
+                  <input
+                    type="email"
+                    readOnly
+                    value={mentorAccessStatus?.email || selectedMentor.email || ''}
+                    className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-600 dark:border-[#27272A] dark:bg-[#18181B]/70 dark:text-zinc-400"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Account Status
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      checkingMentorAccess
+                        ? 'Checking...'
+                        : mentorAccessStatus?.isActive === false
+                        ? 'Inactive'
+                        : 'Active'
+                    }
+                    className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-[#27272A] dark:bg-[#18181B]/70 dark:text-emerald-300"
+                  />
+                </div>
+              </div>
+
+              {hasExistingPanelAccess && (mentorAccessStatus?.isActive ?? true) ? (
+                <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  This user already has {existingPanelLabel} Panel access. No new login credentials are required.
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-zinc-400">
+                  <span>
+                    Existing account ({liveMentorRoles.join(', ')}) will keep its same email &amp; password and gain{' '}
+                    {mentorPortalRole} panel access.
+                  </span>
+                  <div className="w-36">
+                    <Select
+                      compact
+                      value={mentorPortalRole}
+                      onChange={(v) =>
+                        internForm.setValue('mentorPortalRole', v, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        })
+                      }
+                      options={[
+                        { value: 'mentor', label: 'Grant Mentor' },
+                        { value: 'guide', label: 'Grant Guide' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button

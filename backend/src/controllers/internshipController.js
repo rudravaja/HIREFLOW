@@ -15,6 +15,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification, notifyRoles } from '../services/notificationService.js';
+import { getUserRoles } from '../middleware/auth.js';
 import {
   sendEmail,
   buildInternshipAssignedEmail,
@@ -22,7 +23,92 @@ import {
   buildFullTimeOfferEmail,
   buildMentorAssignmentEmail,
   buildInternAccountCredentialsEmail,
+  buildRoleUpdatedEmail,
 } from '../services/emailService.js';
+
+const ensureMentorPortalAccess = async ({
+  mentorId,
+  roleToGrant = null,
+  actor,
+}) => {
+  if (!mentorId) {
+    return { accessGranted: false, alreadyHadAccess: false, emailSent: false, roles: [] };
+  }
+  const mentorUser = await User.findById(mentorId);
+  if (!mentorUser) {
+    return { accessGranted: false, alreadyHadAccess: false, emailSent: false, roles: [] };
+  }
+  const currentRoles = getUserRoles(mentorUser);
+  const hasMentor = currentRoles.includes('mentor');
+  const hasGuide = currentRoles.includes('guide');
+
+  // If user already has Mentor or Guide panel access, reuse their existing account untouched
+  if (hasMentor || hasGuide) {
+    if (!roleToGrant || currentRoles.includes(roleToGrant)) {
+      return {
+        accessGranted: false,
+        alreadyHadAccess: true,
+        emailSent: false,
+        roles: currentRoles,
+        existingPortalRole: hasGuide && !hasMentor ? 'guide' : 'mentor',
+        email: mentorUser.email,
+      };
+    }
+  }
+
+  const targetRole = roleToGrant === 'guide' ? 'guide' : 'mentor';
+  if (currentRoles.includes(targetRole)) {
+    return {
+      accessGranted: false,
+      alreadyHadAccess: true,
+      emailSent: false,
+      roles: currentRoles,
+      email: mentorUser.email,
+    };
+  }
+
+  // Upgrade existing account in place without duplicating User or touching existing password
+  const updatedRoles = Array.from(new Set([...currentRoles, targetRole]));
+  mentorUser.roles = updatedRoles;
+  await mentorUser.save();
+
+  const baseUrl = env.clientUrl.split(',')[0].trim().replace(/\/$/, '');
+  const portalUrl = `${baseUrl}/intern-management/login/${targetRole}`;
+  const emailPayload = buildRoleUpdatedEmail({
+    name: mentorUser.name,
+    email: mentorUser.email,
+    addedRole: targetRole,
+    allRoles: updatedRoles,
+    portalUrl,
+  });
+
+  const emailRes = await sendEmail({
+    to: mentorUser.email,
+    ...emailPayload,
+    eventType: 'USER_ROLE_UPGRADED',
+    entityType: 'User',
+    entityId: mentorUser._id,
+  });
+
+  await recordActivity({
+    actor,
+    action: 'USER_ROLE_GRANTED',
+    entityType: 'User',
+    entityId: mentorUser._id,
+    oldValue: { roles: currentRoles },
+    newValue: { roles: updatedRoles, addedRole: targetRole },
+  });
+
+  return {
+    accessGranted: true,
+    alreadyHadAccess: false,
+    emailSent: Boolean(emailRes.sent),
+    emailError: emailRes.sent ? '' : emailRes.reason || 'Email delivery failed',
+    roles: updatedRoles,
+    addedRole: targetRole,
+    email: mentorUser.email,
+  };
+};
 
 const TEMP_PASSWORD_EXPIRY_HOURS = 48;
 
@@ -322,6 +408,8 @@ export const createInternship = asyncHandler(async (req, res) => {
     status,
     notes,
     createInternAccount = true,
+    enableMentorAccess = true,
+    mentorPortalRole = null,
     temporaryPassword = '',
   } = req.body;
 
@@ -509,20 +597,36 @@ export const createInternship = asyncHandler(async (req, res) => {
     });
   }
 
+  let mentorAccessResult = null;
+  if (mentorId && enableMentorAccess !== false) {
+    mentorAccessResult = await ensureMentorPortalAccess({
+      mentorId,
+      roleToGrant: mentorPortalRole,
+      actor: req.user,
+    });
+  }
+
   const emailFailed = credentialsEmailResult && !credentialsEmailResult.sent;
+  const mentorNote = mentorAccessResult?.accessGranted
+    ? mentorAccessResult.emailSent
+      ? ` ${mentorAccessResult.addedRole === 'guide' ? 'Guide' : 'Mentor'} access enabled and notification sent.`
+      : ` ${mentorAccessResult.addedRole === 'guide' ? 'Guide' : 'Mentor'} access enabled (email delivery failed).`
+    : '';
 
   return sendSuccess(res, {
     statusCode: 201,
-    message: accountCreatedNow
-      ? emailFailed
-        ? 'Intern account created, but sending login credentials email failed. You can retry from Manage Intern.'
-        : 'Intern account created and login credentials sent to registered email.'
-      : 'Internship created successfully',
+    message:
+      (accountCreatedNow
+        ? emailFailed
+          ? 'Intern account created, but sending login credentials email failed. You can retry from Manage Intern.'
+          : 'Intern account created and login credentials sent to registered email.'
+        : 'Internship created successfully') + mentorNote,
     data: populated,
     meta: {
       accountCreated: accountCreatedNow,
       credentialsEmailStatus: populated.credentialsEmailStatus,
       credentialsEmailError: populated.credentialsEmailError || '',
+      mentorAccess: mentorAccessResult,
     },
   });
 });
@@ -555,6 +659,13 @@ export const updateInternship = asyncHandler(async (req, res) => {
   const oldMentor = existing.mentorId ? String(existing.mentorId) : '';
   const newMentor = updated.mentorId?._id ? String(updated.mentorId._id) : '';
   if (newMentor && newMentor !== oldMentor && updated.mentorId?.email) {
+    if (req.body.enableMentorAccess !== false) {
+      await ensureMentorPortalAccess({
+        mentorId: newMentor,
+        roleToGrant: req.body.mentorPortalRole || 'mentor',
+        actor: req.user,
+      });
+    }
     const baseUrl = env.clientUrl.split(',')[0].trim().replace(/\/$/, '');
     const emailPayload = buildMentorAssignmentEmail({
       mentorName: updated.mentorId.name,

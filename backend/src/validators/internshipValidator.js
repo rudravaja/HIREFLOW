@@ -35,6 +35,8 @@ export const createInternshipSchema = z
     notes: z.string().trim().max(2000).optional().default(''),
     createInternAccount: z.boolean().optional().default(true),
     sendWelcomeEmail: z.boolean().optional().default(true),
+    enableMentorAccess: z.boolean().optional().default(true),
+    mentorPortalRole: z.enum(['mentor', 'guide']).nullable().optional().default(null),
     temporaryPassword: z
       .string()
       .trim()
@@ -79,6 +81,8 @@ export const updateInternshipSchema = z.object({
   workMode: z.enum(['Onsite', 'Remote', 'Hybrid']).optional(),
   status: z.enum(INTERNSHIP_STATUSES).optional(),
   notes: z.string().trim().max(2000).optional(),
+  enableMentorAccess: z.boolean().optional(),
+  mentorPortalRole: z.enum(['mentor', 'guide']).optional(),
 });
 
 export const assignMentorSchema = z.object({

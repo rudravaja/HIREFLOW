@@ -100,6 +100,47 @@ export const listUsers = asyncHandler(async (req, res) => {
   });
 });
 
+export const getUserAccessStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!id) {
+    throw new AppError('User ID is required', 400);
+  }
+  const user = await User.findById(id)
+    .select('name email role roles isActive accountStatus passwordChangedAt lastLoginAt')
+    .lean();
+
+  if (!user) {
+    return sendSuccess(res, {
+      data: {
+        exists: false,
+        hasMentorAccess: false,
+        hasGuideAccess: false,
+        hasPortalAccess: false,
+      },
+    });
+  }
+
+  const roles = getUserRoles(user);
+  const hasMentorAccess = roles.includes('mentor');
+  const hasGuideAccess = roles.includes('guide');
+
+  return sendSuccess(res, {
+    data: {
+      exists: true,
+      userId: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      roles,
+      isActive: Boolean(user.isActive),
+      accountStatus: user.accountStatus || (user.isActive ? 'ACTIVE' : 'INACTIVE'),
+      hasMentorAccess,
+      hasGuideAccess,
+      hasPortalAccess: hasMentorAccess || hasGuideAccess,
+    },
+  });
+});
+
 export const listAssignableUsers = asyncHandler(async (req, res) => {
   const { role } = req.query;
   const filter = { isActive: true };

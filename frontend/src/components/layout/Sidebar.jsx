@@ -1,4 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard,
   Users,
@@ -64,6 +65,7 @@ const NAV_SECTIONS = [
 export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const visibleSections = NAV_SECTIONS.map((section) => ({
     ...section,
     items: section.items
@@ -202,18 +204,41 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
                     end={item.to === '/admin/dashboard'}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                      `group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors duration-150 ${
                         collapsed ? 'justify-center px-2' : 'gap-3 px-3'
                       } ${
                         isActive
-                          ? 'bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8]/15 dark:text-[#818CF8] dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
+                          ? 'text-white dark:text-[#A5B4FC]'
+                          : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]'
                       }`
                     }
                     title={collapsed ? item.label : undefined}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="hr-sidebar-active-pill"
+                            transition={
+                              shouldReduceMotion
+                                ? { duration: 0 }
+                                : { type: 'spring', stiffness: 420, damping: 32 }
+                            }
+                            className="absolute inset-0 rounded-lg bg-indigo-600 shadow-xs dark:bg-[#818CF8]/15 dark:shadow-none dark:ring-1 dark:ring-[#818CF8]/25"
+                          />
+                        )}
+                        <Icon
+                          className={`relative z-10 h-4 w-4 shrink-0 transition-transform duration-150 ${
+                            isActive ? '' : 'group-hover:scale-105'
+                          }`}
+                        />
+                        {!collapsed && (
+                          <span className="relative z-10 truncate transition-transform duration-150 group-hover:translate-x-0.5">
+                            {item.label}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </NavLink>
                 );
               })}
@@ -277,7 +302,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`no-print hidden shrink-0 transition-all duration-200 lg:block ${
+        className={`no-print hidden shrink-0 transition-[width] duration-300 ease-out lg:block ${
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -285,15 +310,29 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       </aside>
 
       {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 h-full w-64">{content}</div>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.div
+              initial={shouldReduceMotion ? false : { x: -264 }}
+              animate={{ x: 0 }}
+              exit={{ x: -264 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+              className="relative z-10 h-full w-64"
+            >
+              {content}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

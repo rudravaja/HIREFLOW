@@ -382,7 +382,7 @@ export const DashboardPage = () => {
         </div>
 
         {/* D. Internship Overview */}
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 shadow-xs dark:border-[#3F3F46] dark:bg-[#121215] dark:shadow-none">
           <h2
             data-typo="section-title"
             className="mb-4 text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]"

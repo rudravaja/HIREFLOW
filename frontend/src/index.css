@@ -294,18 +294,28 @@ html.theme-typo-pop [data-typo='label'] {
   padding: 1.5px;
   border-radius: 0.625rem;
   background-size: 260% 260%;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms ease,
-    filter 220ms ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
 }
 
 .hf-quick-btn:hover {
-  transform: translateY(-2px) scale(1.03);
+  transform: translate3d(0, -2px, 0);
 }
 
 .hf-quick-btn:active {
-  transform: translateY(0) scale(0.975);
+  transform: translate3d(0, 0, 0);
   transition-duration: 120ms;
+}
+
+.hf-quick-inner {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 /* 1. Intern Management — Blue/Cyan animated gradient border + pulse glow + shine sweep */

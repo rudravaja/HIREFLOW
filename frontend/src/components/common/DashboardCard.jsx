@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
 export const DashboardCard = ({
@@ -43,13 +42,12 @@ export const DashboardCard = ({
   }
 
   return (
-    <motion.div
+    <div
       data-typo="card"
-      whileHover={onClick ? { y: -2 } : undefined}
       onClick={onClick}
-      className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none ${
+      className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-[transform,box-shadow,border-color,background-color] duration-150 ease-out dark:border-[#27272A] dark:bg-[#121215] dark:shadow-none ${
         onClick
-          ? 'cursor-pointer hover:border-indigo-300 hover:shadow-md dark:hover:border-[#818CF8]/50 dark:hover:bg-[#18181B]'
+          ? 'cursor-pointer hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md active:translate-y-0 dark:hover:border-[#818CF8]/50 dark:hover:bg-[#18181B]'
           : ''
       }`}
     >
@@ -87,6 +85,6 @@ export const DashboardCard = ({
           <span className="text-slate-400 dark:text-[#71717A]">{trendLabel}</span>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };

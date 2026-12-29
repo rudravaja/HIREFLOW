@@ -529,7 +529,10 @@ export const InternDashboardPage = () => {
               <div className="sm:border-l sm:border-slate-200/80 sm:pl-5 dark:sm:border-[#27272A]">
                 {mentor.email ? (
                   <a
-                    href={`mailto:${mentor.email}`}
+                    href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(mentor.email)}&su=${encodeURIComponent('HireFlow Internship — Query')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Email ${mentor.email}`}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#27272A] sm:w-auto"
                   >
                     <Mail className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />

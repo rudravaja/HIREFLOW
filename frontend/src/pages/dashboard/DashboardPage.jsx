@@ -197,8 +197,8 @@ export const DashboardPage = () => {
               title="Open the separate Intern Management Login Portal"
               className="hf-quick-btn hf-quick-btn--intern group inline-flex items-center"
             >
-              <span className="hf-quick-inner inline-flex items-center gap-1.5 rounded-[8.5px] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors group-hover:bg-sky-50/80 group-hover:text-sky-700 dark:bg-[#121215] dark:text-[#F1F5F9] dark:group-hover:bg-[#18181B] dark:group-hover:text-cyan-200">
-                <GraduationCap className="hf-quick-icon h-4 w-4 text-sky-600 dark:text-cyan-400" /> Intern Management
+              <span className="hf-quick-inner inline-flex items-center gap-1.5 rounded-[8.5px] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors group-hover:bg-transparent group-hover:text-white dark:bg-[#121215] dark:text-[#F1F5F9] dark:group-hover:bg-[#18181B] dark:group-hover:text-cyan-200">
+                <GraduationCap className="hf-quick-icon h-4 w-4 text-sky-600 transition-colors group-hover:text-white dark:text-cyan-400 dark:group-hover:text-cyan-300" /> Intern Management
               </span>
             </a>
             <a
@@ -207,8 +207,8 @@ export const DashboardPage = () => {
               rel="noreferrer"
               className="hf-quick-btn hf-quick-btn--careers group inline-flex items-center"
             >
-              <span className="hf-quick-inner inline-flex items-center gap-1.5 rounded-[8.5px] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors group-hover:bg-violet-50/80 group-hover:text-violet-700 dark:bg-[#121215] dark:text-[#F1F5F9] dark:group-hover:bg-[#18181B] dark:group-hover:text-violet-200">
-                <Globe className="hf-quick-icon h-4 w-4 text-violet-600 dark:text-violet-400" /> Careers Portal
+              <span className="hf-quick-inner inline-flex items-center gap-1.5 rounded-[8.5px] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors group-hover:bg-transparent group-hover:text-white dark:bg-[#121215] dark:text-[#F1F5F9] dark:group-hover:bg-[#18181B] dark:group-hover:text-violet-200">
+                <Globe className="hf-quick-icon h-4 w-4 text-violet-600 transition-colors group-hover:text-white dark:text-violet-400 dark:group-hover:text-violet-300" /> Careers Portal
               </span>
             </a>
           </div>

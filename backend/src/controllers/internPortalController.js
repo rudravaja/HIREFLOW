@@ -688,7 +688,7 @@ export const listTasks = asyncHandler(async (req, res) => {
     .populate('internId', 'name email avatarUrl')
     .populate('mentorId', 'name email designation')
     .populate('departmentId', 'name')
-    .sort({ dueDate: 1, createdAt: -1 })
+    .sort({ createdAt: -1 })
     .lean();
 
   return sendSuccess(res, { data: tasks.map(enrichTask) });

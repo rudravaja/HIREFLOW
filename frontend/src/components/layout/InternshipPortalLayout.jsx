@@ -80,7 +80,7 @@ const MENTOR_SECTIONS = [
     items: [
       { to: '/intern-management/mentor/dashboard', label: 'Mentor Dashboard', icon: LayoutDashboard, end: true },
       { to: '/intern-management/mentor/interns', label: 'My Interns', icon: Users },
-      { to: '/intern-management/mentor/tasks', label: 'My Tasks', icon: ClipboardCheck },
+      { to: '/intern-management/mentor/tasks', label: 'Assign Tasks', icon: ClipboardCheck },
       { to: '/intern-management/mentor/reviews', label: 'Task Reviews', icon: FileCheck2 },
       { to: '/intern-management/mentor/reports', label: 'Daily Work Logs', icon: BookOpen },
       { to: '/intern-management/mentor/evaluations', label: 'Performance Evaluations', icon: Award },
@@ -163,7 +163,7 @@ export const InternshipPortalLayout = () => {
       : '/intern-management/guide/profile';
 
   const handlePortalLogout = async () => {
-    await logout('intern_portal');
+    await logout('intern_portal', activeRole);
     navigate('/intern-management', { replace: true });
   };
 

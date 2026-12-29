@@ -68,6 +68,8 @@ export const listAssignableUsers = asyncHandler(async (req, res) => {
   const filter = { isActive: true };
   if (role) {
     filter.role = { $in: role.split(',') };
+  } else {
+    filter.role = { $ne: 'intern' };
   }
   const users = await User.find(filter)
     .select('name email role designation departmentId')

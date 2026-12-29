@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api, getActivePortal } from '../services/api';
+import { api, getActivePortal, getActivePortalRole } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -20,12 +20,18 @@ export const AuthProvider = ({ children }) => {
 
   const activePortal = getActivePortal();
 
-  const fetchMe = useCallback(async (portalArg) => {
-    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+  const fetchMe = useCallback(async (portalArg, roleArg) => {
+    const targetPortal =
+      portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+    const targetRole =
+      targetPortal === 'intern_portal' ? roleArg || getActivePortalRole() : null;
     try {
+      const headers = { 'X-HireFlow-Portal': targetPortal };
+      if (targetRole) headers['X-HireFlow-Role'] = targetRole;
       const { data } = await api.get('/auth/me', {
         _portal: targetPortal,
-        headers: { 'X-HireFlow-Portal': targetPortal },
+        _portalRole: targetRole || undefined,
+        headers,
       });
       const fetchedUser = data?.data?.user || null;
       setSessions((prev) => ({ ...prev, [targetPortal]: fetchedUser }));
@@ -79,11 +85,21 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     const portal = credentials?.portalRole || credentials?.portal === 'intern_portal' ? 'intern_portal' : 'main';
+    const portalRole = credentials?.portalRole || (portal === 'intern_portal' ? getActivePortalRole() : null);
+    const headers = { 'X-HireFlow-Portal': portal };
+    if (portalRole) headers['X-HireFlow-Role'] = portalRole;
     const { data } = await api.post('/auth/login', credentials, {
       _portal: portal,
-      headers: { 'X-HireFlow-Portal': portal },
+      _portalRole: portalRole || undefined,
+      headers,
     });
-    if (data?.data?.user && !data?.data?.requiresOtp) {
+    // Never authenticate from password step when OTP verification is required
+    if (data?.data?.requiresOtp) {
+      setSessions((prev) => ({ ...prev, [portal]: null }));
+      setAuthErrors((prev) => ({ ...prev, [portal]: null }));
+      return data.data;
+    }
+    if (data?.data?.user) {
       const sessionPortal = data.data.user.portal === 'intern_portal' ? 'intern_portal' : 'main';
       setSessions((prev) => ({ ...prev, [sessionPortal]: data.data.user }));
       setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
@@ -91,14 +107,19 @@ export const AuthProvider = ({ children }) => {
     return data.data;
   };
 
-  const verifyLoginOtp = async ({ challengeToken, otp, portal: portalArg }) => {
-    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+  const verifyLoginOtp = async ({ challengeToken, otp, portal: portalArg, portalRole: roleArg }) => {
+    const targetPortal =
+      portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+    const targetRole = targetPortal === 'intern_portal' ? roleArg || getActivePortalRole() : null;
+    const headers = { 'X-HireFlow-Portal': targetPortal };
+    if (targetRole) headers['X-HireFlow-Role'] = targetRole;
     const { data } = await api.post(
       '/auth/verify-login-otp',
-      { challengeToken, otp },
+      { challengeToken, otp, ...(targetRole ? { portalRole: targetRole } : {}) },
       {
         _portal: targetPortal,
-        headers: { 'X-HireFlow-Portal': targetPortal },
+        _portalRole: targetRole || undefined,
+        headers,
       }
     );
     const verifiedUser = data.data.user;
@@ -109,28 +130,41 @@ export const AuthProvider = ({ children }) => {
     return verifiedUser;
   };
 
-  const resendLoginOtp = async ({ challengeToken, portal: portalArg }) => {
-    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+  const resendLoginOtp = async ({ challengeToken, portal: portalArg, portalRole: roleArg }) => {
+    const targetPortal =
+      portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+    const targetRole = targetPortal === 'intern_portal' ? roleArg || getActivePortalRole() : null;
+    const headers = { 'X-HireFlow-Portal': targetPortal };
+    if (targetRole) headers['X-HireFlow-Role'] = targetRole;
     const { data } = await api.post(
       '/auth/resend-login-otp',
       { challengeToken },
       {
         _portal: targetPortal,
-        headers: { 'X-HireFlow-Portal': targetPortal },
+        _portalRole: targetRole || undefined,
+        headers,
       }
     );
     return data.data;
   };
 
-  const logout = async (portalArg) => {
-    const targetPortal = portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+  const logout = async (portalArg, roleArg) => {
+    const targetPortal =
+      portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
+    const targetRole =
+      targetPortal === 'intern_portal'
+        ? roleArg || sessions.intern_portal?.role || getActivePortalRole()
+        : null;
+    const headers = { 'X-HireFlow-Portal': targetPortal };
+    if (targetRole) headers['X-HireFlow-Role'] = targetRole;
     try {
       await api.post(
         '/auth/logout',
-        { portal: targetPortal },
+        { portal: targetPortal, ...(targetRole ? { portalRole: targetRole } : {}) },
         {
           _portal: targetPortal,
-          headers: { 'X-HireFlow-Portal': targetPortal },
+          _portalRole: targetRole || undefined,
+          headers,
         }
       );
     } finally {
@@ -140,8 +174,8 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const refreshUser = async (portalArg) => {
-    await fetchMe(portalArg || getActivePortal());
+  const refreshUser = async (portalArg, roleArg) => {
+    await fetchMe(portalArg || getActivePortal(), roleArg);
   };
 
   const getPortalUser = useCallback(

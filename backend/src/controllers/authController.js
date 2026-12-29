@@ -192,12 +192,17 @@ export const login = asyncHandler(async (req, res) => {
     }
   }
 
+  // Clear any previous session cookie for this portal/role so OTP verification cannot be bypassed
+  // by reusing an old session cookie when starting a fresh login.
+  clearAuthCookies(res, targetPortal, targetPortal === 'intern_portal' ? user.role : null);
+
   const otpChallenge = await issueLoginOtpForUser(user, targetPortal);
 
   return sendSuccess(res, {
     message: 'Verification code sent to your registered email',
     data: {
       requiresOtp: true,
+      portal: targetPortal,
       ...otpChallenge,
     },
   });
@@ -210,6 +215,11 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
   const record = await LoginOtp.findOne({ challengeTokenHash, consumed: false });
   if (!record) {
     throw new AppError('Login verification session is invalid or expired. Please sign in again.', 401);
+  }
+
+  const requestedPortal = resolveRequestPortal(req);
+  if (requestedPortal && record.portal && requestedPortal !== record.portal) {
+    throw new AppError('Verification session does not belong to this portal. Please sign in again.', 401);
   }
 
   if (record.otpExpiresAt < new Date()) {

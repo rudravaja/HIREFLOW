@@ -110,7 +110,7 @@ const addMonthsToYMD = (ymd, months) => {
 export const InternshipsPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const isAdmin = user?.role === 'admin';
 
@@ -120,6 +120,16 @@ export const InternshipsPage = () => {
   const [page, setPage] = useState(1);
 
   const [createOpen, setCreateOpen] = useState(Boolean(searchParams.get('createFor')));
+
+  const closeCreateModal = () => {
+    setCreateOpen(false);
+    setShowTempPassword(false);
+    if (searchParams.has('createFor')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('createFor');
+      setSearchParams(next, { replace: true });
+    }
+  };
   const [posModalOpen, setPosModalOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [showTempPassword, setShowTempPassword] = useState(false);
@@ -153,7 +163,8 @@ export const InternshipsPage = () => {
 
   const { data: mentors = [] } = useQuery({
     queryKey: ['assignable-mentors'],
-    queryFn: async () => (await api.get('/users/assignable')).data.data,
+    queryFn: async () =>
+      (await api.get('/users/assignable?role=guide,mentor,interviewer,recruiter')).data.data,
     enabled: isAdmin && createOpen,
   });
 
@@ -204,8 +215,7 @@ export const InternshipsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['admin-internship-overview'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      setCreateOpen(false);
-      setShowTempPassword(false);
+      closeCreateModal();
       internForm.reset({
         candidateId: '',
         workMode: 'Hybrid',
@@ -446,7 +456,7 @@ export const InternshipsPage = () => {
       {/* Add Internship Modal */}
       <FormModal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={closeCreateModal}
         title="Add Internship"
         subtitle="Department and Internship Position are tracked separately"
       >
@@ -742,7 +752,7 @@ export const InternshipsPage = () => {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setCreateOpen(false)}
+              onClick={closeCreateModal}
               className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-[#27272A] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#F1F5F9]"
             >
               Cancel

@@ -153,6 +153,7 @@ export const InternManagementLoginPage = () => {
         challengeToken: challenge.challengeToken,
         otp,
         portal: 'intern_portal',
+        portalRole,
       });
       if (verifiedUser.role === 'intern' && verifiedUser.mustChangePassword) {
         toast.info('Please change your temporary password to continue.');
@@ -176,6 +177,7 @@ export const InternManagementLoginPage = () => {
       const next = await resendLoginOtp({
         challengeToken: challenge.challengeToken,
         portal: 'intern_portal',
+        portalRole,
       });
       setChallenge(next);
       setCooldown(next.resendCooldownSeconds || 45);

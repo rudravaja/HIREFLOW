@@ -28,8 +28,9 @@ const getDashboardForUser = (u) => {
 };
 
 export const VerifyOtpPage = () => {
-  const { getPortalUser, verifyLoginOtp, resendLoginOtp } = useAuth();
+  const { getPortalUser, isPortalLoading, verifyLoginOtp, resendLoginOtp } = useAuth();
   const mainUser = getPortalUser('main');
+  const mainLoading = isPortalLoading('main');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -54,7 +55,7 @@ export const VerifyOtpPage = () => {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  if (mainUser && ['admin', 'recruiter', 'interviewer'].includes(mainUser.role) && (!challenge?.portal || challenge.portal === 'main')) {
+  if (!mainLoading && mainUser && ['admin', 'recruiter', 'interviewer'].includes(mainUser.role) && (!challenge?.portal || challenge.portal === 'main')) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
@@ -165,7 +166,10 @@ export const VerifyOtpPage = () => {
     setResending(true);
     setErrorMsg('');
     try {
-      const next = await resendLoginOtp({ challengeToken: challenge.challengeToken });
+      const next = await resendLoginOtp({
+        challengeToken: challenge.challengeToken,
+        portal: challenge.portal || 'main',
+      });
       setChallenge(next);
       sessionStorage.setItem('hf_login_otp', JSON.stringify(next));
       setCooldown(next.resendCooldownSeconds || 45);

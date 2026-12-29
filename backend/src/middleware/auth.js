@@ -166,11 +166,6 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     const names = getCookieNames(explicitPortal, explicitRole);
     token = req.cookies?.[names.access] || null;
     if (token) tokenSourcePortal = explicitPortal;
-    // Backward compatibility: if no role-specific cookie is present on intern_portal, check legacy internAccessToken
-    if (!token && explicitPortal === 'intern_portal' && explicitRole && explicitRole !== 'intern') {
-      token = req.cookies?.[PORTAL_COOKIES.intern_portal.access] || null;
-      if (token) tokenSourcePortal = 'intern_portal';
-    }
   } else {
     // Shared routes called without an explicit portal header check main first, then intern_portal
     if (req.cookies?.[PORTAL_COOKIES.main.access]) {

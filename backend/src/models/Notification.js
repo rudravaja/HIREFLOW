@@ -34,6 +34,14 @@ const notificationSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    readAt: {
+      type: Date,
+      default: null,
+    },
+    isImportant: {
+      type: Boolean,
+      default: false,
+    },
     relatedEntity: {
       entityType: { type: String, default: '' },
       entityId: { type: mongoose.Schema.Types.ObjectId, default: null },
@@ -43,5 +51,15 @@ const notificationSchema = new mongoose.Schema(
 );
 
 notificationSchema.index({ recipientId: 1, isRead: 1, createdAt: -1 });
+notificationSchema.index(
+  { isRead: 1, readAt: 1 },
+  {
+    name: 'notification_cleanup_eligible_idx',
+    partialFilterExpression: {
+      isRead: true,
+      readAt: { $type: 'date' },
+    },
+  }
+);
 
 export const Notification = mongoose.model('Notification', notificationSchema);

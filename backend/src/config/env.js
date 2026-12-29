@@ -28,4 +28,11 @@ export const env = {
     provider: (process.env.EMAIL_VERIFY_PROVIDER || '').toLowerCase(), // 'zerobounce' | 'abstract' | ''
     apiKey: process.env.EMAIL_VERIFY_API_KEY || '',
   },
+  notificationCleanup: {
+    enabled: process.env.NOTIFICATION_CLEANUP_ENABLED !== 'false',
+    cron: process.env.NOTIFICATION_CLEANUP_CRON || '0 2 * * *',
+    timezone: process.env.NOTIFICATION_CLEANUP_TIMEZONE || 'Asia/Kolkata',
+    retentionDays: Math.max(1, Number(process.env.NOTIFICATION_RETENTION_DAYS) || 90),
+    batchSize: Math.min(5000, Math.max(1, Number(process.env.NOTIFICATION_CLEANUP_BATCH_SIZE) || 500)),
+  },
 };

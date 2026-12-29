@@ -25,9 +25,36 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
     throw new AppError('Invalid notification ID', 400);
   }
 
+  const now = new Date();
+  // Preserve original readAt if already marked as read
+  const notification =
+    (await Notification.findOneAndUpdate(
+      { _id: req.params.id, recipientId: req.user._id, isRead: false },
+      { $set: { isRead: true, readAt: now } },
+      { new: true }
+    ).lean()) ||
+    (await Notification.findOne({ _id: req.params.id, recipientId: req.user._id }).lean());
+
+  if (!notification) {
+    throw new AppError('Notification not found', 404);
+  }
+
+  const unreadCount = await Notification.countDocuments({
+    recipientId: req.user._id,
+    isRead: false,
+  });
+
+  return sendSuccess(res, { data: { notification, unreadCount } });
+});
+
+export const markNotificationUnread = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    throw new AppError('Invalid notification ID', 400);
+  }
+
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, recipientId: req.user._id },
-    { $set: { isRead: true } },
+    { $set: { isRead: false, readAt: null } },
     { new: true }
   ).lean();
 
@@ -44,9 +71,10 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
 });
 
 export const markAllNotificationsRead = asyncHandler(async (req, res) => {
+  const now = new Date();
   const result = await Notification.updateMany(
     { recipientId: req.user._id, isRead: false },
-    { $set: { isRead: true } }
+    { $set: { isRead: true, readAt: now } }
   );
   return sendSuccess(res, {
     message: 'All notifications marked as read',

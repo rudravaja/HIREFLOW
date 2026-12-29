@@ -122,7 +122,7 @@ export const EvaluationsPage = () => {
               className="space-y-3"
             >
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Intern *</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Intern <span className="text-rose-500">*</span></label>
                 <Select
                   value={form.internshipId}
                   onChange={(val) => setForm({ ...form, internshipId: val })}
@@ -134,7 +134,7 @@ export const EvaluationsPage = () => {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Evaluation Period *</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Evaluation Period <span className="text-rose-500">*</span></label>
                 <input
                   type="text"
                   required

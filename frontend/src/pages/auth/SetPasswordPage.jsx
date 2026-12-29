@@ -142,7 +142,7 @@ export const SetPasswordPage = () => {
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-zinc-300">
-                  New Password *
+                  New Password <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -167,7 +167,7 @@ export const SetPasswordPage = () => {
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-zinc-300">
-                  Confirm Password *
+                  Confirm Password <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

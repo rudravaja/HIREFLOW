@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -47,12 +47,20 @@ const formatDate = (d) =>
 
 export const InternTaskDetailPage = () => {
   const { id } = useParams();
+  const { pathname } = useLocation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const isIntern = user?.role === 'intern';
-  const canReview = ['mentor', 'admin'].includes(user?.role);
-  const canEdit = ['mentor', 'guide', 'admin'].includes(user?.role);
+  const portalRole = pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : pathname.startsWith('/intern-management/intern')
+    ? 'intern'
+    : user?.role;
+  const isIntern = portalRole === 'intern';
+  const canReview = ['mentor', 'admin'].includes(portalRole);
+  const canEdit = ['mentor', 'guide', 'admin'].includes(portalRole);
   const [editOpen, setEditOpen] = useState(false);
 
   const [progressForm, setProgressForm] = useState({
@@ -692,6 +700,9 @@ export const InternTaskDetailPage = () => {
                     </div>
                     <p className="mt-1 text-slate-700 dark:text-zinc-300">{u.workCompleted}</p>
                     {u.challengesFaced && <p className="mt-1 text-rose-500">Blocker: {u.challengesFaced}</p>}
+                    {u.nextSteps && (
+                      <p className="mt-1 text-slate-500 dark:text-zinc-400">Next: {u.nextSteps}</p>
+                    )}
                     {u.attachments?.length > 0 && (
                       <div className="mt-2 space-y-2">
                         <div className="flex flex-wrap gap-2">

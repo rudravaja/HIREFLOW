@@ -728,7 +728,7 @@ export const InterviewsPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Candidate *
+                Candidate <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={watch('candidateId') || ''}
@@ -749,7 +749,7 @@ export const InterviewsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Interviewer *
+                Interviewer <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={watch('interviewerId') || ''}
@@ -770,7 +770,7 @@ export const InterviewsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Interview Round *
+                Interview Round <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={watch('roundName') || 'Technical Round'}
@@ -801,7 +801,7 @@ export const InterviewsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Date *
+                Date <span className="text-rose-500">*</span>
               </label>
               <DatePicker
                 value={watch('date') || ''}
@@ -820,7 +820,7 @@ export const InterviewsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Start Time *
+                Start Time <span className="text-rose-500">*</span>
               </label>
               <TimePicker
                 value={watch('startTime') || ''}
@@ -848,7 +848,7 @@ export const InterviewsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                End Time *
+                End Time <span className="text-rose-500">*</span>
               </label>
               <TimePicker
                 value={watch('endTime') || ''}
@@ -961,7 +961,7 @@ export const InterviewsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Recommendation *
+                Recommendation <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={fbForm.watch('recommendation') || 'Hire'}

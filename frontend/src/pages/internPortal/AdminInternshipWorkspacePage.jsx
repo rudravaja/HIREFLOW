@@ -649,7 +649,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
               className="mt-4 space-y-3"
             >
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Candidate *</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Candidate <span className="text-rose-500">*</span></label>
                 <Select
                   value={internForm.candidateId}
                   onChange={(val) => setInternForm({ ...internForm, candidateId: val })}
@@ -659,7 +659,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Department *</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Department <span className="text-rose-500">*</span></label>
                   <Select
                     value={internForm.departmentId}
                     onChange={(val) => setInternForm({ ...internForm, departmentId: val })}
@@ -668,7 +668,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Position *</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Position <span className="text-rose-500">*</span></label>
                   <Select
                     value={internForm.positionId}
                     onChange={(val) => setInternForm({ ...internForm, positionId: val })}
@@ -698,11 +698,11 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Joining Date *</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Joining Date <span className="text-rose-500">*</span></label>
                   <DatePicker value={internForm.startDate} onChange={(v) => setInternForm({ ...internForm, startDate: v })} />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Expected End Date *</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Expected End Date <span className="text-rose-500">*</span></label>
                   <DatePicker value={internForm.endDate} onChange={(v) => setInternForm({ ...internForm, endDate: v })} minDate={internForm.startDate} />
                 </div>
                 <div>

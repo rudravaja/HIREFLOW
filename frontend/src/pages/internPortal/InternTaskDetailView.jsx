@@ -270,7 +270,7 @@ export const InternTaskDetailView = ({
               >
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                    What did you work on today? *
+                    What did you work on today? <span className="text-rose-500">*</span>
                   </label>
                   <textarea
                     required
@@ -304,7 +304,7 @@ export const InternTaskDetailView = ({
 
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                      Time Spent (Hours) *
+                      Time Spent (Hours) <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="number"
@@ -398,7 +398,7 @@ export const InternTaskDetailView = ({
               >
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                    Describe Your Work *
+                    Describe Your Work <span className="text-rose-500">*</span>
                   </label>
                   <textarea
                     required

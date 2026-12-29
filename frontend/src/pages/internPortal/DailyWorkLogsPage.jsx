@@ -140,7 +140,7 @@ export const DailyWorkLogsPage = () => {
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Report Date *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Report Date <span className="text-rose-500">*</span></label>
               <DatePicker value={form.reportDate} onChange={(v) => setForm({ ...form, reportDate: v })} />
             </div>
             <div>
@@ -156,7 +156,7 @@ export const DailyWorkLogsPage = () => {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Work Completed Today *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Work Completed Today <span className="text-rose-500">*</span></label>
               <textarea
                 rows={3}
                 value={form.workSummary}

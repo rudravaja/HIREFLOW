@@ -335,7 +335,7 @@ export const JobsPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Job Title *
+                Job Title <span className="text-rose-500">*</span>
               </label>
               <input
                 {...register('title')}
@@ -345,7 +345,7 @@ export const JobsPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Department *
+                Department <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={watch('departmentId') || ''}
@@ -362,7 +362,7 @@ export const JobsPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Employment Type *
+                Employment Type <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={watch('employmentType') || 'Full-time'}
@@ -382,7 +382,7 @@ export const JobsPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Location *
+                Location <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={watch('location') || 'Hybrid'}
@@ -392,7 +392,7 @@ export const JobsPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Openings *
+                Openings <span className="text-rose-500">*</span>
               </label>
               <input
                 type="number"
@@ -416,7 +416,7 @@ export const JobsPage = () => {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Description *
+              Description <span className="text-rose-500">*</span>
             </label>
             <textarea
               rows={3}

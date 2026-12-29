@@ -103,7 +103,7 @@ export const EditTaskModal = ({ open, onClose, task, onSuccess }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Task Title *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Task Title <span className="text-rose-500">*</span></label>
               <input
                 type="text"
                 required
@@ -144,12 +144,12 @@ export const EditTaskModal = ({ open, onClose, task, onSuccess }) => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Start Date *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Start Date <span className="text-rose-500">*</span></label>
               <DatePicker value={startDate} onChange={setStartDate} />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Due Date *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Due Date <span className="text-rose-500">*</span></label>
               <DatePicker value={dueDate} onChange={setDueDate} minDate={startDate} />
             </div>
 
@@ -167,7 +167,7 @@ export const EditTaskModal = ({ open, onClose, task, onSuccess }) => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Description *</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Description <span className="text-rose-500">*</span></label>
             <textarea
               required
               rows={3}

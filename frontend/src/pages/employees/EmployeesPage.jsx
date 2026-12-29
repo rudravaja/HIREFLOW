@@ -263,7 +263,7 @@ export const EmployeesPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Full Name *
+                Full Name <span className="text-rose-500">*</span>
               </label>
               <input
                 {...empForm.register('fullName')}
@@ -272,7 +272,7 @@ export const EmployeesPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Email *
+                Email <span className="text-rose-500">*</span>
               </label>
               <input
                 type="email"
@@ -282,7 +282,7 @@ export const EmployeesPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Department *
+                Department <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={empForm.watch('departmentId') || ''}
@@ -298,7 +298,7 @@ export const EmployeesPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Designation *
+                Designation <span className="text-rose-500">*</span>
               </label>
               <input
                 {...empForm.register('designation')}
@@ -307,7 +307,7 @@ export const EmployeesPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Joining Date *
+                Joining Date <span className="text-rose-500">*</span>
               </label>
               <DatePicker
                 value={empForm.watch('joiningDate') || ''}

@@ -485,7 +485,7 @@ export const ApplyPage = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Full Name *
+                      Full Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       {...register('fullName')}
@@ -499,7 +499,7 @@ export const ApplyPage = () => {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Mobile Number *
+                      Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
@@ -520,7 +520,7 @@ export const ApplyPage = () => {
                   <div className="sm:col-span-2">
                     <div className="mb-1 flex items-center justify-between">
                       <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                        Email Address *
+                        Email Address <span className="text-rose-500">*</span>
                       </label>
                       {isEmailVerified && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:ring-[#34D399]/25">
@@ -623,7 +623,7 @@ export const ApplyPage = () => {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Current Location *
+                      Current Location <span className="text-rose-500">*</span>
                     </label>
                     <input
                       {...register('location')}
@@ -637,7 +637,7 @@ export const ApplyPage = () => {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Highest Education *
+                      Highest Education <span className="text-rose-500">*</span>
                     </label>
                     <input
                       {...register('education')}
@@ -704,7 +704,7 @@ export const ApplyPage = () => {
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Skills (comma separated) *
+                    Skills (comma separated) <span className="text-rose-500">*</span>
                   </label>
                   <input
                     {...register('skills')}

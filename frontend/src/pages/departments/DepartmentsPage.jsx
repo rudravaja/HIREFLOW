@@ -251,7 +251,7 @@ export const DepartmentsPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Department Name *
+                Department Name <span className="text-rose-500">*</span>
               </label>
               <input
                 {...register('name')}
@@ -262,7 +262,7 @@ export const DepartmentsPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Department Code *
+                Department Code <span className="text-rose-500">*</span>
               </label>
               <input
                 {...register('code')}

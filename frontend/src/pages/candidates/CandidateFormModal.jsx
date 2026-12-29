@@ -188,7 +188,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Full Name *
+              Full Name <span className="text-rose-500">*</span>
             </label>
             <input
               {...register('fullName')}
@@ -201,7 +201,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Email *
+              Email <span className="text-rose-500">*</span>
             </label>
             <input
               type="email"
@@ -213,7 +213,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Phone *
+              Phone <span className="text-rose-500">*</span>
             </label>
             <input
               type="tel"
@@ -251,7 +251,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Applied Job Position *
+              Applied Job Position <span className="text-rose-500">*</span>
             </label>
             <Select
               value={watch('jobId') || ''}
@@ -270,7 +270,7 @@ export const CandidateFormModal = ({ open, onClose, candidate = null }) => {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Department *
+              Department <span className="text-rose-500">*</span>
             </label>
             <Select
               value={watch('departmentId') || ''}

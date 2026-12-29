@@ -497,7 +497,7 @@ export const UsersPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Full Name *
+                Full Name <span className="text-rose-500">*</span>
               </label>
               <input
                 {...register('name')}
@@ -507,7 +507,7 @@ export const UsersPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Email *
+                Email <span className="text-rose-500">*</span>
               </label>
               <input
                 type="email"
@@ -520,7 +520,7 @@ export const UsersPage = () => {
             {editingUser ? (
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Assigned Roles * (select one or more)
+                  Assigned Roles <span className="text-rose-500">*</span> (select one or more)
                 </label>
                 <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#27272A] dark:bg-[#18181B] sm:grid-cols-3">
                   {ROLE_OPTIONS.map((opt) => {
@@ -565,7 +565,7 @@ export const UsersPage = () => {
             ) : (
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Role *
+                  Role <span className="text-rose-500">*</span>
                 </label>
                 <Select
                   value={watch('role') || 'recruiter'}
@@ -591,7 +591,7 @@ export const UsersPage = () => {
               <div className="sm:col-span-2">
                 <div className="mb-1 flex items-center justify-between">
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Initial Password * (min 8 chars)
+                    Initial Password <span className="text-rose-500">*</span> (min 8 chars)
                   </label>
                   <button
                     type="button"
@@ -688,7 +688,7 @@ export const UsersPage = () => {
         >
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              New Password * (min 8 chars)
+              New Password <span className="text-rose-500">*</span> (min 8 chars)
             </label>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -845,7 +845,7 @@ export const UsersPage = () => {
         >
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Email Address *
+              Email Address <span className="text-rose-500">*</span>
             </label>
             <input
               type="email"
@@ -859,7 +859,7 @@ export const UsersPage = () => {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Role to Grant *
+              Role to Grant <span className="text-rose-500">*</span>
             </label>
             <Select
               value={provisionRole}

@@ -517,7 +517,7 @@ export const InternshipsPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Candidate *
+                Candidate <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={internForm.watch('candidateId') || ''}
@@ -537,7 +537,7 @@ export const InternshipsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Department *
+                Department <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={internForm.watch('departmentId') || ''}
@@ -554,7 +554,7 @@ export const InternshipsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Internship Position *
+                Internship Position <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={internForm.watch('positionId') || ''}
@@ -634,7 +634,7 @@ export const InternshipsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Start Date *
+                Start Date <span className="text-rose-500">*</span>
               </label>
               <DatePicker
                 value={internForm.watch('startDate') || ''}
@@ -667,7 +667,7 @@ export const InternshipsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                End Date *
+                End Date <span className="text-rose-500">*</span>
               </label>
               <DatePicker
                 value={internForm.watch('endDate') || ''}

@@ -112,7 +112,7 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-zinc-300">
-              Assign To Intern(s) *
+              Assign To Intern(s) <span className="text-rose-500">*</span>
             </label>
             <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto rounded-lg border border-slate-200 p-2.5 dark:border-[#27272A] dark:bg-[#18181B]">
               {internships.length === 0 ? (
@@ -141,7 +141,7 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Task Title *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Task Title <span className="text-rose-500">*</span></label>
               <input
                 type="text"
                 required
@@ -183,12 +183,12 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Start Date *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Start Date <span className="text-rose-500">*</span></label>
               <DatePicker value={startDate} onChange={setStartDate} />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Due Date *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Due Date <span className="text-rose-500">*</span></label>
               <DatePicker value={dueDate} onChange={setDueDate} minDate={startDate} />
             </div>
 
@@ -219,7 +219,7 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Description *</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-zinc-300">Description <span className="text-rose-500">*</span></label>
             <textarea
               required
               rows={3}

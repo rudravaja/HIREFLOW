@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -26,7 +26,13 @@ const formatDate = (d) =>
 export const InternFullProfilePage = () => {
   const { internshipId } = useParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user } = useAuth();
+  const portalRole = pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : user?.role;
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('overview');
 
@@ -213,7 +219,7 @@ export const InternFullProfilePage = () => {
                   key={t._id}
                   onClick={() =>
                     navigate(
-                      user?.role === 'mentor'
+                      portalRole === 'mentor'
                         ? `/intern-management/mentor/tasks/${t._id}`
                         : `/intern-management/guide/tasks/${t._id}`
                     )

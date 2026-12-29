@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, AlertTriangle, Eye, Pencil } from 'lucide-react';
 import { api } from '../../services/api';
@@ -18,13 +18,21 @@ const formatDate = (d) =>
 export const InternTasksPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
-  const canAssign = ['admin', 'mentor'].includes(user?.role);
-  const canEdit = ['mentor', 'guide', 'admin'].includes(user?.role);
+  const portalRole = pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : pathname.startsWith('/intern-management/intern')
+    ? 'intern'
+    : user?.role;
+  const canAssign = ['admin', 'mentor'].includes(portalRole);
+  const canEdit = ['mentor', 'guide', 'admin'].includes(portalRole);
   const taskBase =
-    user?.role === 'intern'
+    portalRole === 'intern'
       ? '/intern-management/intern/tasks'
-      : user?.role === 'mentor'
+      : portalRole === 'mentor'
       ? '/intern-management/mentor/tasks'
       : '/intern-management/guide/tasks';
 

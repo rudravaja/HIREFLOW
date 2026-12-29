@@ -614,7 +614,7 @@ export const InternshipDetailPage = () => {
           {actionModal === 'extend' && (
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                New End Date *
+                New End Date <span className="text-rose-500">*</span>
               </label>
               <DatePicker
                 value={newEndDate}
@@ -627,7 +627,7 @@ export const InternshipDetailPage = () => {
           {actionModal === 'terminate' && (
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Termination Reason *
+                Termination Reason <span className="text-rose-500">*</span>
               </label>
               <input
                 value={terminationReason}
@@ -690,7 +690,7 @@ export const InternshipDetailPage = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                New Department *
+                New Department <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={convertForm.watch('departmentId') || ''}
@@ -706,7 +706,7 @@ export const InternshipDetailPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Designation *
+                Designation <span className="text-rose-500">*</span>
               </label>
               <input
                 {...convertForm.register('designation')}
@@ -727,7 +727,7 @@ export const InternshipDetailPage = () => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Joining Date *
+                Joining Date <span className="text-rose-500">*</span>
               </label>
               <DatePicker
                 value={convertForm.watch('joiningDate') || ''}

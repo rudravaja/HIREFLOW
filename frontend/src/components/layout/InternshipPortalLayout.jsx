@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -190,7 +190,7 @@ export const InternshipPortalLayout = () => {
       ? 'Internship Portal'
       : 'Guide & Internship Portal';
 
-  if (authLoading || !user) {
+  if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-[#09090B]">
         <div className="flex flex-col items-center gap-3">
@@ -199,6 +199,10 @@ export const InternshipPortalLayout = () => {
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    return <Navigate to="/intern-management" replace />;
   }
 
   const canReturnToMainAdmin = false;

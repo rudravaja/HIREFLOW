@@ -379,8 +379,21 @@ export const refresh = asyncHandler(async (req, res) => {
     throw new AppError('User account unavailable', 401);
   }
 
+  const userRoles = getUserRoles(user);
+  const cookieRole =
+    requestedPortal === 'intern_portal'
+      ? requestedRole ||
+        userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
+        user.role
+      : null;
+
+  if (requestedPortal === 'intern_portal' && requestedRole && !userRoles.includes(requestedRole)) {
+    clearAuthCookies(res, requestedPortal, requestedRole);
+    throw new AppError(`You do not have ${requestedRole} portal access`, 403);
+  }
+
   const tokens = generateTokens(user, requestedPortal);
-  setAuthCookies(res, tokens, requestedPortal, requestedPortal === 'intern_portal' ? user.role : null);
+  setAuthCookies(res, tokens, requestedPortal, cookieRole);
 
   return sendSuccess(res, {
     message: 'Token refreshed',

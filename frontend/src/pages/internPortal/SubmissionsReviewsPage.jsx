@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileCheck2, ExternalLink, Paperclip, Eye } from 'lucide-react';
 import { api } from '../../services/api';
@@ -35,6 +35,7 @@ const isImageAttachment = (att) =>
 export const SubmissionsReviewsPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [reviewStatus, setReviewStatus] = useState('');
 
   const { data: submissions = [], isLoading } = useQuery({
@@ -46,10 +47,17 @@ export const SubmissionsReviewsPage = () => {
     refetchInterval: 15000,
   });
 
-  const isIntern = user?.role === 'intern';
+  const portalRole = pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : pathname.startsWith('/intern-management/intern')
+    ? 'intern'
+    : user?.role;
+  const isIntern = portalRole === 'intern';
   const taskBase = isIntern
     ? '/intern-management/intern/tasks'
-    : user?.role === 'mentor'
+    : portalRole === 'mentor'
     ? '/intern-management/mentor/tasks'
     : '/intern-management/guide/tasks';
 

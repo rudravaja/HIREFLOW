@@ -67,7 +67,7 @@ export const listUsers = asyncHandler(async (req, res) => {
 
   const [users, total, totalUsers, activeUsers, inactiveUsers] = await Promise.all([
     User.find(filter)
-      .select('-passwordHash')
+      .select('+passwordHash')
       .populate('departmentId', 'name code')
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -79,10 +79,15 @@ export const listUsers = asyncHandler(async (req, res) => {
     User.countDocuments({ ...baseScope, isActive: false }),
   ]);
 
-  const enrichedUsers = users.map((u) => ({
-    ...u,
-    roles: getUserRoles(u),
-  }));
+  const enrichedUsers = users.map((u) => {
+    const hasPasswordSet = Boolean(u.passwordHash && String(u.passwordHash).length > 0);
+    const { passwordHash: _omit, activationTokenHash: _omitToken, ...safeUser } = u;
+    return {
+      ...safeUser,
+      roles: getUserRoles(safeUser),
+      hasPasswordSet,
+    };
+  });
 
   return sendSuccess(res, {
     data: enrichedUsers,
@@ -106,13 +111,17 @@ export const getUserAccessStatus = asyncHandler(async (req, res) => {
     throw new AppError('User ID is required', 400);
   }
   const user = await User.findById(id)
-    .select('name email role roles isActive accountStatus passwordChangedAt lastLoginAt')
+    .select('+passwordHash name email role roles isActive accountStatus passwordChangedAt lastLoginAt')
     .lean();
 
   if (!user) {
     return sendSuccess(res, {
       data: {
         exists: false,
+        hasValidCredentials: false,
+        isPendingActivation: false,
+        hasMentorRole: false,
+        hasGuideRole: false,
         hasMentorAccess: false,
         hasGuideAccess: false,
         hasPortalAccess: false,
@@ -121,12 +130,17 @@ export const getUserAccessStatus = asyncHandler(async (req, res) => {
   }
 
   const roles = getUserRoles(user);
-  const isActive = Boolean(user.isActive);
+  const rawAccountStatus = user.accountStatus || (user.isActive ? 'ACTIVE' : 'INACTIVE');
+  const isPendingActivation = rawAccountStatus === 'PENDING_ACTIVATION';
+  const hasPasswordHash = Boolean(user.passwordHash && String(user.passwordHash).length > 0);
+  // Never return passwordHash — expose only a safe boolean indicating credentials exist and are activated
+  const hasValidCredentials = hasPasswordHash && !isPendingActivation;
+  const isActive = Boolean(user.isActive) && rawAccountStatus !== 'INACTIVE';
   const hasMentorRole = roles.includes('mentor');
   const hasGuideRole = roles.includes('guide');
-  // Panel access requires BOTH an active account AND explicit mentor/guide role permission
-  const hasMentorAccess = isActive && hasMentorRole;
-  const hasGuideAccess = isActive && hasGuideRole;
+  // Actual panel access requires: active account + provisioned credentials + explicit role permission
+  const hasMentorAccess = isActive && hasValidCredentials && hasMentorRole;
+  const hasGuideAccess = isActive && hasValidCredentials && hasGuideRole;
 
   return sendSuccess(res, {
     data: {
@@ -137,7 +151,9 @@ export const getUserAccessStatus = asyncHandler(async (req, res) => {
       role: user.role,
       roles,
       isActive,
-      accountStatus: user.accountStatus || (isActive ? 'ACTIVE' : 'INACTIVE'),
+      accountStatus: rawAccountStatus,
+      hasValidCredentials,
+      isPendingActivation,
       hasMentorRole,
       hasGuideRole,
       hasMentorAccess,
@@ -168,6 +184,13 @@ export const listAssignableUsers = asyncHandler(async (req, res) => {
 
 export const createUser = asyncHandler(async (req, res) => {
   const { name, email, password, role, roles, departmentId, designation } = req.body;
+
+  if (role === 'intern' || (Array.isArray(roles) && roles.includes('intern'))) {
+    throw new AppError(
+      'Intern accounts cannot be created from User Management. Please create interns through Internships.',
+      400
+    );
+  }
 
   const existing = await User.findOne({ email });
   if (existing) {
@@ -687,5 +710,61 @@ export const resendInvitation = asyncHandler(async (req, res) => {
       ? 'Invitation email resent successfully.'
       : 'Activation link regenerated, but email delivery failed.',
     data: { emailSent: Boolean(emailRes.sent) },
+  });
+});
+
+export const sendPasswordSetupLink = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const existing = await User.findById(id);
+  if (!existing) throw new AppError('User not found', 404);
+
+  if (!existing.isActive && existing.accountStatus !== 'PENDING_ACTIVATION') {
+    throw new AppError(
+      'Cannot send a password setup link to an inactive account. Activate the account first.',
+      400
+    );
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + ACTIVATION_EXPIRY_HOURS * 60 * 60 * 1000);
+  existing.activationTokenHash = hashActivationToken(rawToken);
+  existing.activationTokenExpiresAt = expiresAt;
+  existing.invitationSentAt = new Date();
+  await existing.save();
+
+  const roles = getUserRoles(existing);
+  const activationUrl = `${getBaseClientUrl()}/set-password?token=${encodeURIComponent(rawToken)}`;
+  const emailPayload = buildRoleInvitationEmail({
+    name: existing.name,
+    email: existing.email,
+    roles,
+    activationUrl,
+    expiresHours: ACTIVATION_EXPIRY_HOURS,
+  });
+
+  const emailRes = await sendEmail({
+    to: existing.email,
+    ...emailPayload,
+    eventType: 'USER_PASSWORD_RESET_LINK_SENT',
+    entityType: 'User',
+    entityId: existing._id,
+  });
+
+  await recordActivity({
+    actor: req.user,
+    action: 'USER_PASSWORD_LINK_SENT',
+    entityType: 'User',
+    entityId: existing._id,
+    description: `Sent password setup/reset link to ${existing.email}`,
+  });
+
+  return sendSuccess(res, {
+    message: emailRes.sent
+      ? `Password setup link sent to ${existing.email}.`
+      : 'Password setup link generated, but email delivery failed. Please verify SMTP settings.',
+    data: {
+      emailSent: Boolean(emailRes.sent),
+      expiresAt,
+    },
   });
 });

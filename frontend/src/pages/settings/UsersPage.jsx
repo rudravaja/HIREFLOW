@@ -36,15 +36,14 @@ const ROLE_OPTIONS = [
   { value: 'interviewer', label: 'Interviewer' },
   { value: 'guide', label: 'Guide (Internship Lead)' },
   { value: 'mentor', label: 'Mentor / Senior Employee' },
-  { value: 'intern', label: 'Intern' },
 ];
 
 const userSchema = z.object({
   name: z.string().min(2, 'Name is required'),
   email: z.string().email('Valid email is required'),
   password: z.string().optional(),
-  role: z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern']),
-  roles: z.array(z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'])).optional(),
+  role: z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor']),
+  roles: z.array(z.enum(['admin', 'recruiter', 'interviewer', 'guide', 'mentor'])).optional(),
   designation: z.string().optional(),
   isActive: z.boolean().optional(),
 });
@@ -250,6 +249,19 @@ export const UsersPage = () => {
         toast.warning(res?.message || 'Link regenerated, but email delivery failed.');
       } else {
         toast.success(res?.message || 'Invitation email resent.');
+      }
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const sendResetLinkMutation = useMutation({
+    mutationFn: async (id) => (await api.post(`/users/${id}/send-reset-link`)).data,
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      if (res?.data?.emailSent === false) {
+        toast.warning(res?.message || 'Link generated, but email delivery failed.');
+      } else {
+        toast.success(res?.message || 'Password setup link sent via email.');
       }
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -708,6 +720,36 @@ export const UsersPage = () => {
                 title="Generate a random strong password"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Generate
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 dark:border-[#27272A] dark:bg-[#18181B]/70">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="text-xs font-medium text-slate-800 dark:text-[#F1F5F9]">
+                  Self-Service Password Setup Link
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+                  Email a secure 48-hour link so the user can choose their own password.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={
+                  sendResetLinkMutation.isPending ||
+                  (!resetTarget?.isActive && resetTarget?.accountStatus !== 'PENDING_ACTIVATION')
+                }
+                onClick={() => resetTarget && sendResetLinkMutation.mutate(resetTarget._id)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
+                title={
+                  !resetTarget?.isActive && resetTarget?.accountStatus !== 'PENDING_ACTIVATION'
+                    ? 'Activate the account first before sending a password link'
+                    : 'Send Password Setup / Reset Link'
+                }
+              >
+                <Mail className="h-3.5 w-3.5" />
+                {sendResetLinkMutation.isPending ? 'Sending...' : 'Send Link'}
               </button>
             </div>
           </div>

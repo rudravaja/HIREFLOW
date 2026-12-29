@@ -767,13 +767,18 @@ export const verifyActivationToken = asyncHandler(async (req, res) => {
   const tokenHash = hashChallengeToken(token);
   const user = await User.findOne({
     activationTokenHash: tokenHash,
-    accountStatus: 'PENDING_ACTIVATION',
+    accountStatus: { $in: ['PENDING_ACTIVATION', 'ACTIVE', 'PASSWORD_CHANGE_REQUIRED'] },
   })
-    .select('name email role roles activationTokenExpiresAt isActive')
+    .select('name email role roles activationTokenExpiresAt isActive accountStatus')
     .lean();
 
-  if (!user || !user.activationTokenExpiresAt || new Date(user.activationTokenExpiresAt) < new Date()) {
-    throw new AppError('This activation link is invalid or has expired. Please ask HR Admin to resend an invitation.', 401);
+  if (
+    !user ||
+    (!user.isActive && user.accountStatus !== 'PENDING_ACTIVATION') ||
+    !user.activationTokenExpiresAt ||
+    new Date(user.activationTokenExpiresAt) < new Date()
+  ) {
+    throw new AppError('This password setup link is invalid or has expired. Please ask HR Admin to send a new link.', 401);
   }
 
   return sendSuccess(res, {
@@ -792,11 +797,16 @@ export const setPasswordWithToken = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({
     activationTokenHash: tokenHash,
-    accountStatus: 'PENDING_ACTIVATION',
+    accountStatus: { $in: ['PENDING_ACTIVATION', 'ACTIVE', 'PASSWORD_CHANGE_REQUIRED'] },
   }).select('+activationTokenHash +passwordHash');
 
-  if (!user || !user.activationTokenExpiresAt || new Date(user.activationTokenExpiresAt) < new Date()) {
-    throw new AppError('This activation link is invalid or has expired. Please ask HR Admin to resend an invitation.', 401);
+  if (
+    !user ||
+    (!user.isActive && user.accountStatus !== 'PENDING_ACTIVATION') ||
+    !user.activationTokenExpiresAt ||
+    new Date(user.activationTokenExpiresAt) < new Date()
+  ) {
+    throw new AppError('This password setup link is invalid or has expired. Please ask HR Admin to send a new link.', 401);
   }
 
   user.passwordHash = await bcrypt.hash(password, 12);

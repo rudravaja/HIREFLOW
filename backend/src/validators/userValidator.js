@@ -1,13 +1,18 @@
 import { z } from 'zod';
 
 export const ALL_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'];
+export const STAFF_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor'];
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, 'Name is required').max(100),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(ALL_ROLES),
-  roles: z.array(z.enum(ALL_ROLES)).min(1).optional(),
+  role: z.enum(STAFF_ROLES, {
+    errorMap: () => ({
+      message: 'Intern accounts cannot be created from User Management. Please use Internships.',
+    }),
+  }),
+  roles: z.array(z.enum(STAFF_ROLES)).min(1).optional(),
   departmentId: z.string().optional().nullable(),
   designation: z.string().trim().max(100).optional().default(''),
 });

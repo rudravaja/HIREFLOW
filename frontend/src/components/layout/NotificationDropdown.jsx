@@ -1,16 +1,60 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { api, getErrorMessage } from '../../services/api';
+
+const resolveNotificationLink = (rawLink, pathname) => {
+  const link = String(rawLink || '').trim();
+  if (!link) return null;
+
+  const activePortalBase = pathname.startsWith('/intern-management/mentor')
+    ? '/intern-management/mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? '/intern-management/guide'
+    : pathname.startsWith('/intern-management/intern')
+    ? '/intern-management/intern'
+    : null;
+
+  if (!activePortalBase) {
+    return link;
+  }
+
+  // Already a valid route inside the active portal
+  if (link.startsWith(`${activePortalBase}/`) || link === activePortalBase) {
+    return link;
+  }
+
+  // Rewrite cross-portal or legacy task links to stay inside the current portal
+  const taskMatch = link.match(/^\/(?:intern-tasks|intern-management\/(?:mentor|guide|intern)\/tasks)\/([^/?#]+)/);
+  if (taskMatch) {
+    return `${activePortalBase}/tasks/${taskMatch[1]}`;
+  }
+
+  if (link === '/daily-logs' || /^\/intern-management\/(?:mentor|guide|intern)\/reports$/.test(link)) {
+    return `${activePortalBase}/reports`;
+  }
+
+  if (link === '/mentor/interns') return '/intern-management/mentor/interns';
+  if (link === '/intern/mentor') return '/intern-management/intern/mentor';
+  if (link === '/intern/feedback') return '/intern-management/intern/feedback';
+
+  // Never bounce an intern-management user out to an unrelated main-admin route
+  if (!link.startsWith('/intern-management/')) {
+    return `${activePortalBase}/dashboard`;
+  }
+
+  return link;
+};
 
 export const NotificationDropdown = () => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const { data } = useQuery({
     queryKey: ['notifications'],
@@ -145,7 +189,8 @@ export const NotificationDropdown = () => {
                       if (!n.isRead) markReadMutation.mutate(n._id);
                       if (n.link) {
                         setOpen(false);
-                        navigate(n.link);
+                        const target = resolveNotificationLink(n.link, pathname);
+                        if (target) navigate(target);
                       }
                     }}
                     className={`cursor-pointer px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-[#18181B] ${

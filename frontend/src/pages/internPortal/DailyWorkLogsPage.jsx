@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BookOpen, Plus, Search, MessageSquare, Paperclip, Upload, X } from 'lucide-react';
@@ -13,9 +14,17 @@ import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
 
 export const DailyWorkLogsPage = () => {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
-  const isIntern = user?.role === 'intern';
-  const canReview = ['mentor', 'admin'].includes(user?.role);
+  const portalRole = pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : pathname.startsWith('/intern-management/intern')
+    ? 'intern'
+    : user?.role;
+  const isIntern = portalRole === 'intern';
+  const canReview = ['mentor', 'admin'].includes(portalRole);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');

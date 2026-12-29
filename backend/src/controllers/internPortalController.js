@@ -366,7 +366,7 @@ export const getInternFullProfile = asyncHandler(async (req, res) => {
 });
 
 export const getMentorDashboard = asyncHandler(async (req, res) => {
-  const internshipFilter = req.user.role === 'admin' ? {} : { mentorId: req.user._id };
+  const internshipFilter = getEffectivePortalRole(req.user, req) === 'admin' ? {} : { mentorId: req.user._id };
   const internships = await Internship.find(internshipFilter)
     .populate('candidateId', 'fullName email phone candidateCode')
     .populate('internUserId', 'name email avatarUrl')
@@ -642,7 +642,7 @@ export const assignMentor = asyncHandler(async (req, res) => {
     title: 'New Intern Assigned',
     message: `${internship.candidateId?.fullName || 'An intern'} has been assigned to you.`,
     type: 'internship',
-    link: '/mentor/interns',
+    link: '/intern-management/mentor/interns',
     relatedEntity: { entityType: 'Internship', entityId: internship._id },
   });
 
@@ -652,7 +652,7 @@ export const assignMentor = asyncHandler(async (req, res) => {
       title: 'Mentor Assigned',
       message: `${mentor.name} has been assigned as your mentor.`,
       type: 'internship',
-      link: '/intern/mentor',
+      link: '/intern-management/intern/mentor',
       relatedEntity: { entityType: 'Internship', entityId: internship._id },
     });
   }
@@ -904,7 +904,7 @@ export const updateTask = asyncHandler(async (req, res) => {
       title: `Task Deadline Updated: ${task.taskCode}`,
       message: `${task.title} new due date is ${newDue}`,
       type: 'task',
-      link: `/intern-tasks/${task._id}`,
+      link: `/intern-management/intern/tasks/${task._id}`,
       relatedEntity: { entityType: 'InternTask', entityId: task._id },
     });
     const internEmail = task.internshipId?.candidateId?.email;
@@ -918,7 +918,7 @@ export const updateTask = asyncHandler(async (req, res) => {
         priority: task.priority,
         dueDate: task.dueDate,
         mentorName: req.user.name,
-        dashboardUrl: `${getClientBaseUrl()}/intern-tasks/${task._id}`,
+        dashboardUrl: `${getClientBaseUrl()}/intern-management/intern/tasks/${task._id}`,
       });
       sendEmail({ to: internEmail, ...emailPayload, eventType: 'TASK_UPDATED' }).catch(() => {});
     }
@@ -957,7 +957,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
   task.comments.push({
     authorId: req.user._id,
     authorName: req.user.name,
-    authorRole: req.user.role,
+    authorRole: getEffectivePortalRole(req.user, req),
     message: req.body.message,
     isBlocker: Boolean(req.body.isBlocker),
   });
@@ -969,7 +969,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
       title: req.body.isBlocker ? `Blocker Reported: ${task.taskCode}` : `New Comment: ${task.taskCode}`,
       message: `${req.user.name}: ${req.body.message.slice(0, 100)}`,
       type: 'task',
-      link: `/intern-tasks/${task._id}`,
+      link: `/intern-management/mentor/tasks/${task._id}`,
       relatedEntity: { entityType: 'InternTask', entityId: task._id },
     });
     if (req.body.isBlocker && task.mentorId.email) {
@@ -980,7 +980,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
         introText: `${req.user.name} reported a blocker on task "${task.title}".`,
         itemLabel: 'Blocker Message',
         itemValue: req.body.message,
-        dashboardUrl: `${getClientBaseUrl()}/intern-tasks/${task._id}`,
+        dashboardUrl: `${getClientBaseUrl()}/intern-management/mentor/tasks/${task._id}`,
       });
       sendEmail({ to: task.mentorId.email, ...emailPayload, eventType: 'TASK_BLOCKER' }).catch(() => {});
     }
@@ -990,7 +990,7 @@ export const addTaskComment = asyncHandler(async (req, res) => {
       title: `Mentor Comment: ${task.taskCode}`,
       message: `${req.user.name}: ${req.body.message.slice(0, 100)}`,
       type: 'task',
-      link: `/intern-tasks/${task._id}`,
+      link: `/intern-management/intern/tasks/${task._id}`,
       relatedEntity: { entityType: 'InternTask', entityId: task._id },
     });
   }
@@ -1036,7 +1036,7 @@ export const addTaskProgressUpdate = asyncHandler(async (req, res) => {
       title: `Progress Blocker: ${task.taskCode}`,
       message: `${req.user.name} flagged a challenge in ${task.title}`,
       type: 'task',
-      link: `/intern-tasks/${task._id}`,
+      link: `/intern-management/mentor/tasks/${task._id}`,
     });
   }
 
@@ -1106,7 +1106,7 @@ export const submitTaskWork = asyncHandler(async (req, res) => {
       title: `Submission Ready: ${task.taskCode}`,
       message: `${req.user.name} submitted v${nextVersion} of "${task.title}"`,
       type: 'task',
-      link: `/intern-tasks/${task._id}`,
+      link: `/intern-management/mentor/tasks/${task._id}`,
       relatedEntity: { entityType: 'TaskSubmission', entityId: submission._id },
     });
     if (task.mentorId.email) {
@@ -1117,7 +1117,7 @@ export const submitTaskWork = asyncHandler(async (req, res) => {
         introText: `${req.user.name} submitted v${nextVersion} of "${task.title}" for your review.`,
         itemLabel: 'Task',
         itemValue: `${task.taskCode} · ${task.title}`,
-        dashboardUrl: `${getClientBaseUrl()}/intern-tasks/${task._id}`,
+        dashboardUrl: `${getClientBaseUrl()}/intern-management/mentor/tasks/${task._id}`,
       });
       sendEmail({ to: task.mentorId.email, ...emailPayload, eventType: 'TASK_SUBMITTED' }).catch(() => {});
     }
@@ -1163,7 +1163,7 @@ export const reviewTaskSubmission = asyncHandler(async (req, res) => {
       title: decision === 'Approved' ? `Task Approved: ${task.taskCode}` : `Revision Requested: ${task.taskCode}`,
       message: `${req.user.name}: ${mentorFeedback.slice(0, 100)}`,
       type: 'task',
-      link: `/intern-tasks/${task._id}`,
+      link: `/intern-management/intern/tasks/${task._id}`,
       relatedEntity: { entityType: 'TaskSubmission', entityId: submission._id },
     });
     if (submission.internId.email) {
@@ -1271,7 +1271,7 @@ export const createDailyLog = asyncHandler(async (req, res) => {
       title: `Daily Work Blog Submitted`,
       message: `${req.user.name} submitted their work log for ${log.reportDate}`,
       type: 'daily_log',
-      link: '/daily-logs',
+      link: '/intern-management/mentor/reports',
       relatedEntity: { entityType: 'DailyWorkLog', entityId: log._id },
     });
     if (internship.mentorId?.email) {
@@ -1330,7 +1330,7 @@ export const reviewDailyLog = asyncHandler(async (req, res) => {
     title: `Daily Log ${log.status}`,
     message: `${req.user.name} commented on your ${log.reportDate} log`,
     type: 'daily_log',
-    link: '/daily-logs',
+    link: '/intern-management/intern/reports',
     relatedEntity: { entityType: 'DailyWorkLog', entityId: log._id },
   });
 
@@ -1386,7 +1386,7 @@ export const createEvaluation = asyncHandler(async (req, res) => {
       title: `New Performance Evaluation: ${req.body.periodLabel}`,
       message: `${req.user.name} rated your performance ${req.body.overallScore}/5`,
       type: 'internship',
-      link: '/intern/feedback',
+      link: '/intern-management/intern/feedback',
       relatedEntity: { entityType: 'InternEvaluation', entityId: evaluation._id },
     });
   }

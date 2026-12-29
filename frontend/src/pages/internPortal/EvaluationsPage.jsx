@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Award, Star, MessageSquare } from 'lucide-react';
@@ -12,8 +13,16 @@ import { EmptyState } from '../../components/common/EmptyState';
 
 export const EvaluationsPage = () => {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
-  const canEvaluate = ['mentor', 'admin'].includes(user?.role);
+  const portalRole = pathname.startsWith('/intern-management/mentor')
+    ? 'mentor'
+    : pathname.startsWith('/intern-management/guide')
+    ? 'guide'
+    : pathname.startsWith('/intern-management/intern')
+    ? 'intern'
+    : user?.role;
+  const canEvaluate = ['mentor', 'admin'].includes(portalRole);
 
   const [form, setForm] = useState({
     internshipId: '',

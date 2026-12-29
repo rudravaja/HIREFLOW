@@ -78,7 +78,7 @@ export const InternFullProfilePage = () => {
   const evaluations = data?.evaluations || [];
   const activityLogs = data?.activityLogs || [];
   const a = data?.analytics || {};
-  const canEvaluate = ['admin', 'mentor'].includes(user?.role);
+  const canEvaluate = ['admin', 'mentor'].includes(portalRole);
 
   const tabs = [
     { id: 'overview', label: 'Overview & Performance' },

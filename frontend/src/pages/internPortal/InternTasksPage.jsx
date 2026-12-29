@@ -81,7 +81,7 @@ export const InternTasksPage = () => {
         </div>
       ),
     },
-    ...(user?.role !== 'intern'
+    ...(portalRole !== 'intern'
       ? [
           {
             key: 'intern',
@@ -152,9 +152,9 @@ export const InternTasksPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={user?.role === 'intern' ? 'My Tasks' : 'Task Management'}
+        title={portalRole === 'intern' ? 'My Tasks' : 'Task Management'}
         subtitle={
-          user?.role === 'intern'
+          portalRole === 'intern'
             ? 'Track assigned tasks, update daily progress (0–100%), and submit deliverables'
             : 'Monitor and manage intern tasks, deadlines, and review statuses'
         }

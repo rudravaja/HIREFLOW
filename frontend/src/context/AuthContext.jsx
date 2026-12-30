@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, getActivePortal, getActivePortalRole } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  const queryClient = useQueryClient();
   // Independent auth state per portal so Main Admin & Intern Management never overwrite each other.
   const [sessions, setSessions] = useState({
     main: null,
@@ -78,10 +80,11 @@ export const AuthProvider = ({ children }) => {
       const expiredPortal = event?.detail?.portal === 'intern_portal' ? 'intern_portal' : 'main';
       setSessions((prev) => ({ ...prev, [expiredPortal]: null }));
       setAuthErrors((prev) => ({ ...prev, [expiredPortal]: null }));
+      queryClient.clear();
     };
     window.addEventListener('hf:auth-expired', onAuthExpired);
     return () => window.removeEventListener('hf:auth-expired', onAuthExpired);
-  }, []);
+  }, [queryClient]);
 
   const login = async (credentials) => {
     const portal = credentials?.portalRole || credentials?.portal === 'intern_portal' ? 'intern_portal' : 'main';
@@ -101,6 +104,7 @@ export const AuthProvider = ({ children }) => {
     }
     if (data?.data?.user) {
       const sessionPortal = data.data.user.portal === 'intern_portal' ? 'intern_portal' : 'main';
+      queryClient.clear();
       setSessions((prev) => ({ ...prev, [sessionPortal]: data.data.user }));
       setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
     }
@@ -124,6 +128,7 @@ export const AuthProvider = ({ children }) => {
     );
     const verifiedUser = data.data.user;
     const sessionPortal = verifiedUser?.portal === 'intern_portal' ? 'intern_portal' : 'main';
+    queryClient.clear();
     setSessions((prev) => ({ ...prev, [sessionPortal]: verifiedUser }));
     setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
     setLoadingByPortal((prev) => ({ ...prev, [sessionPortal]: false }));
@@ -168,7 +173,8 @@ export const AuthProvider = ({ children }) => {
         }
       );
     } finally {
-      // Clear only the portal that logged out.
+      // Clear only the portal that logged out and wipe cached API data so no previous role's data leaks.
+      queryClient.clear();
       setSessions((prev) => ({ ...prev, [targetPortal]: null }));
       setAuthErrors((prev) => ({ ...prev, [targetPortal]: null }));
     }

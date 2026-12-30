@@ -130,10 +130,34 @@ export const fetchCloudinaryResumeBuffer = async (publicId, fallbackUrl) => {
 export const deleteResumeFile = async (publicId) => {
   if (!publicId) return;
   if (isCloudinaryConfigured && publicId.includes('/')) {
-    await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' }).catch(() => {});
+    await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' }).catch(() => { });
   } else {
     const localPath = getLocalResumePath(publicId);
-    await fs.unlink(localPath).catch(() => {});
+    await fs.unlink(localPath).catch(() => { });
+  }
+};
+
+export const saveLocalAvatarFile = async (file) => {
+  if (!file) return null;
+  await fs.mkdir(LOCAL_AVATARS_DIR, { recursive: true });
+  const ext = file.mimetype === 'image/png' ? 'png' : file.mimetype === 'image/webp' ? 'webp' : 'jpg';
+  const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  const filePath = path.join(LOCAL_AVATARS_DIR, uniqueName);
+  await fs.writeFile(filePath, file.buffer);
+
+  return {
+    url: `/api/auth/avatar-file/${uniqueName}`,
+    publicId: uniqueName,
+    filePath,
+  };
+};
+
+export const removeLocalFile = async (filePath) => {
+  if (!filePath) return;
+  try {
+    await fs.unlink(filePath);
+  } catch {
+    // Ignore missing/already-removed temp files
   }
 };
 
@@ -181,10 +205,10 @@ export const getLocalAvatarPath = (fileName) => {
 export const deleteAvatarFile = async (publicId) => {
   if (!publicId) return;
   if (isCloudinaryConfigured && publicId.includes('/')) {
-    await cloudinary.uploader.destroy(publicId, { resource_type: 'image' }).catch(() => {});
+    await cloudinary.uploader.destroy(publicId, { resource_type: 'image' }).catch(() => { });
   } else {
     const localPath = getLocalAvatarPath(publicId);
-    await fs.unlink(localPath).catch(() => {});
+    await fs.unlink(localPath).catch(() => { });
   }
 };
 

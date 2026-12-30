@@ -427,19 +427,6 @@ export const UsersPage = () => {
             <button
               type="button"
               onClick={() => {
-                setProvisionEmail('');
-                setProvisionName('');
-                setProvisionRole('mentor');
-                setProvisionDesignation('');
-                setProvisionOpen(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
-            >
-              <UserPlus className="h-4 w-4" /> Assign Mentor / Guide
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 setEditingUser(null);
                 setShowPassword(false);
                 reset({

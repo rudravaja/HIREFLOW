@@ -69,11 +69,12 @@ export const DashboardPage = () => {
   const pieColors = [chart.colors.success, chart.colors.info, chart.colors.primary, chart.colors.danger];
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['dashboard'],
+    queryKey: ['dashboard', user?._id, user?.role],
     queryFn: async () => {
       const res = await api.get('/dashboard');
       return res.data.data;
     },
+    enabled: Boolean(user?._id),
   });
 
   if (isLoading) {

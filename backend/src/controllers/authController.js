@@ -23,7 +23,14 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
-import { uploadAvatarFile, getLocalAvatarPath, deleteAvatarFile } from '../services/storageService.js';
+import {
+  uploadAvatarFile,
+  saveLocalAvatarFile,
+  getLocalAvatarPath,
+  deleteAvatarFile,
+  removeLocalFile,
+} from '../services/storageService.js';
+import { isCloudinaryConfigured } from '../config/cloudinary.js';
 import {
   sendEmail,
   buildLoginOtpEmail,
@@ -296,8 +303,8 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
   const cookieRole =
     sessionPortal === 'intern_portal'
       ? resolveRequestPortalRole(req) ||
-        userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
-        user.role
+      userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
+      user.role
       : null;
 
   user.lastLoginAt = new Date();
@@ -383,8 +390,8 @@ export const refresh = asyncHandler(async (req, res) => {
   const cookieRole =
     requestedPortal === 'intern_portal'
       ? requestedRole ||
-        userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
-        user.role
+      userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
+      user.role
       : null;
 
   if (requestedPortal === 'intern_portal' && requestedRole && !userRoles.includes(requestedRole)) {
@@ -469,29 +476,59 @@ export const getMe = asyncHandler(async (req, res) => {
 
 export const updateProfile = asyncHandler(async (req, res) => {
   const { name, designation } = req.body;
-  const existing = await User.findById(req.user._id);
-  if (!existing) {
-    throw new AppError('User not found', 404);
-  }
-
   const updates = {};
   if (name !== undefined && name.trim()) updates.name = name.trim();
   // Interns cannot alter employment/internship designation directly
-  if (designation !== undefined && existing.role !== 'intern') {
+  if (designation !== undefined && req.user.role !== 'intern') {
     updates.designation = designation;
   }
 
+  let localAvatarInfo = null;
+  const previousAvatarPublicId = req.user.avatarPublicId || '';
   if (req.file) {
-    if (existing.avatarPublicId) {
-      await deleteAvatarFile(existing.avatarPublicId);
-    }
-    const avatarInfo = await uploadAvatarFile(req.file);
-    updates.avatarUrl = avatarInfo.url;
-    updates.avatarPublicId = avatarInfo.publicId;
+    // Save avatar locally immediately (~5ms) so response returns right away
+    localAvatarInfo = await saveLocalAvatarFile(req.file);
+    updates.avatarUrl = localAvatarInfo.url;
+    updates.avatarPublicId = localAvatarInfo.publicId;
   }
 
-  await User.findByIdAndUpdate(req.user._id, updates, { new: true });
-  const user = await buildUserProfilePayload(req.user._id, req.user.portal || 'main');
+  const updated = await User.findByIdAndUpdate(req.user._id, updates, { new: true })
+    .select('-passwordHash')
+    .lean();
+  if (!updated) {
+    throw new AppError('User not found', 404);
+  }
+
+  if (req.file) {
+    const avatarFileForCloud = req.file;
+    const targetUserId = req.user._id;
+    void Promise.all([
+      previousAvatarPublicId ? deleteAvatarFile(previousAvatarPublicId) : Promise.resolve(),
+      isCloudinaryConfigured && localAvatarInfo
+        ? uploadAvatarFile(avatarFileForCloud)
+            .then(async (cloudInfo) => {
+              if (cloudInfo?.url && cloudInfo?.publicId) {
+                await User.findByIdAndUpdate(targetUserId, {
+                  $set: {
+                    avatarUrl: cloudInfo.url,
+                    avatarPublicId: cloudInfo.publicId,
+                  },
+                });
+                await removeLocalFile(localAvatarInfo.filePath);
+              }
+            })
+            .catch((err) => {
+              console.error('Background Cloudinary avatar sync error (local copy retained):', err.message);
+            })
+        : Promise.resolve(),
+    ]).catch(() => {});
+  }
+
+  const user = {
+    ...updated,
+    roles: getUserRoles(updated),
+    portal: req.user.portal || 'main',
+  };
 
   return sendSuccess(res, {
     message: 'Profile updated',

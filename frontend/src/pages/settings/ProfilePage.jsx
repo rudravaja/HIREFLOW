@@ -32,6 +32,44 @@ const ReadOnlyField = ({ label, value }) => {
   );
 };
 
+const compressAvatar = (file, maxDim = 512, quality = 0.85) =>
+  new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const baseName = file.name.replace(/\.[^.]+$/, '') || 'avatar';
+          resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp' }));
+        },
+        'image/webp',
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+
 export const ProfilePage = () => {
   const { user, refreshUser } = useAuth();
   const [avatarFile, setAvatarFile] = useState(null);
@@ -77,7 +115,7 @@ export const ProfilePage = () => {
     };
   }, [previewUrl]);
 
-  const handleAvatarChange = (e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -92,8 +130,11 @@ export const ProfilePage = () => {
     }
 
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setAvatarFile(file);
+    // Show instant preview immediately, compress in parallel for ultra-fast upload
     setPreviewUrl(URL.createObjectURL(file));
+    setAvatarFile(file);
+    const optimized = await compressAvatar(file);
+    setAvatarFile(optimized);
   };
 
   const updateProfileMutation = useMutation({
@@ -109,14 +150,15 @@ export const ProfilePage = () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
     },
-    onSuccess: async () => {
-      await refreshUser();
+    onSuccess: () => {
+      toast.success('Profile updated');
       setAvatarFile(null);
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
         setPreviewUrl('');
       }
-      toast.success('Profile updated');
+      // Refresh user session in the background so UI updates without blocking
+      void refreshUser();
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });

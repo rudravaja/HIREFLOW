@@ -19,7 +19,13 @@ const calcTrend = (current, previous) => {
 export const getDashboardStats = asyncHandler(async (req, res) => {
   const now = new Date();
 
-  if (req.user.role === 'interviewer') {
+  const userRoles =
+    Array.isArray(req.user.roles) && req.user.roles.length > 0
+      ? req.user.roles
+      : [req.user.role];
+  const isPrivilegedMain = userRoles.includes('admin') || userRoles.includes('recruiter');
+
+  if (!isPrivilegedMain && userRoles.includes('interviewer')) {
     const [assignedCandidates, upcomingInterviews, completedInterviews, submittedFeedback] =
       await Promise.all([
         Interview.distinct('candidateId', { interviewerId: req.user._id }),

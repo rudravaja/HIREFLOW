@@ -66,10 +66,16 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
+  const userRoles =
+    Array.isArray(user?.roles) && user.roles.length > 0
+      ? user.roles
+      : user?.role
+      ? [user.role]
+      : [];
   const visibleSections = NAV_SECTIONS.map((section) => ({
     ...section,
     items: section.items
-      .filter((item) => item.roles.includes(user?.role))
+      .filter((item) => item.roles.some((r) => userRoles.includes(r)))
       .map((item) => ({
         ...item,
         label:

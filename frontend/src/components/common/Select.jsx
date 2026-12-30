@@ -173,7 +173,7 @@ export const Select = ({
               }}
               className="fixed z-[110] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#27272A] dark:bg-[#1A1A1F] dark:shadow-2xl dark:shadow-black/70"
             >
-              <div ref={listRef} className="max-h-60 space-y-0.5 overflow-y-auto pr-0.5">
+              <div ref={listRef} className="max-h-60 space-y-0.5 overflow-y-auto overscroll-contain pr-0.5">
                 {normalizedOptions.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-slate-400 dark:text-[#71717A]">
                     No options available

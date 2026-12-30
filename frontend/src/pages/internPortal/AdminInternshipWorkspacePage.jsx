@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBodyScrollLock } from '../../components/common/FormModal';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -91,6 +92,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
   // Add Intern modal state
   const [addInternOpen, setAddInternOpen] = useState(false);
   const [createdCreds, setCreatedCreds] = useState(null);
+  useBodyScrollLock(Boolean(assignTarget || createdCreds || addInternOpen));
   const [copiedCreds, setCopiedCreds] = useState(false);
   const [internForm, setInternForm] = useState({
     candidateId: '',
@@ -544,7 +546,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
 
       {/* Mentor Assignment Modal */}
       {assignTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050810]/65 p-4 backdrop-blur-sm overscroll-contain">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
             <h3 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Assign Mentor — {assignTarget.candidateId?.fullName}
@@ -590,7 +592,7 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
       )}
       {/* One-time Intern Login Credentials Modal */}
       {createdCreds && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050810]/65 p-4 backdrop-blur-sm overscroll-contain">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
             <h3 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Intern Account Created</h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
@@ -627,8 +629,8 @@ export const AdminInternshipWorkspacePage = ({ defaultSection = 'overview' }) =>
 
       {/* Add Intern Modal */}
       {addInternOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050810]/65 p-4 backdrop-blur-sm overscroll-contain">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
             <h3 className="text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">Add / Convert Candidate to Intern</h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
               Links the candidate record, creates an intern login account, and notifies the assigned mentor.

@@ -1,6 +1,41 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
+
+let openModalCount = 0;
+let savedBodyOverflow = '';
+let savedBodyPaddingRight = '';
+
+const lockBodyScroll = () => {
+  if (typeof document === 'undefined') return;
+  if (openModalCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    savedBodyPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+  }
+  openModalCount += 1;
+};
+
+const unlockBodyScroll = () => {
+  if (typeof document === 'undefined') return;
+  openModalCount = Math.max(0, openModalCount - 1);
+  if (openModalCount === 0) {
+    document.body.style.overflow = savedBodyOverflow;
+    document.body.style.paddingRight = savedBodyPaddingRight;
+  }
+};
+
+export const useBodyScrollLock = (active) => {
+  useEffect(() => {
+    if (!active) return undefined;
+    lockBodyScroll();
+    return () => unlockBodyScroll();
+  }, [active]);
+};
 
 export const FormModal = ({
   open,
@@ -10,6 +45,8 @@ export const FormModal = ({
   children,
   maxWidth = 'max-w-2xl',
 }) => {
+  const backdropRef = useRef(null);
+
   useEffect(() => {
     const onEsc = (e) => {
       if (e.key === 'Escape' && open) onClose();
@@ -18,17 +55,22 @@ export const FormModal = ({
     return () => window.removeEventListener('keydown', onEsc);
   }, [open, onClose]);
 
+  useBodyScrollLock(open);
+
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          ref={backdropRef}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain p-4"
+        >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#050810]/75"
+            className="fixed inset-0 bg-[#050810]/65 backdrop-blur-sm overscroll-contain"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -52,7 +94,7 @@ export const FormModal = ({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="max-h-[calc(90vh-76px)] overflow-y-auto px-6 py-5">{children}</div>
+            <div className="max-h-[calc(90vh-76px)] overflow-y-auto overscroll-contain px-6 py-5">{children}</div>
           </motion.div>
         </div>
       )}

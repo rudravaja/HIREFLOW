@@ -5,8 +5,10 @@ import { X, Upload, Paperclip } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { Select } from '../../components/common/Select';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
+import { useBodyScrollLock } from '../../components/common/FormModal';
 
 export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) => {
+  useBodyScrollLock(open);
   const today = getTodayYMD();
   const [selectedInternIds, setSelectedInternIds] = useState([]);
   const [title, setTitle] = useState('');
@@ -91,8 +93,8 @@ export const AssignTaskModal = ({ open, onClose, internships = [], onSuccess }) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050810]/65 p-4 backdrop-blur-sm overscroll-contain">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F1F5F9]">Assign New Task</h2>

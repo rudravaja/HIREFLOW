@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { Select } from '../../components/common/Select';
 import { DatePicker, getTodayYMD } from '../../components/common/DatePicker';
+import { useBodyScrollLock } from '../../components/common/FormModal';
 
 const toYMD = (d) => {
   if (!d) return getTodayYMD();
@@ -17,6 +18,7 @@ const toYMD = (d) => {
 };
 
 export const EditTaskModal = ({ open, onClose, task, onSuccess }) => {
+  useBodyScrollLock(open);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [instructions, setInstructions] = useState('');
@@ -80,8 +82,8 @@ export const EditTaskModal = ({ open, onClose, task, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050810]/65 p-4 backdrop-blur-sm overscroll-contain">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#27272A] dark:bg-[#121215]">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F1F5F9]">

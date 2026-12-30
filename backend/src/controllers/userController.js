@@ -35,6 +35,79 @@ const normalizeRolesList = (primaryRole, rolesInput) => {
 
 const getBaseClientUrl = () => env.clientUrl.split(',')[0].trim().replace(/\/$/, '');
 
+const getPortalLoginUrlForRole = (role) => {
+  const base = getBaseClientUrl();
+  if (role === 'mentor') return `${base}/intern-management/login/mentor`;
+  if (role === 'guide') return `${base}/intern-management/login/guide`;
+  if (role === 'intern') return `${base}/intern-management/login/intern`;
+  return `${base}/admin/login`;
+};
+
+const formatRoleLabel = (r) => (r ? r.charAt(0).toUpperCase() + r.slice(1) : '');
+
+const dispatchRoleChangeEmail = ({ targetUser, oldRoles, newRoles }) => {
+  const addedRoles = newRoles.filter((r) => !oldRoles.includes(r));
+  const removedRoles = oldRoles.filter((r) => !newRoles.includes(r));
+  if (addedRoles.length === 0 && removedRoles.length === 0) return;
+
+  const targetEmail = String(targetUser?.email || '').trim();
+  if (!targetEmail) return;
+
+  if (addedRoles.length > 0) {
+    const primaryAdded = addedRoles[0];
+    const emailPayload = buildRoleUpdatedEmail({
+      name: targetUser.name,
+      email: targetEmail,
+      addedRole: primaryAdded,
+      allRoles: newRoles,
+      portalUrl: getPortalLoginUrlForRole(primaryAdded),
+    });
+    void sendEmail({
+      to: targetEmail,
+      ...emailPayload,
+      eventType: 'USER_ROLES_UPDATED',
+      entityType: 'User',
+      entityId: targetUser._id,
+    }).catch(() => {});
+    return;
+  }
+
+  // Only roles were removed
+  const removedLabel = removedRoles.map(formatRoleLabel).join(', ');
+  const remainingLabel = newRoles.map(formatRoleLabel).join(', ');
+  const portalUrl = getPortalLoginUrlForRole(newRoles[0] || targetUser.role);
+  const text = [
+    `Hello ${targetUser.name},`,
+    '',
+    `Your HireFlow access roles have been updated by an administrator.`,
+    `Removed Role(s): ${removedLabel}`,
+    `Current Assigned Role(s): ${remainingLabel}`,
+    '',
+    'Your existing password and account information remain unchanged.',
+    `Sign in: ${portalUrl}`,
+  ].join('\n');
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="margin:0 0 12px;color:#0f172a;">HireFlow Role Access Updated</h2>
+      <p style="color:#475569;font-size:14px;">Hello ${targetUser.name},</p>
+      <p style="color:#475569;font-size:14px;">Your HireFlow account roles have been updated by an administrator.</p>
+      <p style="color:#0f172a;font-size:14px;"><strong>Removed Role(s):</strong> ${removedLabel}<br/><strong>Current Assigned Role(s):</strong> ${remainingLabel}</p>
+      <p style="color:#475569;font-size:13px;">Your existing password and account information remain unchanged.</p>
+      <p style="margin-top:20px;"><a href="${portalUrl}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;">Open HireFlow</a></p>
+    </div>
+  `;
+
+  void sendEmail({
+    to: targetEmail,
+    subject: `HireFlow Access Updated — Roles Changed`,
+    html,
+    text,
+    eventType: 'USER_ROLES_UPDATED',
+    entityType: 'User',
+    entityId: targetUser._id,
+  }).catch(() => {});
+};
+
 export const listUsers = asyncHandler(async (req, res) => {
   const { role, isActive, search, includeInterns, page = 1, limit = 20 } = req.query;
   const baseScope =
@@ -309,16 +382,26 @@ export const updateUser = asyncHandler(async (req, res) => {
     }
   }
 
+  const oldRoles = getUserRoles(existing);
+  const newRoles = getUserRoles(updated);
+
+  dispatchRoleChangeEmail({
+    targetUser: updated,
+    oldRoles,
+    newRoles,
+  });
+
   await recordActivity({
     actor: req.user,
     action: 'USER_UPDATED',
     entityType: 'User',
     entityId: updated._id,
-    oldValue,
+    oldValue: { ...oldValue, roles: oldRoles },
     newValue: {
       name: updated.name,
       email: updated.email,
       role: updated.role,
+      roles: newRoles,
       isActive: updated.isActive,
     },
   });
@@ -647,6 +730,12 @@ export const updateUserRoles = asyncHandler(async (req, res) => {
     existing.role = deduped[0];
   }
   await existing.save();
+
+  dispatchRoleChangeEmail({
+    targetUser: existing,
+    oldRoles,
+    newRoles: deduped,
+  });
 
   await recordActivity({
     actor: req.user,

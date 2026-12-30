@@ -9,11 +9,15 @@ export const isEmailConfigured = Boolean(
 );
 
 let transporter = null;
+let cachedEmailEnabled = { value: true, expiresAt: 0 };
 
 const getTransporter = () => {
   if (!isEmailConfigured) return null;
   if (!transporter) {
     transporter = nodemailer.createTransport({
+      pool: true,
+      maxConnections: 3,
+      maxMessages: 100,
       host: env.smtp.host,
       port: env.smtp.port,
       secure: env.smtp.port === 465,
@@ -21,6 +25,9 @@ const getTransporter = () => {
         user: env.smtp.user,
         pass: env.smtp.pass,
       },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
   return transporter;
@@ -171,8 +178,15 @@ export const sendEmail = async ({
   }
 
   try {
-    const setting = await Setting.findOne({ key: 'global' }).lean();
-    if (setting && setting.enableEmailNotifications === false) {
+    const now = Date.now();
+    if (now >= cachedEmailEnabled.expiresAt) {
+      const setting = await Setting.findOne({ key: 'global' }).select('enableEmailNotifications').lean();
+      cachedEmailEnabled = {
+        value: setting ? setting.enableEmailNotifications !== false : true,
+        expiresAt: now + 30000,
+      };
+    }
+    if (!cachedEmailEnabled.value) {
       return {
         sent: false,
         skipped: true,

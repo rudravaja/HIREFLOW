@@ -26,7 +26,7 @@ export const createInternshipSchema = z
     candidateId: z.string().min(1, 'Candidate is required'),
     departmentId: z.string().min(1, 'Department is required'),
     positionId: z.string().min(1, 'Internship position is required'),
-    mentorId: z.string().optional().nullable(),
+    mentorId: z.string({ required_error: 'Assigned mentor is required' }).trim().min(1, 'Assigned mentor is required'),
     startDate: z.string().min(1, 'Start date is required'),
     endDate: z.string().min(1, 'End date is required'),
     duration: z.string().trim().max(60).optional().default(''),

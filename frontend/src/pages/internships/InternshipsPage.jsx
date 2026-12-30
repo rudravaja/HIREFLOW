@@ -39,7 +39,7 @@ const internshipSchema = z.object({
   candidateId: z.string().min(1, 'Candidate is required'),
   departmentId: z.string().min(1, 'Department is required'),
   positionId: z.string().min(1, 'Internship position is required'),
-  mentorId: z.string().optional(),
+  mentorId: z.string().min(1, 'Assigned mentor is required'),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().min(1, 'End date is required'),
   duration: z.string().optional(),
@@ -55,7 +55,7 @@ const internshipSchema = z.object({
     .optional()
     .refine((v) => !v || !v.trim() || !validatePassword(v.trim()), {
       message:
-        'Password must be at least 8 characters and include at least 2 of: lowercase, uppercase, numbers, or special characters.',
+        'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.',
     }),
 });
 
@@ -584,7 +584,7 @@ export const InternshipsPage = () => {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Assigned Mentor
+                Assigned Mentor <span className="text-rose-500">*</span>
               </label>
               <Select
                 value={internForm.watch('mentorId') || ''}
@@ -600,6 +600,11 @@ export const InternshipsPage = () => {
                   })),
                 ]}
               />
+              {internForm.formState.errors.mentorId && (
+                <p className="mt-1 text-xs text-rose-500">
+                  {internForm.formState.errors.mentorId.message}
+                </p>
+              )}
             </div>
 
             <div>

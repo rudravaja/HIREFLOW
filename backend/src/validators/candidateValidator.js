@@ -9,7 +9,12 @@ const optionalUrl = z
   .refine((v) => !v || /^https?:\/\/.+/i.test(v), 'Must be a valid URL starting with http:// or https://');
 
 export const createCandidateSchema = z.object({
-  fullName: z.string().trim().min(2, 'Full name is required').max(120),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Full name is required')
+    .max(120)
+    .regex(/^[A-Za-z\s]+$/, 'Full name can only contain letters and spaces'),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
   phone: z
     .string()
@@ -51,7 +56,12 @@ export const createCandidateSchema = z.object({
 });
 
 export const publicApplySchema = z.object({
-  fullName: z.string().trim().min(2, 'Full name is required').max(120),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Full name is required')
+    .max(120)
+    .regex(/^[A-Za-z\s]+$/, 'Full name can only contain letters and spaces'),
   email: z.string().trim().email('Valid email address is required').transform((v) => v.toLowerCase()),
   phone: z
     .string()

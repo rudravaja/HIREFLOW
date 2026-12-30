@@ -227,27 +227,30 @@ export const sendOtpForEmail = async (rawEmail, { validationDeps } = {}) => {
   );
 
   const emailContent = buildOtpVerificationEmail({ otp, expiresMinutes: 5 });
-  const emailRes = await sendEmail({
+
+  // Dispatch SMTP delivery in the background so the OTP input appears immediately
+  void sendEmail({
     to: email,
     ...emailContent,
     eventType: 'EMAIL_OTP_VERIFICATION',
     entityType: 'EmailVerification',
     entityId: record._id,
-  });
-
-  if (!emailRes.sent) {
-    // Clear cooldown on delivery failure so user can retry
-    await EmailVerification.updateOne(
-      { _id: record._id },
-      { $set: { resendAvailableAt: null } }
-    ).catch(() => {});
-    throw new AppError(
-      emailRes.reason === 'EMAIL_NOTIFICATIONS_DISABLED'
-        ? 'Email delivery is currently disabled by administrator.'
-        : 'Unable to send verification code to this email. Please verify the address and try again.',
-      502
-    );
-  }
+  })
+    .then(async (emailRes) => {
+      if (!emailRes?.sent) {
+        // Clear cooldown on delivery failure so the candidate can retry right away
+        await EmailVerification.updateOne(
+          { _id: record._id },
+          { $set: { resendAvailableAt: null } }
+        ).catch(() => {});
+      }
+    })
+    .catch(async () => {
+      await EmailVerification.updateOne(
+        { _id: record._id },
+        { $set: { resendAvailableAt: null } }
+      ).catch(() => {});
+    });
 
   return {
     email,

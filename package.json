@@ -4,9 +4,12 @@
   "private": true,
   "description": "HireFlow HR Recruitment, Internship & Employee Management System",
   "scripts": {
-    "dev": "node -e \"const { spawn } = require('child_process'); const opts = { stdio: 'inherit', shell: true }; spawn('npm', ['run', 'dev'], { ...opts, cwd: 'backend' }); spawn('npm', ['run', 'dev'], { ...opts, cwd: 'frontend' });\"",
+    "dev": "concurrently --kill-others --names \"BACKEND,FRONTEND\" --prefix-colors \"cyan,magenta\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
     "seed": "npm --prefix backend run seed",
     "test": "npm --prefix backend test",
     "build": "npm --prefix frontend run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

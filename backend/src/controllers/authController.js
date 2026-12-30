@@ -506,22 +506,22 @@ export const updateProfile = asyncHandler(async (req, res) => {
       previousAvatarPublicId ? deleteAvatarFile(previousAvatarPublicId) : Promise.resolve(),
       isCloudinaryConfigured && localAvatarInfo
         ? uploadAvatarFile(avatarFileForCloud)
-            .then(async (cloudInfo) => {
-              if (cloudInfo?.url && cloudInfo?.publicId) {
-                await User.findByIdAndUpdate(targetUserId, {
-                  $set: {
-                    avatarUrl: cloudInfo.url,
-                    avatarPublicId: cloudInfo.publicId,
-                  },
-                });
-                await removeLocalFile(localAvatarInfo.filePath);
-              }
-            })
-            .catch((err) => {
-              console.error('Background Cloudinary avatar sync error (local copy retained):', err.message);
-            })
+          .then(async (cloudInfo) => {
+            if (cloudInfo?.url && cloudInfo?.publicId) {
+              await User.findByIdAndUpdate(targetUserId, {
+                $set: {
+                  avatarUrl: cloudInfo.url,
+                  avatarPublicId: cloudInfo.publicId,
+                },
+              });
+              await removeLocalFile(localAvatarInfo.filePath);
+            }
+          })
+          .catch((err) => {
+            console.error('Background Cloudinary avatar sync error (local copy retained):', err.message);
+          })
         : Promise.resolve(),
-    ]).catch(() => {});
+    ]).catch(() => { });
   }
 
   const user = {

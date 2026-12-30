@@ -98,11 +98,70 @@ export const formatRangeIST = (startInput, endInput) => {
   };
 };
 
+const extractEmailAddress = (value = '') => {
+  const str = String(value || '').trim();
+  const angleMatch = str.match(/<([^>]+)>/);
+  return (angleMatch ? angleMatch[1] : str).trim().toLowerCase();
+};
+
+const isPlaceholderAddress = (address = '') => {
+  const email = extractEmailAddress(address);
+  if (!email || !email.includes('@')) return true;
+  const domain = email.split('@')[1] || '';
+  return (
+    PLACEHOLDER_DOMAINS.has(domain) ||
+    domain.endsWith('.local') ||
+    domain.endsWith('.test') ||
+    domain.endsWith('.invalid')
+  );
+};
+
+const resolveSenderInfo = () => {
+  const configuredFrom = String(env.smtp.from || '').trim();
+  const smtpUser = String(env.smtp.user || '').trim();
+  const fromEmail = extractEmailAddress(configuredFrom);
+
+  // Align From address with authenticated SMTP user if SMTP_FROM is a placeholder domain
+  if (isPlaceholderAddress(fromEmail) && smtpUser && !isPlaceholderAddress(smtpUser)) {
+    const displayName = configuredFrom.includes('<')
+      ? configuredFrom.split('<')[0].trim().replace(/^["']|["']$/g, '') || 'HireFlow'
+      : 'HireFlow';
+    return {
+      from: `"${displayName}" <${smtpUser}>`,
+      replyTo: smtpUser,
+    };
+  }
+
+  return {
+    from: configuredFrom || (smtpUser ? `"HireFlow" <${smtpUser}>` : 'HireFlow <noreply@hireflow.local>'),
+    replyTo: !isPlaceholderAddress(fromEmail) ? fromEmail : smtpUser || undefined,
+  };
+};
+
+const htmlToPlainText = (html = '') =>
+  String(html || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+    .replace(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
 export const sendEmail = async ({
   to,
   subject,
   html,
   text,
+  replyTo,
   eventType = 'SYSTEM',
   entityType = '',
   entityId = null,
@@ -155,12 +214,22 @@ export const sendEmail = async ({
   }
 
   try {
+    const sender = resolveSenderInfo();
+    const plainText = text && String(text).trim() ? text : htmlToPlainText(html);
+    const refId = dedupeKey || `${eventType}-${entityId || Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
     const info = await client.sendMail({
-      from: env.smtp.from,
+      from: sender.from,
+      replyTo: replyTo || sender.replyTo,
       to: normalizedTo,
-      subject,
+      subject: String(subject || '').replace(/\s+/g, ' ').trim(),
       html,
-      text,
+      text: plainText,
+      headers: {
+        'Auto-Submitted': 'auto-generated',
+        'X-Auto-Response-Suppress': 'OOF, AutoReply',
+        'X-Entity-Ref-ID': String(refId),
+      },
     });
 
     await EmailLog.findOneAndUpdate(

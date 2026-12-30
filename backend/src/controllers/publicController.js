@@ -8,7 +8,12 @@ import { getNextCode } from '../models/Counter.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { uploadResumeFile } from '../services/storageService.js';
+import {
+  uploadResumeFile,
+  saveLocalResumeFile,
+  removeLocalResumeFile,
+} from '../services/storageService.js';
+import { isCloudinaryConfigured } from '../config/cloudinary.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification } from '../services/notificationService.js';
 
@@ -95,22 +100,21 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     throw new AppError('Selected job or internship is invalid', 400);
   }
 
-  const job = await Job.findOne({ _id: jobId, status: 'open' }).populate(
-    'departmentId',
-    'name code isActive'
-  );
-  if (!job || !job.departmentId || job.departmentId.isActive === false) {
-    throw new AppError('This position is no longer open for applications', 404);
-  }
-
   if (!req.file) {
     throw new AppError('Please upload your resume in PDF format (max 5 MB)', 400);
   }
 
-  const [verification, duplicate] = await Promise.all([
+  const [job, verification, duplicate] = await Promise.all([
+    Job.findOne({ _id: jobId, status: 'open' })
+      .populate('departmentId', 'name code isActive')
+      .lean(),
     EmailVerification.findOne({ email }).lean(),
-    Candidate.findOne({ email, jobId: job._id, isArchived: false }).select('_id').lean(),
+    Candidate.findOne({ email, jobId, isArchived: false }).select('_id').lean(),
   ]);
+
+  if (!job || !job.departmentId || job.departmentId.isActive === false) {
+    throw new AppError('This position is no longer open for applications', 404);
+  }
 
   if (!verification || verification.status !== 'verified') {
     throw new AppError(
@@ -126,10 +130,12 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     );
   }
 
-  const [resumeInfo, candidateCode] = await Promise.all([
-    uploadResumeFile(req.file),
+  // Save PDF locally immediately (~5ms) so response returns fast, then sync to Cloudinary in background
+  const [localResumeInfo, candidateCode] = await Promise.all([
+    saveLocalResumeFile(req.file),
     getNextCode('CAN', 'candidate_code'),
   ]);
+  const resumeInfo = localResumeInfo;
   const applicationType = job.employmentType === 'Internship' ? 'Internship' : 'Job';
 
   // Server strictly enforces source = 'website' and initial stage = 'Applied'
@@ -159,8 +165,26 @@ export const submitPublicApplication = asyncHandler(async (req, res) => {
     resumeOriginalName: resumeInfo.originalName,
   });
 
-  // Dispatch non-blocking activity log & staff notifications in background so response returns immediately
+  // Dispatch non-blocking Cloudinary upload, activity log & staff notifications so response returns immediately
+  const resumeFileForCloud = req.file;
   void Promise.all([
+    isCloudinaryConfigured && localResumeInfo
+      ? uploadResumeFile(resumeFileForCloud)
+          .then(async (cloudInfo) => {
+            if (cloudInfo?.url && cloudInfo?.publicId) {
+              await Candidate.findByIdAndUpdate(candidate._id, {
+                $set: {
+                  resumeUrl: cloudInfo.url,
+                  resumePublicId: cloudInfo.publicId,
+                },
+              });
+              await removeLocalResumeFile(localResumeInfo.filePath);
+            }
+          })
+          .catch((err) => {
+            console.error('Background Cloudinary resume sync error (local copy retained):', err.message);
+          })
+      : Promise.resolve(),
     recordActivity({
       actor: { _id: candidate._id, name: `${candidate.fullName} (Online Applicant)` },
       action: 'PUBLIC_APPLICATION_SUBMITTED',

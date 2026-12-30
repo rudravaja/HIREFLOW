@@ -10,6 +10,31 @@ const LOCAL_RESUMES_DIR = path.resolve(__dirname, '../../uploads/resumes');
 const LOCAL_AVATARS_DIR = path.resolve(__dirname, '../../uploads/avatars');
 const LOCAL_ATTACHMENTS_DIR = path.resolve(__dirname, '../../uploads/attachments');
 
+export const saveLocalResumeFile = async (file) => {
+  if (!file) return null;
+  await fs.mkdir(LOCAL_RESUMES_DIR, { recursive: true });
+  const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.pdf`;
+  const filePath = path.join(LOCAL_RESUMES_DIR, uniqueName);
+  await fs.writeFile(filePath, file.buffer);
+
+  return {
+    url: `/api/candidates/resume-file/${uniqueName}`,
+    publicId: uniqueName,
+    originalName: file.originalname,
+    storageType: 'local',
+    filePath,
+  };
+};
+
+export const removeLocalResumeFile = async (filePath) => {
+  if (!filePath) return;
+  try {
+    await fs.unlink(filePath);
+  } catch {
+    // Ignore missing/already-removed temp files
+  }
+};
+
 export const uploadResumeFile = async (file) => {
   if (!file) return null;
 

@@ -406,7 +406,7 @@ export const updateCandidateStage = asyncHandler(async (req, res) => {
   });
 
   // Dispatch status email asynchronously so UI responds immediately
-  if (stage !== oldStage && ['Screening', 'Offer', 'Hired', 'Rejected'].includes(stage)) {
+  if (stage !== oldStage && ['Offer', 'Hired', 'Rejected'].includes(stage)) {
     void (async () => {
       try {
         const populatedCand = await Candidate.findById(existing._id)

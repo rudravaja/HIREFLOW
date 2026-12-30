@@ -41,6 +41,8 @@ const generateStrongPassword = (length = 12) => {
   return chars.join('');
 };
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -167,12 +169,18 @@ export const InternshipDetailPage = () => {
   });
 
   const createAccountMutation = useMutation({
-    mutationFn: async () =>
-      (
+    mutationFn: async () => {
+      const trimmed = accountTempPassword.trim();
+      if (trimmed) {
+        const pwdError = validatePassword(trimmed);
+        if (pwdError) throw new Error(pwdError);
+      }
+      return (
         await api.post(`/internships/${id}/create-account`, {
-          temporaryPassword: accountTempPassword.trim() || '',
+          temporaryPassword: trimmed || '',
         })
-      ).data,
+      ).data;
+    },
     onSuccess: (res) => {
       const emailStatus = res?.data?.credentialsEmailStatus;
       if (emailStatus === 'failed') {
@@ -191,12 +199,18 @@ export const InternshipDetailPage = () => {
   });
 
   const resendCredentialsMutation = useMutation({
-    mutationFn: async () =>
-      (
+    mutationFn: async () => {
+      const trimmed = accountTempPassword.trim();
+      if (trimmed) {
+        const pwdError = validatePassword(trimmed);
+        if (pwdError) throw new Error(pwdError);
+      }
+      return (
         await api.post(`/internships/${id}/resend-credentials`, {
-          temporaryPassword: accountTempPassword.trim() || '',
+          temporaryPassword: trimmed || '',
         })
-      ).data,
+      ).data;
+    },
     onSuccess: (res) => {
       const emailStatus = res?.data?.credentialsEmailStatus;
       if (emailStatus === 'failed') {
@@ -869,6 +883,7 @@ export const InternshipDetailPage = () => {
                 <RefreshCw className="h-3.5 w-3.5" /> Generate
               </button>
             </div>
+            <PasswordRulesChecklist password={accountTempPassword} optional />
             <p className="mt-1 text-[11px] text-slate-400">
               Temporary password expires in 48 hours and forces a password change on first login.
             </p>
@@ -884,7 +899,11 @@ export const InternshipDetailPage = () => {
             </button>
             <button
               type="button"
-              disabled={createAccountMutation.isPending || resendCredentialsMutation.isPending}
+              disabled={
+                createAccountMutation.isPending ||
+                resendCredentialsMutation.isPending ||
+                Boolean(accountTempPassword.trim() && validatePassword(accountTempPassword.trim()))
+              }
               onClick={() =>
                 accountModalMode === 'create'
                   ? createAccountMutation.mutate()

@@ -3,6 +3,8 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Lock, Eye, EyeOff, ShieldCheck, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 
 export const SetPasswordPage = () => {
   const [searchParams] = useSearchParams();
@@ -58,8 +60,9 @@ export const SetPasswordPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password.length < 8) {
-      toast.error('Password must be at least 8 characters long.');
+    const pwdError = validatePassword(password);
+    if (pwdError) {
+      toast.error(pwdError);
       return;
     }
     if (password !== confirmPassword) {
@@ -163,6 +166,7 @@ export const SetPasswordPage = () => {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+                <PasswordRulesChecklist password={password} />
               </div>
 
               <div>
@@ -181,12 +185,20 @@ export const SetPasswordPage = () => {
                     className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                   />
                 </div>
+                {confirmPassword && password !== confirmPassword && (
+                  <p className="mt-1 text-xs text-rose-500">Passwords do not match.</p>
+                )}
               </div>
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                disabled={
+                  submitting ||
+                  Boolean(validatePassword(password)) ||
+                  !confirmPassword ||
+                  password !== confirmPassword
+                }
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <>

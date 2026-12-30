@@ -21,6 +21,8 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DashboardCard } from '../../components/common/DashboardCard';
@@ -48,7 +50,13 @@ const internshipSchema = z.object({
   createInternAccount: z.boolean().optional(),
   enableMentorAccess: z.boolean().optional(),
   mentorPortalRole: z.enum(['mentor', 'guide']).optional(),
-  temporaryPassword: z.string().optional(),
+  temporaryPassword: z
+    .string()
+    .optional()
+    .refine((v) => !v || !v.trim() || !validatePassword(v.trim()), {
+      message:
+        'Password must be at least 8 characters and include at least 2 of: lowercase, uppercase, numbers, or special characters.',
+    }),
 });
 
 const generateStrongPassword = (length = 12) => {
@@ -794,6 +802,15 @@ export const InternshipsPage = () => {
                       <RefreshCw className="h-3.5 w-3.5" /> Generate
                     </button>
                   </div>
+                  {internForm.formState.errors.temporaryPassword && (
+                    <p className="mt-1 text-xs text-rose-500">
+                      {internForm.formState.errors.temporaryPassword.message}
+                    </p>
+                  )}
+                  <PasswordRulesChecklist
+                    password={internForm.watch('temporaryPassword') || ''}
+                    optional
+                  />
                 </div>
               </div>
             )}

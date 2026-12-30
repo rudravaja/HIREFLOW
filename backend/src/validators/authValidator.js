@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { passwordSchema } from './passwordPolicy.js';
 
 export const loginSchema = z.object({
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
@@ -18,7 +19,7 @@ export const resendLoginOtpSchema = z.object({
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
-  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  newPassword: passwordSchema,
 });
 
 export const updateProfileSchema = z.object({
@@ -47,10 +48,10 @@ export const resendForgotPasswordOtpSchema = z.object({
 
 export const resetForgotPasswordSchema = z.object({
   resetToken: z.string().trim().min(32, 'Invalid or expired reset authorization'),
-  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  newPassword: passwordSchema,
 });
 
 export const setPasswordWithTokenSchema = z.object({
   token: z.string().trim().min(32, 'Invalid or expired activation link'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: passwordSchema,
 });

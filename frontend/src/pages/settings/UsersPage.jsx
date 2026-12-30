@@ -21,6 +21,8 @@ import {
   Mail,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DashboardCard } from '../../components/common/DashboardCard';
@@ -117,8 +119,9 @@ export const UsersPage = () => {
         }
         return { isEdit: true, res: (await api.patch(`/users/${editingUser._id}`, payload)).data };
       }
-      if (!values.password || values.password.length < 8) {
-        throw new Error('Password must be at least 8 characters');
+      const pwdError = validatePassword(values.password || '');
+      if (pwdError) {
+        throw new Error(pwdError);
       }
       const res = (await api.post('/users', values)).data;
       return {
@@ -281,9 +284,12 @@ export const UsersPage = () => {
   };
 
   const onUserFormSubmit = (values) => {
-    if (!editingUser && (!values.password || values.password.length < 8)) {
-      setError('password', { message: 'Password must be at least 8 characters' });
-      return;
+    if (!editingUser) {
+      const pwdError = validatePassword(values.password || '');
+      if (pwdError) {
+        setError('password', { message: pwdError });
+        return;
+      }
     }
     saveMutation.mutate(values);
   };
@@ -393,7 +399,7 @@ export const UsersPage = () => {
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-rose-600 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FB7185]"
-                title="Delete User"
+                title={row.isActive ? 'Deactivate User' : 'Permanently Delete User'}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -624,6 +630,7 @@ export const UsersPage = () => {
                 {errors.password && (
                   <p className="mt-1 text-xs text-rose-500">{errors.password.message}</p>
                 )}
+                <PasswordRulesChecklist password={watch('password') || ''} />
               </div>
             )}
 
@@ -675,8 +682,9 @@ export const UsersPage = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (customResetPassword.length < 8) {
-              toast.error('Password must be at least 8 characters');
+            const pwdError = validatePassword(customResetPassword);
+            if (pwdError) {
+              toast.error(pwdError);
               return;
             }
             resetPasswordMutation.mutate({
@@ -722,6 +730,7 @@ export const UsersPage = () => {
                 <RefreshCw className="h-3.5 w-3.5" /> Generate
               </button>
             </div>
+            <PasswordRulesChecklist password={customResetPassword} />
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 dark:border-[#27272A] dark:bg-[#18181B]/70">
@@ -764,8 +773,11 @@ export const UsersPage = () => {
             </button>
             <button
               type="submit"
-              disabled={resetPasswordMutation.isPending}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              disabled={
+                resetPasswordMutation.isPending ||
+                Boolean(validatePassword(customResetPassword))
+              }
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {resetPasswordMutation.isPending ? 'Resetting...' : 'Reset Password'}
             </button>
@@ -921,13 +933,13 @@ export const UsersPage = () => {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => deleteMutation.mutate(deleteTarget._id)}
         loading={deleteMutation.isPending}
-        title={deleteTarget?.role === 'intern' ? 'Deactivate Intern User' : 'Delete User Account'}
+        title={deleteTarget?.isActive ? 'Deactivate User' : 'Permanently Delete User'}
         message={
-          deleteTarget?.role === 'intern'
-            ? `Deactivate ${deleteTarget?.name} (${deleteTarget?.email})? Their login will be disabled and any active internship will be discontinued while preserving all historical tasks and reports.`
-            : `Permanently delete ${deleteTarget?.name} (${deleteTarget?.email})? If this account has historical records, it will be deactivated safely instead.`
+          deleteTarget?.isActive
+            ? `Deactivate ${deleteTarget?.name} (${deleteTarget?.email})? Their login access will be disabled. Click Delete again afterwards to permanently delete this user.`
+            : `Permanently delete ${deleteTarget?.name} (${deleteTarget?.email})? This action cannot be undone. Their user account will be removed from User Management while historical records remain preserved.`
         }
-        confirmText={deleteTarget?.role === 'intern' ? 'Deactivate' : 'Delete User'}
+        confirmText={deleteTarget?.isActive ? 'Deactivate' : 'Delete Permanently'}
       />
     </div>
   );

@@ -330,13 +330,22 @@ export const updateUser = asyncHandler(async (req, res) => {
 });
 
 const generateTempPassword = (length = 12) => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  const bytes = crypto.randomBytes(length);
-  let out = '';
-  for (let i = 0; i < length; i++) {
-    out += chars[bytes[i] % chars.length];
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const special = '!@#$%&*';
+  const all = upper + lower + digits + special;
+  const pick = (set) => set[crypto.randomBytes(1)[0] % set.length];
+  const chars = [pick(upper), pick(lower), pick(digits), pick(special)];
+  const targetLen = Math.max(8, length);
+  while (chars.length < targetLen) {
+    chars.push(pick(all));
   }
-  return out;
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomBytes(1)[0] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
 };
 
 export const resetUserPassword = asyncHandler(async (req, res) => {
@@ -391,28 +400,10 @@ export const deleteUser = asyncHandler(async (req, res) => {
     throw new AppError('User not found', 404);
   }
 
-  const [hasInternships, hasTasks, hasLogs, hasSubmissions, hasEvaluations, hasEmployees] =
-    await Promise.all([
-      Internship.exists({ $or: [{ internUserId: id }, { mentorId: id }] }),
-      InternTask.exists({ $or: [{ internUserId: id }, { mentorId: id }] }),
-      DailyWorkLog.exists({ internId: id }),
-      TaskSubmission.exists({ $or: [{ internId: id }, { reviewedBy: id }] }),
-      InternEvaluation.exists({ $or: [{ internId: id }, { mentorId: id }] }),
-      Employee.exists({ reportingManagerId: id }),
-    ]);
-
-  const hasLinkedRecords = Boolean(
-    existing.role === 'intern' ||
-      hasInternships ||
-      hasTasks ||
-      hasLogs ||
-      hasSubmissions ||
-      hasEvaluations ||
-      hasEmployees
-  );
-
-  if (hasLinkedRecords) {
+  // First click on Delete: deactivate an active user instead of immediately removing them
+  if (existing.isActive) {
     existing.isActive = false;
+    existing.accountStatus = 'INACTIVE';
     await existing.save();
 
     await LoginOtp.updateMany(
@@ -454,10 +445,17 @@ export const deleteUser = asyncHandler(async (req, res) => {
     });
 
     return sendSuccess(res, {
-      message: 'User account deactivated and linked historical records preserved',
+      message: 'User account deactivated. Click delete again to permanently delete.',
       data: { _id: id, deactivated: true },
     });
   }
+
+  // Second click on Delete (user is already inactive): permanently remove the user document
+  // Historical internship/task/evaluation/employee documents are intentionally preserved.
+  await LoginOtp.updateMany(
+    { userId: existing._id, consumed: false },
+    { $set: { consumed: true } }
+  );
 
   if (existing.avatarPublicId) {
     await deleteAvatarFile(existing.avatarPublicId);
@@ -474,12 +472,13 @@ export const deleteUser = asyncHandler(async (req, res) => {
       name: existing.name,
       email: existing.email,
       role: existing.role,
+      isActive: false,
     },
   });
 
   return sendSuccess(res, {
-    message: 'User deleted successfully',
-    data: { _id: id, deactivated: false },
+    message: 'User permanently deleted successfully',
+    data: { _id: id, deactivated: false, deleted: true },
   });
 });
 

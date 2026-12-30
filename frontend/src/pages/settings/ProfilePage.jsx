@@ -4,6 +4,8 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Camera, Eye, EyeOff } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { UserAvatar } from '../../components/common/UserAvatar';
@@ -36,6 +38,7 @@ export const ProfilePage = () => {
   const [previewUrl, setPreviewUrl] = useState('');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const dashboardPath =
     user?.role === 'intern'
@@ -119,7 +122,11 @@ export const ProfilePage = () => {
   });
 
   const changePasswordMutation = useMutation({
-    mutationFn: (values) => api.patch('/auth/change-password', values),
+    mutationFn: (values) =>
+      api.patch('/auth/change-password', {
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      }),
     onSuccess: () => {
       toast.success('Password updated successfully');
       passwordForm.reset();
@@ -302,7 +309,7 @@ export const ProfilePage = () => {
                   type={showNewPassword ? 'text' : 'password'}
                   {...passwordForm.register('newPassword', {
                     required: 'New password is required',
-                    minLength: { value: 8, message: 'New password must be at least 8 characters' },
+                    validate: (v) => validatePassword(v) || true,
                   })}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
                 />
@@ -320,11 +327,46 @@ export const ProfilePage = () => {
                   {passwordForm.formState.errors.newPassword.message}
                 </p>
               )}
+              <PasswordRulesChecklist password={passwordForm.watch('newPassword') || ''} />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Confirm New Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  {...passwordForm.register('confirmPassword', {
+                    required: 'Please confirm your new password',
+                    validate: (v) =>
+                      v === passwordForm.getValues('newPassword') || 'Passwords do not match',
+                  })}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-sm dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9] dark:placeholder-[#71717A] dark:focus:border-[#818CF8]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {passwordForm.formState.errors.confirmPassword && (
+                <p className="mt-1 text-xs text-rose-500">
+                  {passwordForm.formState.errors.confirmPassword.message}
+                </p>
+              )}
             </div>
             <button
               type="submit"
-              disabled={changePasswordMutation.isPending}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              disabled={
+                changePasswordMutation.isPending ||
+                Boolean(validatePassword(passwordForm.watch('newPassword') || '')) ||
+                (passwordForm.watch('confirmPassword') || '') !==
+                  (passwordForm.watch('newPassword') || '')
+              }
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
             </button>

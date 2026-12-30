@@ -15,6 +15,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 
 export const ForgotPasswordPage = () => {
   const navigate = useNavigate();
@@ -106,8 +108,9 @@ export const ForgotPasswordPage = () => {
 
   const handleResetPassword = async (e) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters');
+    const pwdError = validatePassword(newPassword);
+    if (pwdError) {
+      toast.error(pwdError);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -286,6 +289,7 @@ export const ForgotPasswordPage = () => {
                       {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  <PasswordRulesChecklist password={newPassword} />
                 </div>
 
                 <div>
@@ -312,12 +316,20 @@ export const ForgotPasswordPage = () => {
                       {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  {confirmPassword && newPassword !== confirmPassword && (
+                    <p className="mt-1 text-xs text-rose-500">Passwords do not match.</p>
+                  )}
                 </div>
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
+                  disabled={
+                    submitting ||
+                    Boolean(validatePassword(newPassword)) ||
+                    !confirmPassword ||
+                    newPassword !== confirmPassword
+                  }
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? (
                     <>

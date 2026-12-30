@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Lock, Eye, EyeOff, ShieldCheck, Loader2, LogOut, CheckCircle2 } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { validatePassword } from '../../utils/passwordPolicy';
+import { PasswordRulesChecklist } from '../../components/common/PasswordRulesChecklist';
 import { useAuth } from '../../context/AuthContext';
 
 export const InternForcePasswordChangePage = () => {
@@ -26,8 +28,9 @@ export const InternForcePasswordChangePage = () => {
       setErrorMsg('Please enter the temporary password from your email.');
       return;
     }
-    if (newPassword.length < 8) {
-      setErrorMsg('New password must be at least 8 characters long.');
+    const pwdError = validatePassword(newPassword);
+    if (pwdError) {
+      setErrorMsg(pwdError);
       return;
     }
     if (newPassword === currentPassword) {
@@ -142,6 +145,7 @@ export const InternForcePasswordChangePage = () => {
                   {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <PasswordRulesChecklist password={newPassword} />
             </div>
 
             <div>
@@ -160,12 +164,21 @@ export const InternForcePasswordChangePage = () => {
                   className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#F1F5F9]"
                 />
               </div>
+              {confirmPassword && newPassword !== confirmPassword && (
+                <p className="mt-1 text-xs text-rose-500">Passwords do not match.</p>
+              )}
             </div>
 
             <button
               type="submit"
-              disabled={submitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-60"
+              disabled={
+                submitting ||
+                !currentPassword ||
+                Boolean(validatePassword(newPassword)) ||
+                !confirmPassword ||
+                newPassword !== confirmPassword
+              }
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? (
                 <>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { passwordSchema, isValidPassword, PASSWORD_RULE_MESSAGE } from './passwordPolicy.js';
 
 export const ALL_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'];
 export const STAFF_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor'];
@@ -6,7 +7,7 @@ export const STAFF_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mento
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, 'Name is required').max(100),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: passwordSchema,
   role: z.enum(STAFF_ROLES, {
     errorMap: () => ({
       message: 'Intern accounts cannot be created from User Management. Please use Internships.',
@@ -41,10 +42,10 @@ export const updateUserRolesSchema = z.object({
 
 export const resetUserPasswordSchema = z
   .object({
-    password: z.string().min(8, 'Password must be at least 8 characters').optional(),
+    password: passwordSchema.optional(),
     generateTemporary: z.boolean().optional().default(false),
   })
-  .refine((d) => d.generateTemporary || (d.password && d.password.length >= 8), {
-    message: 'Provide a password (min 8 chars) or choose to generate a temporary password',
+  .refine((d) => d.generateTemporary || (d.password && isValidPassword(d.password)), {
+    message: `Provide a valid password (${PASSWORD_RULE_MESSAGE}) or choose to generate a temporary password`,
     path: ['password'],
   });

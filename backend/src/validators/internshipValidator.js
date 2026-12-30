@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optionalPasswordSchema } from './passwordPolicy.js';
 
 export const createInternshipPositionSchema = z.object({
   title: z.string().trim().min(2, 'Position title is required').max(120),
@@ -37,13 +38,7 @@ export const createInternshipSchema = z
     sendWelcomeEmail: z.boolean().optional().default(true),
     enableMentorAccess: z.boolean().optional().default(true),
     mentorPortalRole: z.enum(['mentor', 'guide']).nullable().optional().default(null),
-    temporaryPassword: z
-      .string()
-      .trim()
-      .min(8, 'Temporary password must be at least 8 characters')
-      .max(64, 'Temporary password is too long')
-      .optional()
-      .or(z.literal('')),
+    temporaryPassword: optionalPasswordSchema,
   })
   .refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
     message: 'End date must be on or after start date',
@@ -51,23 +46,11 @@ export const createInternshipSchema = z
   });
 
 export const createInternAccountSchema = z.object({
-  temporaryPassword: z
-    .string()
-    .trim()
-    .min(8, 'Temporary password must be at least 8 characters')
-    .max(64, 'Temporary password is too long')
-    .optional()
-    .or(z.literal('')),
+  temporaryPassword: optionalPasswordSchema,
 });
 
 export const resendInternCredentialsSchema = z.object({
-  temporaryPassword: z
-    .string()
-    .trim()
-    .min(8, 'Temporary password must be at least 8 characters')
-    .max(64, 'Temporary password is too long')
-    .optional()
-    .or(z.literal('')),
+  temporaryPassword: optionalPasswordSchema,
 });
 
 export const updateInternshipSchema = z.object({

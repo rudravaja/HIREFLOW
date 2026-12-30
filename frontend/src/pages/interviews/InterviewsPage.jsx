@@ -52,6 +52,14 @@ const getDefaultScheduleValues = () => {
   };
 };
 
+const getSafeMeetingUrl = (raw) => {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  return '';
+};
+
 const createScheduleSchema = (editingInterview) =>
   z
     .object({
@@ -544,17 +552,20 @@ export const InterviewsPage = () => {
           String(row.interviewerId?._id || row.interviewerId) === String(user?._id);
         return (
           <div className="flex items-center gap-1.5">
-            {row.meetingLink && (
-              <a
-                href={row.meetingLink}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
-                title="Join Meeting"
-              >
-                <Video className="h-4 w-4" />
-              </a>
-            )}
+            {(() => {
+              const safeUrl = getSafeMeetingUrl(row.meetingLink);
+              return safeUrl ? (
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                  title={`Join ${row.meetingPlatform || 'Meeting'}`}
+                >
+                  <Video className="h-4 w-4" />
+                </a>
+              ) : null;
+            })()}
             {isAssignedInterviewer && row.status !== 'cancelled' && (
               <button
                 type="button"

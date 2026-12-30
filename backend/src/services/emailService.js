@@ -56,19 +56,12 @@ export const isValidRecipientEmail = (email) => {
   return true;
 };
 
-const PLATFORM_DEFAULT_URLS = {
-  'Google Meet': 'https://meet.google.com/',
-  Zoom: 'https://zoom.us/join',
-  'Microsoft Teams': 'https://teams.microsoft.com/',
-};
-
-export const resolveMeetingUrl = (meetingPlatform, meetingLink) => {
+export const resolveMeetingUrl = (_meetingPlatform, meetingLink) => {
   const trimmed = String(meetingLink ?? '').trim();
-  if (trimmed) {
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(trimmed)) return `https://${trimmed}`;
-  }
-  return PLATFORM_DEFAULT_URLS[meetingPlatform] || '';
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  return '';
 };
 
 export const formatDateTimeIST = (dateInput) => {

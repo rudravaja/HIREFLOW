@@ -512,14 +512,37 @@ export const updateInterview = asyncHandler(async (req, res) => {
     });
   } else {
     const startChanged =
-      updates.scheduledAt &&
-      new Date(updates.scheduledAt).getTime() !== new Date(existing.scheduledAt).getTime();
+      new Date(updated.scheduledAt).getTime() !== new Date(existing.scheduledAt).getTime();
     const endChanged =
-      updates.endAt &&
-      new Date(updates.endAt).getTime() !== new Date(existing.endAt).getTime();
+      new Date(updated.endAt).getTime() !== new Date(existing.endAt).getTime();
+    const candidateChanged =
+      String(updated.candidateId?._id || updated.candidateId || '') !==
+      String(existing.candidateId || '');
+    const interviewerChanged =
+      String(updated.interviewerId?._id || updated.interviewerId || '') !==
+      String(existing.interviewerId || '');
+    const roundChanged =
+      (updated.roundName || '') !== (existing.roundName || '') ||
+      (updated.customRoundName || '') !== (existing.customRoundName || '');
+    const platformChanged =
+      (updated.meetingPlatform || '') !== (existing.meetingPlatform || '');
+    const linkChanged =
+      (updated.meetingLink || '').trim() !== (existing.meetingLink || '').trim();
+    const notesChanged =
+      (updated.notes || '').trim() !== (existing.notes || '').trim();
 
-    if ((startChanged || endChanged) && updated.status === 'scheduled') {
-      const ts = new Date(updated.scheduledAt).getTime();
+    const anyScheduleDetailChanged =
+      startChanged ||
+      endChanged ||
+      candidateChanged ||
+      interviewerChanged ||
+      roundChanged ||
+      platformChanged ||
+      linkChanged ||
+      notesChanged;
+
+    if (anyScheduleDetailChanged && updated.status === 'scheduled') {
+      const changeStamp = Date.now();
       const candResched = buildInterviewRescheduledEmail({
         recipientName: updated.candidateId?.fullName || 'Candidate',
         isCandidate: true,
@@ -550,14 +573,15 @@ export const updateInterview = asyncHandler(async (req, res) => {
         notes: updated.notes,
       });
 
-      await Promise.all([
+      // Dispatch updated interview emails asynchronously so Save Changes responds immediately
+      void Promise.all([
         sendEmail({
           to: updated.candidateId?.email,
           ...candResched,
           eventType: 'INTERVIEW_RESCHEDULED_CANDIDATE',
           entityType: 'Interview',
           entityId: updated._id,
-          dedupeKey: `interview_rescheduled_cand:${updated._id}:${ts}`,
+          dedupeKey: `interview_updated_cand:${updated._id}:${changeStamp}`,
         }),
         sendEmail({
           to: updated.interviewerId?.email,
@@ -565,9 +589,11 @@ export const updateInterview = asyncHandler(async (req, res) => {
           eventType: 'INTERVIEW_RESCHEDULED_INTERVIEWER',
           entityType: 'Interview',
           entityId: updated._id,
-          dedupeKey: `interview_rescheduled_int:${updated._id}:${ts}`,
+          dedupeKey: `interview_updated_int:${updated._id}:${changeStamp}`,
         }),
-      ]);
+      ]).catch((err) => {
+        console.error('Background interview update email error:', err.message);
+      });
     }
   }
 

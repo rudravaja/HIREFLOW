@@ -112,9 +112,6 @@ export const UsersPage = () => {
           designation: values.designation,
         };
         if (!isEditingSelf) {
-          const selectedRoles = Array.isArray(values.roles) && values.roles.length > 0 ? values.roles : [values.role];
-          payload.role = selectedRoles.includes(values.role) ? values.role : selectedRoles[0];
-          payload.roles = selectedRoles;
           payload.isActive = values.isActive;
         }
         return { isEdit: true, res: (await api.patch(`/users/${editingUser._id}`, payload)).data };
@@ -510,52 +507,7 @@ export const UsersPage = () => {
               />
               {errors.email && <p className="mt-1 text-xs text-rose-500">{errors.email.message}</p>}
             </div>
-            {editingUser ? (
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Assigned Roles <span className="text-rose-500">*</span> (select one or more)
-                </label>
-                <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#27272A] dark:bg-[#18181B] sm:grid-cols-3">
-                  {ROLE_OPTIONS.map((opt) => {
-                    const currentRoles = watch('roles') || [watch('role')];
-                    const checked = currentRoles.includes(opt.value);
-                    const lockedSelfAdmin = isEditingSelf && opt.value === 'admin';
-                    return (
-                      <label
-                        key={opt.value}
-                        className={`flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-zinc-200 ${
-                          lockedSelfAdmin ? 'opacity-60' : ''
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={lockedSelfAdmin}
-                          onChange={(e) => {
-                            const next = e.target.checked
-                              ? Array.from(new Set([...currentRoles, opt.value]))
-                              : currentRoles.filter((r) => r !== opt.value);
-                            if (next.length === 0) {
-                              toast.error('At least one role must remain assigned.');
-                              return;
-                            }
-                            setValue('roles', next, { shouldValidate: true, shouldDirty: true });
-                            if (!next.includes(watch('role'))) {
-                              setValue('role', next[0], { shouldValidate: true, shouldDirty: true });
-                            }
-                          }}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <span>{opt.label}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
-                  Removing a role revokes dashboard access without deleting the user or any historical data.
-                </p>
-              </div>
-            ) : (
+            {!editingUser && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Role <span className="text-rose-500">*</span>

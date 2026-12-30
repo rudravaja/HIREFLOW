@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll';
 import {
   DndContext,
   DragOverlay,
@@ -112,6 +113,7 @@ const StageColumn = ({ stage, candidates, onCardClick }) => {
 export const PipelinePage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const boardScrollRef = useHorizontalWheelScroll();
   const [search, setSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [activeCandidate, setActiveCandidate] = useState(null);
@@ -200,7 +202,7 @@ export const PipelinePage = () => {
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex gap-4 overflow-x-auto pb-4">
+          <div ref={boardScrollRef} className="flex gap-4 overflow-x-auto pb-4">
             {STAGES.map((stage) => (
               <StageColumn
                 key={stage}

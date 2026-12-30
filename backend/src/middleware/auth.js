@@ -172,6 +172,18 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   if (explicitPortal) {
     const names = getCookieNames(explicitPortal, explicitRole);
     token = req.cookies?.[names.access] || null;
+    if (!token && explicitPortal === 'intern_portal' && !explicitRole) {
+      // Browser-navigated GET requests (e.g. attachment preview links opened in a new tab)
+      // do not send X-HireFlow-Role headers, so check role-isolated cookies as fallback.
+      const url = req.originalUrl || req.baseUrl || req.path || '';
+      if (url.startsWith('/api/intern-portal/attachments/')) {
+        token =
+          req.cookies?.[ROLE_COOKIES.mentor.access] ||
+          req.cookies?.[ROLE_COOKIES.guide.access] ||
+          req.cookies?.[ROLE_COOKIES.intern.access] ||
+          null;
+      }
+    }
     if (token) tokenSourcePortal = explicitPortal;
   } else {
     // Shared routes called without an explicit portal header check main first, then intern_portal

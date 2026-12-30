@@ -14,7 +14,7 @@
 
 ## Intern Management Portal (/intern-management)
 
-# Guide	rudravaja776+guide@gmail.com	    Guide@123
+# Guide	rudravaja776+guide@gmail.com	Guide@123
 # Mentor	rudravaja776+mentor@gmail.com	Mentor@123
 # Intern	rudravaja776+intern@gmail.com	Intern@123
 

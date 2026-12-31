@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, getActivePortal, getActivePortalRole } from '../services/api';
+import { api, getActivePortal, getActivePortalRole, getActiveMainRole } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -26,7 +26,9 @@ export const AuthProvider = ({ children }) => {
     const targetPortal =
       portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
     const targetRole =
-      targetPortal === 'intern_portal' ? roleArg || getActivePortalRole() : null;
+      targetPortal === 'intern_portal'
+        ? roleArg || getActivePortalRole()
+        : roleArg || getActiveMainRole();
     try {
       const headers = { 'X-HireFlow-Portal': targetPortal };
       if (targetRole) headers['X-HireFlow-Role'] = targetRole;
@@ -117,7 +119,10 @@ export const AuthProvider = ({ children }) => {
   const verifyLoginOtp = async ({ challengeToken, otp, portal: portalArg, portalRole: roleArg }) => {
     const targetPortal =
       portalArg === 'intern_portal' ? 'intern_portal' : portalArg === 'main' ? 'main' : getActivePortal();
-    const targetRole = targetPortal === 'intern_portal' ? roleArg || getActivePortalRole() : null;
+    const targetRole =
+      targetPortal === 'intern_portal'
+        ? roleArg || getActivePortalRole()
+        : roleArg || getActiveMainRole();
     const headers = { 'X-HireFlow-Portal': targetPortal };
     if (targetRole) headers['X-HireFlow-Role'] = targetRole;
     const { data } = await api.post(
@@ -162,7 +167,7 @@ export const AuthProvider = ({ children }) => {
     const targetRole =
       targetPortal === 'intern_portal'
         ? roleArg || sessions.intern_portal?.role || getActivePortalRole()
-        : null;
+        : roleArg || getActiveMainRole();
     const headers = { 'X-HireFlow-Portal': targetPortal };
     if (targetRole) headers['X-HireFlow-Role'] = targetRole;
     try {

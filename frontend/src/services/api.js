@@ -31,6 +31,12 @@ export const getActivePortalRole = (pathname) => {
   return null;
 };
 
+export const getActiveMainRole = () => {
+  if (typeof window === 'undefined') return null;
+  const raw = String(sessionStorage.getItem('hf_main_selected_role') || '').trim().toLowerCase();
+  return raw === 'admin' || raw === 'recruiter' || raw === 'interviewer' ? raw : null;
+};
+
 export const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
@@ -47,8 +53,10 @@ api.interceptors.request.use((config) => {
     config._portal = config.headers['X-HireFlow-Portal'] || config.headers['x-hireflow-portal'];
   }
 
-  if (config._portal === 'intern_portal' && !config.headers['X-HireFlow-Role'] && !config.headers['x-hireflow-role']) {
-    const role = config._portalRole || getActivePortalRole();
+  if (!config.headers['X-HireFlow-Role'] && !config.headers['x-hireflow-role']) {
+    const role =
+      config._portalRole ||
+      (config._portal === 'intern_portal' ? getActivePortalRole() : getActiveMainRole());
     if (role) {
       config.headers['X-HireFlow-Role'] = role;
       config._portalRole = role;
@@ -113,7 +121,9 @@ api.interceptors.response.use(
       state.isRefreshing = true;
 
       try {
-        const portalRole = originalRequest._portalRole || (portal === 'intern_portal' ? getActivePortalRole() : null);
+        const portalRole =
+          originalRequest._portalRole ||
+          (portal === 'intern_portal' ? getActivePortalRole() : getActiveMainRole());
         await api.post(
           '/auth/refresh',
           portalRole ? { portal, portalRole } : { portal },

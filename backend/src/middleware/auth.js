@@ -16,6 +16,18 @@ export const PORTAL_COOKIES = {
 };
 
 export const ROLE_COOKIES = {
+  admin: {
+    access: 'adminAccessToken',
+    refresh: 'adminRefreshToken',
+  },
+  recruiter: {
+    access: 'recruiterAccessToken',
+    refresh: 'recruiterRefreshToken',
+  },
+  interviewer: {
+    access: 'interviewerAccessToken',
+    refresh: 'interviewerRefreshToken',
+  },
   guide: {
     access: 'guideAccessToken',
     refresh: 'guideRefreshToken',
@@ -30,9 +42,15 @@ export const ROLE_COOKIES = {
   },
 };
 
+const MAIN_ROLE_SET = new Set(['admin', 'recruiter', 'interviewer']);
+const INTERN_ROLE_SET = new Set(['guide', 'mentor', 'intern']);
+
 export const getCookieNames = (portal = 'main', portalRole = null) => {
   const normalized = normalizePortal(portal);
-  if (normalized === 'intern_portal' && portalRole && ROLE_COOKIES[portalRole]) {
+  if (normalized === 'intern_portal' && portalRole && INTERN_ROLE_SET.has(portalRole)) {
+    return ROLE_COOKIES[portalRole];
+  }
+  if (normalized === 'main' && portalRole && MAIN_ROLE_SET.has(portalRole)) {
     return ROLE_COOKIES[portalRole];
   }
   return PORTAL_COOKIES[normalized];
@@ -42,10 +60,11 @@ export const resolveRequestPortalRole = (req) => {
   const raw =
     req.headers?.['x-hireflow-role'] ||
     req.body?.portalRole ||
+    req.body?.mainRole ||
     req.query?.portalRole ||
     '';
   const role = String(raw).trim().toLowerCase();
-  if (role === 'guide' || role === 'mentor' || role === 'intern') {
+  if (ROLE_COOKIES[role]) {
     return role;
   }
   return null;

@@ -153,6 +153,7 @@ export const VerifyOtpPage = () => {
         challengeToken: challenge.challengeToken,
         otp: otpValue,
         portal: challenge.portal || 'main',
+        portalRole: challenge.selectedRole || undefined,
       });
       if (challenge?.selectedRole) {
         sessionStorage.setItem('hf_main_selected_role', challenge.selectedRole);

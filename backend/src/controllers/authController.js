@@ -307,12 +307,19 @@ export const verifyLoginOtp = asyncHandler(async (req, res) => {
     throw new AppError('This account does not have access to the Intern Management Portal.', 403);
   }
 
+  const requestedRole = resolveRequestPortalRole(req);
   const cookieRole =
     sessionPortal === 'intern_portal'
-      ? resolveRequestPortalRole(req) ||
-      userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
-      user.role
+      ? requestedRole && ['guide', 'mentor', 'intern'].includes(requestedRole)
+        ? requestedRole
+        : userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) || user.role
+      : requestedRole && ['admin', 'recruiter', 'interviewer'].includes(requestedRole)
+      ? requestedRole
       : null;
+
+  if (sessionPortal === 'main' && cookieRole && !userRoles.includes(cookieRole)) {
+    throw new AppError(`This account does not have ${cookieRole} access.`, 403);
+  }
 
   user.lastLoginAt = new Date();
   await user.save();
@@ -366,7 +373,15 @@ export const resendLoginOtp = asyncHandler(async (req, res) => {
 
 export const refresh = asyncHandler(async (req, res) => {
   const requestedPortal = normalizePortal(resolveRequestPortal(req));
-  const requestedRole = requestedPortal === 'intern_portal' ? resolveRequestPortalRole(req) : null;
+  const rawRole = resolveRequestPortalRole(req);
+  const requestedRole =
+    requestedPortal === 'intern_portal'
+      ? rawRole && ['guide', 'mentor', 'intern'].includes(rawRole)
+        ? rawRole
+        : null
+      : rawRole && ['admin', 'recruiter', 'interviewer'].includes(rawRole)
+      ? rawRole
+      : null;
   const names = getCookieNames(requestedPortal, requestedRole);
   const refreshToken = req.cookies?.[names.refresh];
   if (!refreshToken) {
@@ -397,11 +412,11 @@ export const refresh = asyncHandler(async (req, res) => {
   const cookieRole =
     requestedPortal === 'intern_portal'
       ? requestedRole ||
-      userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
-      user.role
-      : null;
+        userRoles.find((r) => ['guide', 'mentor', 'intern'].includes(r)) ||
+        user.role
+      : requestedRole;
 
-  if (requestedPortal === 'intern_portal' && requestedRole && !userRoles.includes(requestedRole)) {
+  if (requestedRole && !userRoles.includes(requestedRole)) {
     clearAuthCookies(res, requestedPortal, requestedRole);
     throw new AppError(`You do not have ${requestedRole} portal access`, 403);
   }
@@ -417,7 +432,15 @@ export const refresh = asyncHandler(async (req, res) => {
 
 export const logout = asyncHandler(async (req, res) => {
   const requestedPortal = normalizePortal(resolveRequestPortal(req));
-  const requestedRole = requestedPortal === 'intern_portal' ? resolveRequestPortalRole(req) : null;
+  const rawRole = resolveRequestPortalRole(req);
+  const requestedRole =
+    requestedPortal === 'intern_portal'
+      ? rawRole && ['guide', 'mentor', 'intern'].includes(rawRole)
+        ? rawRole
+        : null
+      : rawRole && ['admin', 'recruiter', 'interviewer'].includes(rawRole)
+      ? rawRole
+      : null;
   clearAuthCookies(res, requestedPortal, requestedRole);
   return sendSuccess(res, { message: 'Logged out successfully' });
 });

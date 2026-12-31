@@ -33,7 +33,6 @@ import { ConfirmationDialog } from '../../components/common/ConfirmationDialog';
 import { Select } from '../../components/common/Select';
 
 const ROLE_OPTIONS = [
-  { value: 'admin', label: 'Admin (HR)' },
   { value: 'recruiter', label: 'Recruiter' },
   { value: 'interviewer', label: 'Interviewer' },
   { value: 'guide', label: 'Guide (Internship Lead)' },
@@ -116,19 +115,29 @@ export const UsersPage = () => {
         }
         return { isEdit: true, res: (await api.patch(`/users/${editingUser._id}`, payload)).data };
       }
-      const pwdError = validatePassword(values.password || '');
-      if (pwdError) {
-        throw new Error(pwdError);
+      const trimmedPassword = (values.password || '').trim();
+      if (trimmedPassword) {
+        const pwdError = validatePassword(trimmedPassword);
+        if (pwdError) {
+          throw new Error(pwdError);
+        }
       }
-      const res = (await api.post('/users', values)).data;
+      const res = (
+        await api.post('/users', {
+          ...values,
+          password: trimmedPassword,
+        })
+      ).data;
       return {
         isEdit: false,
         res,
-        createdPassword: values.password,
+        createdPassword: res?.meta?.temporaryPassword || trimmedPassword,
       };
     },
     onSuccess: (result) => {
-      toast.success(result.isEdit ? 'User updated' : 'User created');
+      toast.success(
+        result.res?.message || (result.isEdit ? 'User updated' : 'User created and credentials emailed.')
+      );
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['internships'] });
       queryClient.invalidateQueries({ queryKey: ['internship-detail'] });
@@ -282,10 +291,13 @@ export const UsersPage = () => {
 
   const onUserFormSubmit = (values) => {
     if (!editingUser) {
-      const pwdError = validatePassword(values.password || '');
-      if (pwdError) {
-        setError('password', { message: pwdError });
-        return;
+      const trimmedPassword = (values.password || '').trim();
+      if (trimmedPassword) {
+        const pwdError = validatePassword(trimmedPassword);
+        if (pwdError) {
+          setError('password', { message: pwdError });
+          return;
+        }
       }
     }
     saveMutation.mutate(values);

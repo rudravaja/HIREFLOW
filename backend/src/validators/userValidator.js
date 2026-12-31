@@ -1,19 +1,20 @@
 import { z } from 'zod';
-import { passwordSchema, isValidPassword, PASSWORD_RULE_MESSAGE } from './passwordPolicy.js';
+import { passwordSchema, optionalPasswordSchema, isValidPassword, PASSWORD_RULE_MESSAGE } from './passwordPolicy.js';
 
 export const ALL_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor', 'intern'];
 export const STAFF_ROLES = ['admin', 'recruiter', 'interviewer', 'guide', 'mentor'];
+export const ASSIGNABLE_STAFF_ROLES = ['recruiter', 'interviewer', 'guide', 'mentor'];
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, 'Name is required').max(100),
   email: z.string().trim().email('Valid email is required').transform((v) => v.toLowerCase()),
-  password: passwordSchema,
-  role: z.enum(STAFF_ROLES, {
+  password: optionalPasswordSchema,
+  role: z.enum(ASSIGNABLE_STAFF_ROLES, {
     errorMap: () => ({
-      message: 'Intern accounts cannot be created from User Management. Please use Internships.',
+      message: 'Only Recruiter, Interviewer, Guide, or Mentor roles can be assigned from User Management.',
     }),
   }),
-  roles: z.array(z.enum(STAFF_ROLES)).min(1).optional(),
+  roles: z.array(z.enum(ASSIGNABLE_STAFF_ROLES)).min(1).optional(),
   departmentId: z.string().optional().nullable(),
   designation: z.string().trim().max(100).optional().default(''),
 });

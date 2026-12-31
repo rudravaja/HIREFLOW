@@ -14,7 +14,7 @@
 
 ## Intern Management Portal (/intern-management)
 
- Mentor + Guide  
+ Mentor + guid 
   # rudravaja776+mentor@gmail.com
   # %LGVG83rTKtN
 

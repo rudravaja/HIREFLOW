@@ -1,6 +1,6 @@
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import {
   Briefcase,
   GraduationCap,
@@ -22,6 +22,30 @@ const TYPE_TABS = [
   { id: 'job', label: 'Full-Time & Jobs' },
   { id: 'internship', label: 'Internships' },
 ];
+
+const CACHE_KEYS = {
+  departments: 'hf_careers_departments_v1',
+  jobs: 'hf_careers_jobs_v1',
+};
+
+const readCachedArray = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const writeCachedArray = (key, data) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+};
 
 export const CareersPage = () => {
   const { theme, toggleTheme } = useTheme();
@@ -46,24 +70,66 @@ export const CareersPage = () => {
 
   const { data: departments = [] } = useQuery({
     queryKey: ['public-departments'],
-    queryFn: async () => (await api.get('/public/departments')).data.data,
-  });
-
-  const { data: jobs = [], isLoading } = useQuery({
-    queryKey: ['public-jobs', { type, departmentId, search }],
+    initialData: () => readCachedArray(CACHE_KEYS.departments),
+    initialDataUpdatedAt: 0,
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (type !== 'all') params.set('type', type);
-      if (departmentId) params.set('departmentId', departmentId);
-      if (search.trim()) params.set('search', search.trim());
-      return (await api.get(`/public/jobs?${params.toString()}`)).data.data;
+      const data = (await api.get('/public/departments')).data.data;
+      writeCachedArray(CACHE_KEYS.departments, data);
+      return data;
     },
   });
+
+  const {
+    data: allJobs = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['public-jobs'],
+    initialData: () => readCachedArray(CACHE_KEYS.jobs),
+    initialDataUpdatedAt: 0,
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+    queryFn: async () => {
+      const data = (await api.get('/public/jobs')).data.data;
+      writeCachedArray(CACHE_KEYS.jobs, data);
+      return data;
+    },
+  });
+
+  const jobs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allJobs.filter((job) => {
+      if (departmentId && String(job.departmentId?._id) !== String(departmentId)) {
+        return false;
+      }
+      if (type === 'internship' && job.employmentType !== 'Internship') {
+        return false;
+      }
+      if (type === 'job' && job.employmentType === 'Internship') {
+        return false;
+      }
+      if (q) {
+        const title = String(job.title || '').toLowerCase();
+        const location = String(job.location || '').toLowerCase();
+        const description = String(job.description || '').toLowerCase();
+        const skills = Array.isArray(job.requiredSkills)
+          ? job.requiredSkills.join(' ').toLowerCase()
+          : '';
+        if (!title.includes(q) && !location.includes(q) && !description.includes(q) && !skills.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [allJobs, type, departmentId, search]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#09090B] dark:text-[#F1F5F9]">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-[#27272A] dark:bg-[#0E0E11]/90">
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/95 dark:border-[#27272A] dark:bg-[#0E0E11]/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/careers" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-xs font-bold text-white shadow-sm">
@@ -157,7 +223,7 @@ export const CareersPage = () => {
         </div>
 
         {/* Listings */}
-        {isLoading ? (
+        {isLoading && allJobs.length === 0 ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div
@@ -165,6 +231,23 @@ export const CareersPage = () => {
                 className="h-56 animate-pulse rounded-xl border border-slate-200 bg-white p-5 dark:border-[#27272A] dark:bg-[#121215]"
               />
             ))}
+          </div>
+        ) : isError && allJobs.length === 0 ? (
+          <div className="rounded-xl border border-rose-200/80 bg-white px-6 py-14 text-center dark:border-rose-500/30 dark:bg-[#121215]">
+            <Briefcase className="mx-auto h-10 w-10 text-rose-400 dark:text-rose-400/80" />
+            <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-[#F1F5F9]">
+              Unable to load open opportunities
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-[#A1A1AA]">
+              Please check that the server is running and try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-4 inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#09090B]"
+            >
+              Retry
+            </button>
           </div>
         ) : jobs.length === 0 ? (
           <div className="rounded-xl border border-slate-200/80 bg-white px-6 py-14 text-center dark:border-[#27272A] dark:bg-[#121215]">
@@ -177,25 +260,17 @@ export const CareersPage = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            key={`${type}-${departmentId}`}
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          >
             {jobs.map((job, idx) => {
               const isIntern = job.employmentType === 'Internship';
               return (
-                <motion.div
+                <div
                   key={job._id}
-                  initial={{ opacity: 0, y: 24, scale: 0.95, filter: 'blur(6px)' }}
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-                  whileHover={{
-                    y: -5,
-                    transition: { type: 'spring', stiffness: 320, damping: 24 },
-                  }}
-                  transition={{
-                    duration: 0.52,
-                    delay: Math.min(idx * 0.07, 0.42),
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  style={{ willChange: 'transform, opacity, filter' }}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-[border-color,box-shadow] duration-300 hover:border-indigo-300 hover:shadow-xl dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-[#818CF8]/50 dark:hover:shadow-black/50"
+                  style={{ animationDelay: `${Math.min(idx * 28, 168)}ms` }}
+                  className="hf-career-card group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-indigo-300 dark:border-[#27272A] dark:bg-[#121215] dark:hover:border-[#818CF8]/50"
                 >
                   <div>
                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -266,7 +341,7 @@ export const CareersPage = () => {
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-1" />
                     </Link>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>

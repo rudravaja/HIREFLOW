@@ -37,6 +37,8 @@ export const ThemeProvider = ({ children }) => {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedTheme === 'dark');
+    root.style.colorScheme = resolvedTheme;
+    root.style.backgroundColor = '';
     localStorage.setItem('hireflow_theme', themeMode);
   }, [resolvedTheme, themeMode]);
 
@@ -129,6 +131,8 @@ export const ThemeProvider = ({ children }) => {
 
     const transition = document.startViewTransition(() => {
       root.classList.toggle('dark', nextResolved === 'dark');
+      root.style.colorScheme = nextResolved;
+      root.style.backgroundColor = '';
       flushSync(() => {
         setThemeModeState(nextMode);
       });

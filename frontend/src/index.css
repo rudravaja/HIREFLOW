@@ -430,3 +430,37 @@ html.theme-typo-pop [data-typo='label'] {
     transform: none !important;
   }
 }
+
+/* Smooth GPU-composited Careers Portal card entrance & hover (zero layout thrash) */
+@keyframes hf-career-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.hf-career-card {
+  animation: hf-career-card-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.hf-career-card:hover {
+  transform: translate3d(0, -4px, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-career-card {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hf-career-card:hover {
+    transform: none !important;
+  }
+}

@@ -17,44 +17,114 @@ import { isCloudinaryConfigured } from '../config/cloudinary.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { createNotification } from '../services/notificationService.js';
 
-export const listPublicDepartments = asyncHandler(async (req, res) => {
-  const departments = await Department.find({ isActive: true })
-    .select('name code description')
-    .sort({ name: 1 })
-    .lean();
+const PUBLIC_CACHE_TTL_MS = 60_000;
+let publicCatalogCache = {
+  departments: null,
+  jobs: null,
+  expiresAt: 0,
+  inflight: null,
+};
 
+export const invalidatePublicCatalogCache = () => {
+  publicCatalogCache = {
+    departments: null,
+    jobs: null,
+    expiresAt: 0,
+    inflight: null,
+  };
+};
+
+const loadPublicCatalog = async () => {
+  const now = Date.now();
+  if (
+    publicCatalogCache.departments &&
+    publicCatalogCache.jobs &&
+    now < publicCatalogCache.expiresAt
+  ) {
+    return publicCatalogCache;
+  }
+
+  if (publicCatalogCache.inflight) {
+    return publicCatalogCache.inflight;
+  }
+
+  const inflight = Promise.all([
+    Department.find({ isActive: true })
+      .select('name code description')
+      .sort({ name: 1 })
+      .lean(),
+    Job.find({ status: 'open' })
+      .select('-createdBy')
+      .sort({ createdAt: -1 })
+      .lean(),
+  ])
+    .then(([departments, rawJobs]) => {
+      const deptMap = new Map(
+        departments.map((d) => [String(d._id), { _id: d._id, name: d.name, code: d.code }])
+      );
+      const jobs = [];
+      for (const job of rawJobs) {
+        const dept = deptMap.get(String(job.departmentId));
+        if (!dept) continue;
+        jobs.push({ ...job, departmentId: dept });
+      }
+      publicCatalogCache = {
+        departments,
+        jobs,
+        expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS,
+        inflight: null,
+      };
+      return publicCatalogCache;
+    })
+    .catch((err) => {
+      publicCatalogCache.inflight = null;
+      throw err;
+    });
+
+  publicCatalogCache.inflight = inflight;
+  return inflight;
+};
+
+export const listPublicDepartments = asyncHandler(async (req, res) => {
+  const { departments } = await loadPublicCatalog();
+  res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
   return sendSuccess(res, { data: departments });
 });
 
 export const listPublicJobs = asyncHandler(async (req, res) => {
   const { type = 'all', departmentId, search } = req.query;
+  const { jobs } = await loadPublicCatalog();
 
-  const filter = { status: 'open' };
-  if (departmentId && mongoose.Types.ObjectId.isValid(departmentId)) {
-    filter.departmentId = departmentId;
-  }
-  if (type === 'internship') {
-    filter.employmentType = 'Internship';
-  } else if (type === 'job') {
-    filter.employmentType = { $ne: 'Internship' };
-  }
-  if (search) {
-    filter.$or = [
-      { title: { $regex: search, $options: 'i' } },
-      { location: { $regex: search, $options: 'i' } },
-      { description: { $regex: search, $options: 'i' } },
-    ];
-  }
+  const normalizedSearch = typeof search === 'string' ? search.trim().toLowerCase() : '';
+  const hasDeptFilter = Boolean(departmentId && mongoose.Types.ObjectId.isValid(departmentId));
 
-  const jobs = await Job.find(filter)
-    .populate('departmentId', 'name code isActive')
-    .select('-createdBy')
-    .sort({ createdAt: -1 })
-    .lean();
+  const filtered = jobs.filter((job) => {
+    if (hasDeptFilter && String(job.departmentId?._id) !== String(departmentId)) {
+      return false;
+    }
+    if (type === 'internship' && job.employmentType !== 'Internship') {
+      return false;
+    }
+    if (type === 'job' && job.employmentType === 'Internship') {
+      return false;
+    }
+    if (normalizedSearch) {
+      const title = String(job.title || '').toLowerCase();
+      const location = String(job.location || '').toLowerCase();
+      const description = String(job.description || '').toLowerCase();
+      if (
+        !title.includes(normalizedSearch) &&
+        !location.includes(normalizedSearch) &&
+        !description.includes(normalizedSearch)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  });
 
-  const activeJobs = jobs.filter((j) => j.departmentId && j.departmentId.isActive !== false);
-
-  return sendSuccess(res, { data: activeJobs });
+  res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  return sendSuccess(res, { data: filtered });
 });
 
 export const getPublicJob = asyncHandler(async (req, res) => {
@@ -63,15 +133,14 @@ export const getPublicJob = asyncHandler(async (req, res) => {
     throw new AppError('Opportunity not found', 404);
   }
 
-  const job = await Job.findOne({ _id: id, status: 'open' })
-    .populate('departmentId', 'name code isActive')
-    .select('-createdBy')
-    .lean();
+  const { jobs } = await loadPublicCatalog();
+  const job = jobs.find((j) => String(j._id) === String(id));
 
-  if (!job || !job.departmentId || job.departmentId.isActive === false) {
+  if (!job) {
     throw new AppError('This opportunity is no longer accepting applications', 404);
   }
 
+  res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
   return sendSuccess(res, { data: job });
 });
 

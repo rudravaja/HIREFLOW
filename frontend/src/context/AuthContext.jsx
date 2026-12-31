@@ -1,8 +1,13 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, getActivePortal, getActivePortalRole, getActiveMainRole } from '../services/api';
 
 const AuthContext = createContext(null);
+
+const isPrivateQuery = (query) => {
+  const key = query?.queryKey?.[0];
+  return !(typeof key === 'string' && key.startsWith('public-'));
+};
 
 export const AuthProvider = ({ children }) => {
   const queryClient = useQueryClient();
@@ -11,6 +16,14 @@ export const AuthProvider = ({ children }) => {
     main: null,
     intern_portal: null,
   });
+  const sessionsRef = useRef(sessions);
+  useEffect(() => {
+    sessionsRef.current = sessions;
+  }, [sessions]);
+
+  const clearPrivateQueries = useCallback(() => {
+    queryClient.removeQueries({ predicate: isPrivateQuery });
+  }, [queryClient]);
   const [loadingByPortal, setLoadingByPortal] = useState({
     main: true,
     intern_portal: true,
@@ -83,13 +96,16 @@ export const AuthProvider = ({ children }) => {
       if (expiredPortal === 'main') {
         sessionStorage.removeItem('hf_main_selected_role');
       }
+      const hadSession = Boolean(sessionsRef.current?.[expiredPortal]);
       setSessions((prev) => ({ ...prev, [expiredPortal]: null }));
       setAuthErrors((prev) => ({ ...prev, [expiredPortal]: null }));
-      queryClient.clear();
+      if (hadSession) {
+        clearPrivateQueries();
+      }
     };
     window.addEventListener('hf:auth-expired', onAuthExpired);
     return () => window.removeEventListener('hf:auth-expired', onAuthExpired);
-  }, [queryClient]);
+  }, [clearPrivateQueries]);
 
   const login = async (credentials) => {
     const portal = credentials?.portalRole || credentials?.portal === 'intern_portal' ? 'intern_portal' : 'main';
@@ -109,7 +125,7 @@ export const AuthProvider = ({ children }) => {
     }
     if (data?.data?.user) {
       const sessionPortal = data.data.user.portal === 'intern_portal' ? 'intern_portal' : 'main';
-      queryClient.clear();
+      clearPrivateQueries();
       setSessions((prev) => ({ ...prev, [sessionPortal]: data.data.user }));
       setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
     }
@@ -136,7 +152,7 @@ export const AuthProvider = ({ children }) => {
     );
     const verifiedUser = data.data.user;
     const sessionPortal = verifiedUser?.portal === 'intern_portal' ? 'intern_portal' : 'main';
-    queryClient.clear();
+    clearPrivateQueries();
     setSessions((prev) => ({ ...prev, [sessionPortal]: verifiedUser }));
     setAuthErrors((prev) => ({ ...prev, [sessionPortal]: null }));
     setLoadingByPortal((prev) => ({ ...prev, [sessionPortal]: false }));
@@ -185,7 +201,7 @@ export const AuthProvider = ({ children }) => {
       if (targetPortal === 'main') {
         sessionStorage.removeItem('hf_main_selected_role');
       }
-      queryClient.clear();
+      clearPrivateQueries();
       setSessions((prev) => ({ ...prev, [targetPortal]: null }));
       setAuthErrors((prev) => ({ ...prev, [targetPortal]: null }));
     }

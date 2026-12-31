@@ -5,6 +5,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { invalidatePublicCatalogCache } from './publicController.js';
 
 const makeSlug = (title) => {
   const base = title
@@ -90,6 +91,7 @@ export const createJob = asyncHandler(async (req, res) => {
     slug: makeSlug(req.body.title),
     createdBy: req.user._id,
   });
+  invalidatePublicCatalogCache();
 
   await recordActivity({
     actor: req.user,
@@ -119,6 +121,7 @@ export const updateJob = asyncHandler(async (req, res) => {
   const updated = await Job.findByIdAndUpdate(req.params.id, req.body, { new: true })
     .populate('departmentId', 'name code')
     .lean();
+  invalidatePublicCatalogCache();
 
   await recordActivity({
     actor: req.user,

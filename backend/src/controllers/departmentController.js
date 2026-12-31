@@ -7,6 +7,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { invalidatePublicCatalogCache } from './publicController.js';
 
 export const listDepartments = asyncHandler(async (req, res) => {
   const { isActive, search } = req.query;
@@ -119,6 +120,7 @@ export const createDepartment = asyncHandler(async (req, res) => {
     description,
     departmentHeadId: departmentHeadId || null,
   });
+  invalidatePublicCatalogCache();
 
   await recordActivity({
     actor: req.user,
@@ -148,6 +150,7 @@ export const updateDepartment = asyncHandler(async (req, res) => {
   const updated = await Department.findByIdAndUpdate(id, updates, { new: true })
     .populate('departmentHeadId', 'name email role')
     .lean();
+  invalidatePublicCatalogCache();
 
   await recordActivity({
     actor: req.user,
@@ -181,6 +184,7 @@ export const deleteOrDeactivateDepartment = asyncHandler(async (req, res) => {
   if (candCount + internCount + empCount + jobCount > 0) {
     department.isActive = false;
     await department.save();
+    invalidatePublicCatalogCache();
 
     await recordActivity({
       actor: req.user,
@@ -197,6 +201,7 @@ export const deleteOrDeactivateDepartment = asyncHandler(async (req, res) => {
   }
 
   await Department.findByIdAndDelete(id);
+  invalidatePublicCatalogCache();
   await recordActivity({
     actor: req.user,
     action: 'DEPARTMENT_DELETED',

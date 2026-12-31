@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>HireFlow — Recruitment, Internship &amp; Workforce Management</title>
+    <style>
+      html,
+      body {
+        background-color: #f8fafc;
+        color: #0f172a;
+        color-scheme: light;
+      }
+      html.dark,
+      html.dark body {
+        background-color: #09090b;
+        color: #f1f5f9;
+        color-scheme: dark;
+      }
+    </style>
     <script>
       (function () {
         try {
@@ -14,8 +28,15 @@
             (mode === 'system' &&
               window.matchMedia &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
           if (isDark) {
-            document.documentElement.classList.add('dark');
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+            root.style.backgroundColor = '#09090b';
+          } else {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+            root.style.backgroundColor = '#f8fafc';
           }
         } catch (e) {}
       })();

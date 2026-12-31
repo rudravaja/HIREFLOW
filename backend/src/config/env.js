@@ -2,13 +2,29 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const isProd = process.env.NODE_ENV === 'production';
+const DEV_ACCESS_FALLBACK = 'hireflow_dev_access_secret_change_in_prod_32chars';
+const DEV_REFRESH_FALLBACK = 'hireflow_dev_refresh_secret_change_in_prod_32chars';
+
+const jwtAccessSecret = process.env.JWT_ACCESS_SECRET || (isProd ? '' : DEV_ACCESS_FALLBACK);
+const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || (isProd ? '' : DEV_REFRESH_FALLBACK);
+
+if (isProd) {
+  if (!jwtAccessSecret || jwtAccessSecret === DEV_ACCESS_FALLBACK || jwtAccessSecret.length < 32) {
+    throw new Error('FATAL: JWT_ACCESS_SECRET must be set to a strong secret (min 32 chars) in production.');
+  }
+  if (!jwtRefreshSecret || jwtRefreshSecret === DEV_REFRESH_FALLBACK || jwtRefreshSecret.length < 32) {
+    throw new Error('FATAL: JWT_REFRESH_SECRET must be set to a strong secret (min 32 chars) in production.');
+  }
+}
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
-  isProd: process.env.NODE_ENV === 'production',
+  isProd,
   mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/hireflow',
-  jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'hireflow_dev_access_secret_change_in_prod_32chars',
-  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'hireflow_dev_refresh_secret_change_in_prod_32chars',
+  jwtAccessSecret,
+  jwtRefreshSecret,
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',

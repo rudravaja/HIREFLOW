@@ -43,7 +43,10 @@ const getLocalYMD = (date = new Date()) => {
 const isTaskOverdue = (task) => {
   if (!task?.dueDate) return false;
   if (['Approved', 'Completed'].includes(task.status)) return false;
-  return new Date(task.dueDate) < new Date();
+  const due = new Date(task.dueDate);
+  if (Number.isNaN(due.getTime())) return false;
+  // Treat a task as overdue only after the end of its due date (not at 00:00 on the due day itself)
+  return getLocalYMD(due) < getLocalYMD(new Date());
 };
 
 const enrichTask = (t) => ({
@@ -555,9 +558,12 @@ export const getInternDashboard = asyncHandler(async (req, res) => {
 
 export const listMentors = asyncHandler(async (req, res) => {
   const [mentors, internships, settings] = await Promise.all([
-    User.find({ role: { $in: ['mentor', 'admin'] }, isActive: true })
+    User.find({
+      $or: [{ role: { $in: ['mentor', 'admin'] } }, { roles: { $in: ['mentor', 'admin'] } }],
+      isActive: true,
+    })
       .populate('departmentId', 'name code')
-      .select('name email role designation avatarUrl departmentId')
+      .select('name email role roles designation avatarUrl departmentId')
       .sort({ name: 1 })
       .lean(),
     Internship.find().select('mentorId status').lean(),
@@ -607,8 +613,9 @@ export const assignMentor = asyncHandler(async (req, res) => {
     return sendSuccess(res, { message: 'Mentor assignment removed', data: internship });
   }
 
-  const mentor = await User.findById(mentorId).select('name email role isActive designation').lean();
-  if (!mentor || !mentor.isActive || !['mentor', 'admin'].includes(mentor.role)) {
+  const mentor = await User.findById(mentorId).select('name email role roles isActive designation').lean();
+  const mentorRoles = getUserRoles(mentor);
+  if (!mentor || !mentor.isActive || !mentorRoles.some((r) => ['mentor', 'admin'].includes(r))) {
     throw new AppError('Selected user is not an active eligible mentor account', 400);
   }
 
@@ -758,14 +765,23 @@ export const createTask = asyncHandler(async (req, res) => {
 
   if (!targets.length) throw new AppError('Select at least one intern to assign this task', 400);
 
-  const attachments = await uploadFilesFromReq(req);
-  const created = [];
-
+  // Pre-validate ALL target internships & permissions before creating any task to prevent partial bulk assignments
+  const validInternships = [];
   for (const internshipId of targets) {
+    if (!mongoose.Types.ObjectId.isValid(internshipId)) {
+      throw new AppError(`Invalid internship ID: ${internshipId}`, 400);
+    }
     const internship = await Internship.findById(internshipId)
       .populate('candidateId', 'fullName email')
       .lean();
     assertInternshipAccess(req.user, internship, req);
+    validInternships.push(internship);
+  }
+
+  const attachments = await uploadFilesFromReq(req);
+  const created = [];
+
+  for (const internship of validInternships) {
 
     const taskCode = await getNextCode('TSK', 'intern_task_code');
     const task = await InternTask.create({
@@ -954,6 +970,10 @@ export const addTaskComment = asyncHandler(async (req, res) => {
   if (!task) throw new AppError('Task not found', 404);
   assertInternshipAccess(req.user, task.internshipId, req);
 
+  if (['Approved', 'Completed'].includes(task.status)) {
+    throw new AppError('Approved or completed tasks cannot be resubmitted.', 400);
+  }
+
   task.comments.push({
     authorId: req.user._id,
     authorName: req.user.name,
@@ -1072,6 +1092,10 @@ export const submitTaskWork = asyncHandler(async (req, res) => {
   if (!task) throw new AppError('Task not found', 404);
   assertInternshipAccess(req.user, task.internshipId, req);
 
+  if (['Approved', 'Completed'].includes(task.status)) {
+    throw new AppError('Approved or completed tasks cannot be resubmitted.', 400);
+  }
+
   const lastSub = await TaskSubmission.findOne({ taskId: task._id }).sort({ version: -1 }).lean();
   const nextVersion = (lastSub?.version || 0) + 1;
   const attachments = await uploadFilesFromReq(req);
@@ -1145,9 +1169,12 @@ export const reviewTaskSubmission = asyncHandler(async (req, res) => {
 
   if (decision === 'Approved') {
     task.status = markCompleted ? 'Completed' : 'Approved';
-    task.completedAt = new Date();
+    if (markCompleted) {
+      task.completedAt = task.completedAt || new Date();
+    }
   } else {
     task.status = 'Revision Requested';
+    task.completedAt = null;
   }
   task.history.push({
     action: decision === 'Approved' ? 'SUBMISSION_APPROVED' : 'REVISION_REQUESTED',
@@ -1215,7 +1242,13 @@ export const listDailyLogs = asyncHandler(async (req, res) => {
     filter.internshipId = req.query.internshipId;
   }
 
-  if (req.query.status) filter.status = req.query.status;
+  if (req.query.status) {
+    if (role === 'mentor' && req.query.status === 'Draft') {
+      // Mentors can never read interns' private Draft work logs via query string override
+      return sendSuccess(res, { data: [] });
+    }
+    filter.status = req.query.status;
+  }
   if (req.query.dateFrom || req.query.dateTo) {
     filter.reportDate = {};
     if (req.query.dateFrom) filter.reportDate.$gte = req.query.dateFrom;
@@ -1282,7 +1315,7 @@ export const createDailyLog = asyncHandler(async (req, res) => {
         introText: `${req.user.name} submitted their daily work log for ${log.reportDate}.`,
         itemLabel: 'Summary',
         itemValue: log.workSummary.slice(0, 180),
-        dashboardUrl: `${getClientBaseUrl()}/daily-logs`,
+        dashboardUrl: `${getClientBaseUrl()}/intern-management/mentor/reports`,
       });
       sendEmail({ to: internship.mentorId.email, ...emailPayload, eventType: 'DAILY_LOG_SUBMITTED' }).catch(() => {});
     }
@@ -1303,9 +1336,28 @@ export const updateDailyLog = asyncHandler(async (req, res) => {
   }
 
   const attachments = await uploadFilesFromReq(req);
-  Object.assign(log, req.body);
+  // Strict allowlist prevents mass-assignment of protected ownership/review fields (mentorId, internId, reviewedBy, etc.)
+  const allowedFields = [
+    'reportDate',
+    'workSummary',
+    'importantTopics',
+    'technologiesUsed',
+    'tasksWorkedOn',
+    'learningNotes',
+    'challenges',
+    'nextDayPlan',
+    'timeSpentHours',
+  ];
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      log[field] = req.body[field];
+    }
+  }
+  if (req.body.status === 'Draft' || req.body.status === 'Submitted') {
+    log.status = req.body.status;
+  }
   if (attachments.length) log.attachments.push(...attachments);
-  if (req.body.status === 'Submitted' && !log.submittedAt) log.submittedAt = new Date();
+  if (log.status === 'Submitted' && !log.submittedAt) log.submittedAt = new Date();
   await log.save();
 
   return sendSuccess(res, { message: 'Daily work log updated', data: log });
@@ -1510,7 +1562,24 @@ export const serveAttachmentProxy = asyncHandler(async (req, res) => {
     throw new AppError('Attachment identifier is required', 400);
   }
 
-  const buffer = await fetchCloudinaryResumeBuffer(String(publicId), String(url));
+  // SSRF protection: only allow trusted Cloudinary hosts or our own local attachment endpoint
+  const rawUrl = String(url || '').trim();
+  if (rawUrl) {
+    let parsed;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      throw new AppError('Invalid attachment URL', 400);
+    }
+    const isHttps = parsed.protocol === 'https:';
+    const host = parsed.hostname.toLowerCase();
+    const isTrustedHost = host === 'res.cloudinary.com' || host.endsWith('.cloudinary.com');
+    if (!isHttps || !isTrustedHost) {
+      throw new AppError('Untrusted attachment URL host is blocked for security reasons.', 403);
+    }
+  }
+
+  const buffer = await fetchCloudinaryResumeBuffer(String(publicId), rawUrl);
   if (!buffer) {
     throw new AppError('Unable to retrieve attachment file', 404);
   }

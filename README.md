@@ -12,7 +12,7 @@
    # rudravaja776+interviewer@gmail.com
    # p%qH9F7sm@A#
 
-## Intern Management Portal (/intern-management)
+Intern Management Portal (/intern-management)
 
  Mentor + guid 
   # rudravaja776+mentor@gmail.com

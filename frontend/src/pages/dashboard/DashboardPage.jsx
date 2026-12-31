@@ -68,10 +68,16 @@ export const DashboardPage = () => {
   const chart = useChartTheme();
   const pieColors = [chart.colors.success, chart.colors.info, chart.colors.primary, chart.colors.danger];
 
+  const selectedMainRole =
+    typeof window !== 'undefined' ? sessionStorage.getItem('hf_main_selected_role') || '' : '';
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['dashboard', user?._id, user?.role],
+    queryKey: ['dashboard', user?._id, user?.role, selectedMainRole],
     queryFn: async () => {
-      const res = await api.get('/dashboard');
+      const params =
+        selectedMainRole && ['admin', 'recruiter', 'interviewer'].includes(selectedMainRole)
+          ? `?viewRole=${encodeURIComponent(selectedMainRole)}`
+          : '';
+      const res = await api.get(`/dashboard${params}`);
       return res.data.data;
     },
     enabled: Boolean(user?._id),
@@ -95,8 +101,9 @@ export const DashboardPage = () => {
     );
   }
 
-  if (data.role === 'interviewer') {
-    const k = data.kpis;
+  if (data.role === 'interviewer' && !data.kpis?.totalCandidates) {
+    const k = data.kpis || {};
+    const toMetric = (v) => (v && typeof v === 'object' ? v.value ?? 0 : v ?? 0);
     return (
       <div className="space-y-6">
         <PageHeader
@@ -107,28 +114,28 @@ export const DashboardPage = () => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <DashboardCard
             title="Assigned Candidates"
-            value={k.assignedCandidates}
+            value={toMetric(k.assignedCandidates)}
             icon={Users}
             accentColor="indigo"
             onClick={() => navigate('/candidates')}
           />
           <DashboardCard
             title="Upcoming Interviews"
-            value={k.upcomingInterviews}
+            value={toMetric(k.upcomingInterviews)}
             icon={CalendarClock}
             accentColor="sky"
             onClick={() => navigate('/interviews')}
           />
           <DashboardCard
             title="Completed Interviews"
-            value={k.completedInterviews}
+            value={toMetric(k.completedInterviews)}
             icon={Award}
             accentColor="emerald"
             onClick={() => navigate('/interviews')}
           />
           <DashboardCard
             title="Pending Feedback"
-            value={k.pendingFeedback}
+            value={toMetric(k.pendingFeedback)}
             icon={ClipboardList}
             accentColor="amber"
             onClick={() => navigate('/interviews')}
@@ -182,7 +189,15 @@ export const DashboardPage = () => {
     );
   }
 
-  const kpis = data.kpis;
+  const kpis = data.kpis || {};
+  if (!kpis.totalCandidates) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Executive Dashboard" subtitle="Loading live workspace metrics..." />
+        <LoadingSkeleton rows={6} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -220,8 +235,8 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DashboardCard
           title="Total Applications"
-          value={kpis.totalCandidates.value}
-          trend={kpis.totalCandidates.trend}
+          value={kpis.totalCandidates?.value ?? 0}
+          trend={kpis.totalCandidates?.trend}
           icon={Users}
           accentColor="indigo"
           onClick={() => navigate('/candidates')}
@@ -249,42 +264,42 @@ export const DashboardPage = () => {
         />
         <DashboardCard
           title="Active Job Openings"
-          value={kpis.activeJobOpenings.value}
+          value={kpis.activeJobOpenings?.value ?? 0}
           icon={Briefcase}
           accentColor="sky"
           onClick={() => navigate('/jobs?status=open')}
         />
         <DashboardCard
           title="Upcoming Interviews"
-          value={kpis.upcomingInterviews.value}
+          value={kpis.upcomingInterviews?.value ?? 0}
           icon={CalendarClock}
           accentColor="violet"
           onClick={() => navigate('/interviews?tab=upcoming')}
         />
         <DashboardCard
           title="Active Interns"
-          value={kpis.activeInterns.value}
+          value={kpis.activeInterns?.value ?? 0}
           icon={GraduationCap}
           accentColor="emerald"
           onClick={() => navigate('/internships?status=Active')}
         />
         <DashboardCard
           title="Completed Internships"
-          value={kpis.completedInternships.value}
+          value={kpis.completedInternships?.value ?? 0}
           icon={Award}
           accentColor="indigo"
           onClick={() => navigate('/internships?status=Completed')}
         />
         <DashboardCard
           title="Total Employees"
-          value={kpis.totalEmployees.value}
+          value={kpis.totalEmployees?.value ?? 0}
           icon={UserCheck}
           accentColor="emerald"
           onClick={() => navigate('/employees')}
         />
         <DashboardCard
           title="Pending Onboarding"
-          value={kpis.pendingOnboarding.value}
+          value={kpis.pendingOnboarding?.value ?? 0}
           icon={ClipboardList}
           accentColor="amber"
           onClick={() => navigate('/employees?status=Onboarding')}
@@ -394,7 +409,7 @@ export const DashboardPage = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={data.internshipOverview}
+                  data={data.internshipOverview || []}
                   dataKey="count"
                   nameKey="status"
                   cx="50%"
@@ -405,7 +420,7 @@ export const DashboardPage = () => {
                   stroke="#FFFFFF"
                   strokeWidth={1.5}
                 >
-                  {data.internshipOverview.map((entry, index) => (
+                  {(data.internshipOverview || []).map((entry, index) => (
                     <Cell key={entry.status} fill={pieColors[index % pieColors.length]} />
                   ))}
                 </Pie>

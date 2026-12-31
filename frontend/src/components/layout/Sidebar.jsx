@@ -72,10 +72,15 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
       : user?.role
       ? [user.role]
       : [];
+  const storedMainRole =
+    typeof window !== 'undefined' ? sessionStorage.getItem('hf_main_selected_role') || '' : '';
+  const activeMainRole =
+    storedMainRole && userRoles.includes(storedMainRole) ? storedMainRole : null;
+  const effectiveRoles = activeMainRole ? [activeMainRole] : userRoles;
   const visibleSections = NAV_SECTIONS.map((section) => ({
     ...section,
     items: section.items
-      .filter((item) => item.roles.some((r) => userRoles.includes(r)))
+      .filter((item) => item.roles.some((r) => effectiveRoles.includes(r)))
       .map((item) => ({
         ...item,
         label:

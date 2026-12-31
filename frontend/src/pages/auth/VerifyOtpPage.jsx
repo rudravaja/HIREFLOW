@@ -42,6 +42,7 @@ export const VerifyOtpPage = () => {
   const [cooldown, setCooldown] = useState(() => challenge?.resendCooldownSeconds || 45);
 
   const inputRefs = useRef([]);
+  const verifiedRef = useRef(false);
 
   useEffect(() => {
     inputRefs.current[0]?.focus();
@@ -55,7 +56,14 @@ export const VerifyOtpPage = () => {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  if (!mainLoading && mainUser && ['admin', 'recruiter', 'interviewer'].includes(mainUser.role) && (!challenge?.portal || challenge.portal === 'main')) {
+  const mainRoles = Array.isArray(mainUser?.roles) && mainUser.roles.length > 0 ? mainUser.roles : [mainUser?.role];
+  if (
+    !verifiedRef.current &&
+    !mainLoading &&
+    mainUser &&
+    mainRoles.some((r) => ['admin', 'recruiter', 'interviewer'].includes(r)) &&
+    (!challenge?.portal || challenge.portal === 'main')
+  ) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
@@ -140,15 +148,21 @@ export const VerifyOtpPage = () => {
     setSubmitting(true);
     setErrorMsg('');
     try {
+      verifiedRef.current = true;
       const verifiedUser = await verifyLoginOtp({
         challengeToken: challenge.challengeToken,
         otp: otpValue,
         portal: challenge.portal || 'main',
       });
+      if (challenge?.selectedRole) {
+        sessionStorage.setItem('hf_main_selected_role', challenge.selectedRole);
+      }
       sessionStorage.removeItem('hf_login_otp');
       toast.success(`Welcome back, ${verifiedUser.name}`);
-      navigate(getDashboardForUser(verifiedUser), { replace: true });
+      const target = getDashboardForUser(verifiedUser);
+      navigate(target, { replace: true });
     } catch (err) {
+      verifiedRef.current = false;
       const msg = getErrorMessage(err, 'Invalid or expired verification code');
       setErrorMsg(msg);
       if (err?.response?.status === 401 || err?.response?.status === 429) {

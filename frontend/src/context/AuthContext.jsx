@@ -78,6 +78,9 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const onAuthExpired = (event) => {
       const expiredPortal = event?.detail?.portal === 'intern_portal' ? 'intern_portal' : 'main';
+      if (expiredPortal === 'main') {
+        sessionStorage.removeItem('hf_main_selected_role');
+      }
       setSessions((prev) => ({ ...prev, [expiredPortal]: null }));
       setAuthErrors((prev) => ({ ...prev, [expiredPortal]: null }));
       queryClient.clear();
@@ -174,6 +177,9 @@ export const AuthProvider = ({ children }) => {
       );
     } finally {
       // Clear only the portal that logged out and wipe cached API data so no previous role's data leaks.
+      if (targetPortal === 'main') {
+        sessionStorage.removeItem('hf_main_selected_role');
+      }
       queryClient.clear();
       setSessions((prev) => ({ ...prev, [targetPortal]: null }));
       setAuthErrors((prev) => ({ ...prev, [targetPortal]: null }));

@@ -158,7 +158,7 @@ const issueLoginOtpForUser = async (user, portal = 'main') => {
 };
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password, portal, portalRole } = req.body;
+  const { email, password, portal, portalRole, mainRole } = req.body;
 
   const user = await User.findOne({ email }).select('+passwordHash').lean();
   if (!user) {
@@ -198,6 +198,13 @@ export const login = asyncHandler(async (req, res) => {
   if (targetPortal === 'main') {
     if (!userRoles.some((r) => MAIN_PORTAL_ROLES.includes(r))) {
       throw new AppError('Invalid email or password', 401);
+    }
+    if (mainRole && !userRoles.includes(mainRole)) {
+      const label = mainRole.charAt(0).toUpperCase() + mainRole.slice(1);
+      throw new AppError(
+        `This account does not have ${label} access. Please select an authorized role.`,
+        403
+      );
     }
   } else if (targetPortal === 'intern_portal') {
     const allowed = portalRole ? INTERN_PORTAL_ROLE_MAP[portalRole] || [] : [];

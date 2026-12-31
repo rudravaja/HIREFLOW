@@ -23,9 +23,13 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
     Array.isArray(req.user.roles) && req.user.roles.length > 0
       ? req.user.roles
       : [req.user.role];
+  const requestedView = String(req.query?.viewRole || '').trim().toLowerCase();
   const isPrivilegedMain = userRoles.includes('admin') || userRoles.includes('recruiter');
+  const showInterviewerDashboard =
+    (requestedView === 'interviewer' && userRoles.includes('interviewer')) ||
+    (!isPrivilegedMain && userRoles.includes('interviewer'));
 
-  if (!isPrivilegedMain && userRoles.includes('interviewer')) {
+  if (showInterviewerDashboard) {
     const [assignedCandidates, upcomingInterviews, completedInterviews, submittedFeedback] =
       await Promise.all([
         Interview.distinct('candidateId', { interviewerId: req.user._id }),
@@ -210,9 +214,16 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
     });
   }
 
+  const effectiveExecutiveRole =
+    requestedView && ['admin', 'recruiter'].includes(requestedView) && userRoles.includes(requestedView)
+      ? requestedView
+      : userRoles.includes('admin')
+      ? 'admin'
+      : 'recruiter';
+
   return sendSuccess(res, {
     data: {
-      role: req.user.role,
+      role: effectiveExecutiveRole,
       kpis: {
         totalCandidates: { value: totalCandidates, trend: calcTrend(candCurr30, candPrev30) },
         websiteApplications: { value: websiteApplications, trend: null },

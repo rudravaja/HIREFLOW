@@ -1,23 +1,22 @@
 ## HR Admin Portal (/admin/login)
 
-# Admin	
+ Admin	
    # rudravaja776@gmail.com	
    # Rudra@9016
 
-# Recruiter	
+ Recruiter + mentor	
    # rudravaja776+recruiter@gmail.com	
-   # Recruiter@123
+   # 9S!4JnZ8Mqvy
 
-# Interviewer
-   # rudravaja776+interviewer@gmail.com	
-   # Interviewer@123
+ Interviewer + recruiter + mentor
+   # rudravaja776+interviewer@gmail.com
+   # p%qH9F7sm@A#
 
 ## Intern Management Portal (/intern-management)
 
-# Guide	rudravaja776+guide@gmail.com	Guide@123
-# Mentor	rudravaja776+mentor@gmail.com	Mentor@123
-# Intern	rudravaja776+intern@gmail.com	Intern@123
-
+ Mentor + Guide  
+  # rudravaja776+mentor@gmail.com
+  # %LGVG83rTKtN
 
 # HireFlow — Recruitment, Internship & Employee Management System
 

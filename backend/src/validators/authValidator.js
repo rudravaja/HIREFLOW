@@ -6,6 +6,7 @@ export const loginSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
   portal: z.enum(['main', 'intern_portal']).optional(),
   portalRole: z.enum(['guide', 'mentor', 'intern']).optional(),
+  mainRole: z.enum(['admin', 'recruiter', 'interviewer']).optional(),
 });
 
 export const verifyLoginOtpSchema = z.object({

@@ -22,7 +22,16 @@ export const ProtectedRoute = ({ allowedRoles }) => {
   }
 
   const userRoles = Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : [user.role];
-  if (allowedRoles && !userRoles.some((r) => allowedRoles.includes(r))) {
+  const storedMainRole =
+    typeof window !== 'undefined' ? sessionStorage.getItem('hf_main_selected_role') || '' : '';
+  const activeMainRole =
+    storedMainRole && userRoles.includes(storedMainRole) ? storedMainRole : null;
+  const effectiveRoles = activeMainRole ? [activeMainRole] : userRoles;
+
+  if (allowedRoles && !effectiveRoles.some((r) => allowedRoles.includes(r))) {
+    if (userRoles.some((r) => ['admin', 'recruiter', 'interviewer'].includes(r))) {
+      return <Navigate to="/admin/dashboard" replace />;
+    }
     return <Navigate to="/admin/login" replace />;
   }
 

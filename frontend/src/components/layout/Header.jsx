@@ -12,6 +12,11 @@ export const Header = ({ onOpenMobileMenu }) => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const userRoles = Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : [user?.role];
+  const storedMainRole =
+    typeof window !== 'undefined' ? sessionStorage.getItem('hf_main_selected_role') || '' : '';
+  const activeMainRole =
+    storedMainRole && userRoles.includes(storedMainRole) ? storedMainRole : user?.role;
   const [searchQuery, setSearchQuery] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
@@ -104,7 +109,7 @@ export const Header = ({ onOpenMobileMenu }) => {
                       {user?.email}
                     </p>
                     <div className="mt-1.5">
-                      <StatusBadge status={user?.role} />
+                      <StatusBadge status={activeMainRole} />
                     </div>
                   </div>
                 </div>
@@ -122,7 +127,7 @@ export const Header = ({ onOpenMobileMenu }) => {
                     <User className="h-4 w-4 text-slate-400 dark:text-[#71717A]" />
                     <span>Profile &amp; Password</span>
                   </button>
-                  {user?.role === 'admin' && (
+                  {activeMainRole === 'admin' && (
                     <button
                       type="button"
                       onClick={() => {

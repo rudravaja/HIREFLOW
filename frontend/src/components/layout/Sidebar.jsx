@@ -278,7 +278,7 @@ export const Sidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) 
               </div>
             </div>
             <div className="mt-2">
-              <StatusBadge status={user?.role} />
+              <StatusBadge status={activeMainRole || user?.role} />
             </div>
           </div>
         ) : (
